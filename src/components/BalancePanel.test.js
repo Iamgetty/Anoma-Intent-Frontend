@@ -196,7 +196,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "1" } }}
         prices={{}}
         pricesError="Price provider offline"
-        prices={{}}
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
         onRetry={onRetry}
