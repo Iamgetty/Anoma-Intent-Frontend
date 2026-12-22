@@ -42,8 +42,9 @@ export default function BalancePanel({
 }) {
   const [assetQuery, setAssetQuery] = useState("");
   const [assetSort, setAssetSort] = useState("symbol");
+  const [hideZeroBalances, setHideZeroBalances] = useState(false);
   const portfolio = calculatePortfolio(balance && balance.balances, prices);
-  const visibleAssets = buildPortfolioAssetView(portfolio.assets, assetQuery, assetSort);
+  const visibleAssets = buildPortfolioAssetView(portfolio.assets, assetQuery, assetSort, hideZeroBalances);
 
   return (
     <section aria-labelledby="wallet-balances-heading">
