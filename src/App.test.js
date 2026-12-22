@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
 import {
   getBalance,
@@ -126,6 +126,33 @@ describe("wallet screen integration", () => {
     await waitFor(() => expect(requestFaucet).toHaveBeenCalledTimes(1));
     expect(requestFaucet).toHaveBeenCalledWith("alice");
     expect(await screen.findByText("Demo funds updated.")).toBeTruthy();
+  });
+
+  test("ignores a late demo-funds response after switching accounts", async () => {
+    let resolveAliceFaucet;
+    getBalance.mockImplementation((accountId) => Promise.resolve({
+      user: accountId,
+      balances: { ETH: accountId === "alice" ? 2 : 7 },
+    }));
+    requestFaucet.mockImplementation(() => new Promise((resolve) => {
+      resolveAliceFaucet = resolve;
+    }));
+
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.any(Object)));
+    fireEvent.click(screen.getByRole("button", { name: "Request demo funds" }));
+    await waitFor(() => expect(requestFaucet).toHaveBeenCalledWith("alice"));
+
+    fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: "bob" } });
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("bob", expect.any(Object)));
+    await waitFor(() => expect(screen.getByLabelText("ETH balance").textContent).toContain("7"));
+
+    await act(async () => {
+      resolveAliceFaucet({ user: "alice", balances: { ETH: 99 } });
+    });
+
+    expect(screen.getByLabelText("ETH balance").textContent).toContain("7");
+    expect(screen.queryByText("Demo funds updated.")).toBeNull();
   });
 
   test("reports clipboard failures without a blocking alert", async () => {
