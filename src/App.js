@@ -77,6 +77,10 @@ function App() {
     setIntentPending(false);
     setIntentError("");
     setIntentSuccess("");
+    // Drafts belong to the account that created them; never carry them across accounts.
+    setAmount("");
+    setTo("");
+    setIntentAmount("");
     setUser(nextUser);
   }
 
