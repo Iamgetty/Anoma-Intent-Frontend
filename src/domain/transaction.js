@@ -1,3 +1,4 @@
+import { compareDecimals } from "./decimal";
 import { createIntent, normalizeAmount, normalizeAssetId, IntentValidationError } from "./intent";
 
 export function validateTransferInput(input) {
@@ -19,4 +20,28 @@ export function validateTransferInput(input) {
 
 export function validateSwapIntentInput(input) {
   return createIntent({ ...input, action: "swap" });
+}
+
+/**
+ * Local UX preflight only. The backend remains authoritative for spendability,
+ * reservations, fees and concurrent balance changes.
+ */
+export function validateSufficientBalance(transfer, walletBalance) {
+  if (!walletBalance) return true;
+  if (!walletBalance.balances || typeof walletBalance.balances !== "object" || Array.isArray(walletBalance.balances)) {
+    throw new IntentValidationError("Current balance cannot be verified. Refresh before sending.", "balance");
+  }
+  const available = walletBalance.balances[transfer.token] ?? "0";
+  try {
+    if (compareDecimals(transfer.amount, available) > 0) {
+      throw new IntentValidationError(
+        `Insufficient ${transfer.token} balance. Available: ${available} ${transfer.token}.`,
+        "amount"
+      );
+    }
+  } catch (error) {
+    if (error instanceof IntentValidationError) throw error;
+    throw new IntentValidationError("Current balance cannot be verified. Refresh before sending.", "balance");
+  }
+  return true;
 }
