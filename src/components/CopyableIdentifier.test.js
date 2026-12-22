@@ -17,7 +17,7 @@ describe("CopyableIdentifier", () => {
     expect(screen.getByLabelText("Transaction ID").textContent).toBe("0xabc123");
     fireEvent.click(screen.getByRole("button", { name: "Copy ID" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("0xabc123"));
-    expect(await screen.findByRole("status")).toHaveTextContent("Copied");
+    expect((await screen.findByRole("status")).textContent).toBe("Copied");
   });
 
   test("shows clipboard failures without crashing", async () => {
@@ -27,7 +27,7 @@ describe("CopyableIdentifier", () => {
     });
     render(<CopyableIdentifier value="intent-9" />);
     fireEvent.click(screen.getByRole("button", { name: "Copy ID" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Permission denied");
+    expect((await screen.findByRole("status")).textContent).toBe("Permission denied");
   });
 
   test("does not render when an identifier is missing", () => {
