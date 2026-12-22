@@ -1,4 +1,5 @@
 import React from "react";
+import { formatDecimalFixed, multiplyDecimals } from "../domain/decimal";
 
 export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onRequestDemoFunds }) {
   return (
@@ -10,6 +11,14 @@ export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onReque
             const amount = Number(rawAmount);
             const priceUsd = getPriceUSD(symbol);
             const hasPrice = priceUsd !== null && Number.isFinite(priceUsd) && priceUsd >= 0;
+            let formattedUsd = null;
+            if (hasPrice && Number.isFinite(amount)) {
+              try {
+                formattedUsd = formatDecimalFixed(multiplyDecimals(String(rawAmount), String(priceUsd)), 2);
+              } catch {
+                formattedUsd = null;
+              }
+            }
             return (
               <div
                 key={symbol}
@@ -42,9 +51,9 @@ export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onReque
                     <p style={{ margin: 0, color: "#94a3b8" }}>{rawAmount}</p>
                   </div>
                 </div>
-                {hasPrice && Number.isFinite(amount) ? (
+                {formattedUsd !== null ? (
                   <p style={{ margin: 0, color: "#10b981" }}>
-                    ≈ ${(amount * priceUsd).toFixed(2)}
+                    ≈ ${formattedUsd}
                   </p>
                 ) : (
                   <p style={{ margin: 0, color: "#94a3b8" }}>Price unavailable</p>
