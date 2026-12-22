@@ -127,4 +127,12 @@ describe("wallet screen integration", () => {
     expect(requestFaucet).toHaveBeenCalledWith("alice");
     expect(await screen.findByText("Demo funds updated.")).toBeTruthy();
   });
+
+  test("reports clipboard failures without a blocking alert", async () => {
+    navigator.clipboard.writeText.mockRejectedValueOnce(new Error("Permission denied"));
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy account ID" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Permission denied");
+    expect(window.alert).not.toHaveBeenCalled();
+  });
 });

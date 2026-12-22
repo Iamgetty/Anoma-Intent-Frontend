@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function WalletHeader({ user, onUserChange, onCopy }) {
+export default function WalletHeader({ user, onUserChange, onCopy, copyPending = false, copyError = "", copySuccess = "" }) {
   return (
     <header style={{ textAlign: "center", padding: "20px" }}>
       <h1 style={{ margin: "10px 0" }}>Intent Wallet</h1>
@@ -44,7 +44,9 @@ export default function WalletHeader({ user, onUserChange, onCopy }) {
           <option value="bob">Bob</option>
         </select>
         <button
+          type="button"
           onClick={onCopy}
+          disabled={copyPending}
           style={{
             marginLeft: "10px",
             background: "#3b82f6",
@@ -56,8 +58,10 @@ export default function WalletHeader({ user, onUserChange, onCopy }) {
             fontWeight: "bold",
           }}
         >
-          Copy account ID
+          {copyPending ? "Copying…" : "Copy account ID"}
         </button>
+        {copyError && <p role="alert">{copyError}</p>}
+        {copySuccess && <p role="status">{copySuccess}</p>}
       </div>
     </header>
   );
