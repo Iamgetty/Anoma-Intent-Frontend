@@ -56,6 +56,39 @@ describe("BalancePanel", () => {
     expect(screen.getByText("≈ $1.01")).toBeTruthy();
   });
 
+  test("filters portfolio assets by symbol without hiding unpriced holdings permanently", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "2", BTC: "1", XAN: "100" } }}
+        prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
+        getPriceUSD={(symbol) => symbol === "ETH" ? 3000 : symbol === "BTC" ? 60000 : null}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "xan" } });
+    expect(screen.getByLabelText("XAN balance")).toBeTruthy();
+    expect(screen.queryByLabelText("ETH balance")).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "" } });
+    expect(screen.getByLabelText("ETH balance")).toBeTruthy();
+    expect(screen.getByLabelText("XAN balance")).toBeTruthy();
+  });
+
+  test("sorts assets by exact USD value while keeping unpriced assets last", () => {
+    const { container } = render(
+      <BalancePanel
+        balance={{ balances: { ETH: "2", BTC: "1", XAN: "100" } }}
+        prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
+        getPriceUSD={(symbol) => symbol === "ETH" ? 3000 : symbol === "BTC" ? 60000 : null}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort portfolio assets" }), { target: { value: "value" } });
+    const symbols = Array.from(container.querySelectorAll('[aria-label$=" balance"]')).map((node) => node.getAttribute("aria-label"));
+    expect(symbols).toEqual(["BTC balance", "ETH balance", "XAN balance"]);
+  });
+
   test("shows a recoverable error state when balances fail", () => {
     const onRetry = jest.fn();
     render(
