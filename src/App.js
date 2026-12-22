@@ -6,7 +6,6 @@ import BalancePanel from "./components/BalancePanel";
 import TransferForm from "./components/TransferForm";
 import IntentForm from "./components/IntentForm";
 import ActivityHistory from "./components/ActivityHistory";
-import { getAssetPrice } from "./domain/assets";
 import {
   requestFaucet as requestFaucetApi,
   sendTransaction,
@@ -199,11 +198,6 @@ function App() {
     }
   }
 
-  // Resolve market quotes through the shared asset catalog.
-  function getPriceUSD(sym) {
-    return getAssetPrice(prices, sym);
-  }
-
   return (
     <div
       style={{
@@ -226,7 +220,6 @@ function App() {
             balance={balance}
             prices={prices}
             pricesError={pricesError}
-            getPriceUSD={getPriceUSD}
             tokenLogos={tokenLogos}
             onRequestDemoFunds={requestFaucet}
             error={balanceError}
