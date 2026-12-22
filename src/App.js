@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { getAssetPrice } from "./domain/assets";
 import {
   getBalance,
   getIntents,
@@ -112,19 +113,9 @@ function App() {
     alert(`Copied: ${user}`);
   }
 
-  // Helper: map backend symbols to CoinGecko ids
+  // Resolve market quotes through the shared asset catalog.
   function getPriceUSD(sym) {
-    const map = {
-      BTC: "bitcoin",
-      ETH: "ethereum",
-      BNB: "binancecoin",
-      SOL: "solana",
-      TRX: "tron",
-      USDT: "tether",
-      USDC: "usd-coin",
-    };
-    const id = map[sym];
-    return id && prices[id] ? prices[id].usd : null;
+    return getAssetPrice(prices, sym);
   }
 
   return (
