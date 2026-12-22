@@ -139,8 +139,8 @@ describe("ActivityHistory", () => {
         intents={[{ intent_id: "intent-copy-1", maker: "alice", amount: 2, from_asset: "ETH", to_asset: "XAN" }]}
       />
     );
-    expect(screen.getByLabelText("Transaction ID")).toHaveTextContent("tx-copy-1");
-    expect(screen.getByLabelText("Intent ID")).toHaveTextContent("intent-copy-1");
+    expect(screen.getByLabelText("Transaction ID").textContent).toBe("tx-copy-1");
+    expect(screen.getByLabelText("Intent ID").textContent).toBe("intent-copy-1");
     expect(screen.getAllByRole("button", { name: "Copy ID" })).toHaveLength(2);
   });
 
