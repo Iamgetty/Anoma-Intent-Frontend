@@ -81,4 +81,27 @@ describe("ActivityHistory", () => {
     fireEvent.change(search, { target: { value: "" } });
     expect(screen.getByText("alice → bob")).toBeTruthy();
   });
+
+  test("renders backend-provided intent status and valid timestamps", () => {
+    render(
+      <ActivityHistory
+        transactions={[{ id: "tx-time", from: "alice", to: "bob", amount: 1, token: "ETH", time: "2026-12-22T12:00:00.000Z", type: "send" }]}
+        intents={[{ id: "intent-time", maker: "alice", amount: 2, from_asset: "ETH", to_asset: "XAN", status: "pending", time: "2026-12-22T12:05:00.000Z" }]}
+      />
+    );
+    expect(screen.getByText("send")).toBeTruthy();
+    expect(screen.getByText("Status: pending")).toBeTruthy();
+    expect(screen.getAllByRole("time")).toHaveLength(2);
+  });
+
+  test("omits malformed timestamps and absent status fields", () => {
+    render(
+      <ActivityHistory
+        transactions={[{ id: "tx-invalid", from: "alice", to: "bob", amount: 1, token: "ETH", time: "not-a-date" }]}
+        intents={[{ id: "intent-no-status", maker: "alice", amount: 1, from_asset: "ETH", to_asset: "XAN" }]}
+      />
+    );
+    expect(screen.queryByRole("time")).toBeNull();
+    expect(screen.queryByText(/Status:/)).toBeNull();
+  });
 });
