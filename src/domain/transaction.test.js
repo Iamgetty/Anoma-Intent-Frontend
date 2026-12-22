@@ -1,5 +1,5 @@
 import { IntentValidationError } from "./intent";
-import { validateSwapIntentInput, validateTransferInput } from "./transaction";
+import { validateSufficientBalance, validateSwapIntentInput, validateTransferInput } from "./transaction";
 
 describe("wallet form domain validation", () => {
   test("normalizes a valid transfer payload", () => {
