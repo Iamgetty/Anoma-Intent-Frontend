@@ -1,5 +1,5 @@
 import React from "react";
-import { formatDecimalFixed, multiplyDecimals } from "../domain/decimal";
+import { compareDecimals, formatDecimal, formatDecimalFixed, multiplyDecimals } from "../domain/decimal";
 
 export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onRequestDemoFunds, error, onRetry }) {
   return (
@@ -8,13 +8,18 @@ export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onReque
       {balance ? (
         <div style={{ display: "grid", gap: "15px" }}>
           {Object.entries(balance.balances || {}).map(([symbol, rawAmount]) => {
-            const amount = Number(rawAmount);
+            let normalizedAmount = null;
+            try {
+              if (compareDecimals(rawAmount, "0") >= 0) normalizedAmount = formatDecimal(rawAmount);
+            } catch {
+              normalizedAmount = null;
+            }
             const priceUsd = getPriceUSD(symbol);
             const hasPrice = priceUsd !== null && Number.isFinite(priceUsd) && priceUsd >= 0;
             let formattedUsd = null;
-            if (hasPrice && Number.isFinite(amount)) {
+            if (hasPrice && normalizedAmount !== null) {
               try {
-                formattedUsd = formatDecimalFixed(multiplyDecimals(String(rawAmount), String(priceUsd)), 2);
+                formattedUsd = formatDecimalFixed(multiplyDecimals(normalizedAmount, String(priceUsd)), 2);
               } catch {
                 formattedUsd = null;
               }
@@ -48,10 +53,12 @@ export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onReque
                   ) : null}
                   <div>
                     <p style={{ margin: 0, fontWeight: "bold" }}>{symbol}</p>
-                    <p style={{ margin: 0, color: "#94a3b8" }}>{rawAmount}</p>
+                    <p style={{ margin: 0, color: "#94a3b8" }}>{normalizedAmount === null ? "—" : normalizedAmount}</p>
                   </div>
                 </div>
-                {formattedUsd !== null ? (
+                {normalizedAmount === null ? (
+                  <p role="alert" style={{ margin: 0, color: "#fca5a5" }}>Invalid balance</p>
+                ) : formattedUsd !== null ? (
                   <p style={{ margin: 0, color: "#10b981" }}>
                     ≈ ${formattedUsd}
                   </p>

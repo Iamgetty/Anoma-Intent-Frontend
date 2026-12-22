@@ -72,4 +72,30 @@ describe("BalancePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry balance loading" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+
+  test("does not render malformed or negative wallet amounts as valid balances", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "-2", BTC: "1e9", USDC: "not-a-number" } }}
+        getPriceUSD={() => 3000}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    expect(screen.getAllByRole("alert")).toHaveLength(3);
+    expect(screen.queryByText("≈ $-6000.00")).toBeNull();
+  });
+
+  test("preserves exact decimal precision for large and fractional balances", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "9007199254740993.123456789" } }}
+        getPriceUSD={() => 0}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    expect(screen.getByText("9007199254740993.123456789")).toBeTruthy();
+    expect(screen.getByText("≈ $0.00")).toBeTruthy();
+  });
 });
