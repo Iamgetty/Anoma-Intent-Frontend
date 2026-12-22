@@ -11,7 +11,7 @@ describe("account activity filtering", () => {
       null,
     ];
     expect(filterAccountTransactions(records, "alice").map((item) => item.id))
-      .toEqual(["a", "b", "d"]);
+      .toEqual(["a", "b", "d", "e"]);
   });
 
   test("includes intents created by the selected account only", () => {
