@@ -13,12 +13,12 @@ export function buildUnifiedActivity(transactions, intents, order = "newest") {
   const items = [];
   (Array.isArray(transactions) ? transactions : []).forEach((record, index) => {
     if (record && typeof record === "object") {
-      items.push({ kind: "transfer", record, timestamp: timestampOf(record), sourceIndex: index });
+      items.push({ kind: "transfer", record, timestamp: timestampOf(record) });
     }
   });
   (Array.isArray(intents) ? intents : []).forEach((record, index) => {
     if (record && typeof record === "object") {
-      items.push({ kind: "intent", record, timestamp: timestampOf(record), sourceIndex: index + items.length });
+      items.push({ kind: "intent", record, timestamp: timestampOf(record) });
     }
   });
   return items
