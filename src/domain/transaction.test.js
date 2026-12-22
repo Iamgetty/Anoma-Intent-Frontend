@@ -62,4 +62,13 @@ describe("wallet form domain validation", () => {
       from: "alice", to: "bob", token: "ETH", amount: "1",
     }, { ETH: "unknown" })).toThrow("Available balance data is invalid.");
   });
+
+  test("compares small decimal amounts and numeric balance snapshots exactly", () => {
+    expect(validateTransferInput({
+      from: "alice", to: "bob", token: "ETH", amount: "0.0000001",
+    }, { ETH: 0.0000002 }).amount).toBe(0.0000001);
+    expect(() => validateTransferInput({
+      from: "alice", to: "bob", token: "ETH", amount: "0.0000003",
+    }, { ETH: 0.0000002 })).toThrow("Insufficient available ETH balance.");
+  });
 });
