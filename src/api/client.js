@@ -42,6 +42,21 @@ export function buildApiUrl(path, query = {}, baseUrl = DEFAULT_API_BASE_URL) {
   const normalizedBase = String(baseUrl || "").replace(/\/+$/, "");
   const normalizedPath = String(path || "").replace(/^\/+/, "");
   if (!normalizedBase || !normalizedPath) throw new TypeError("API base URL and endpoint path are required.");
+  let parsedBase;
+  try {
+    parsedBase = new URL(normalizedBase);
+  } catch {
+    throw new TypeError("API base URL must be a valid absolute HTTP(S) URL.");
+  }
+  if (!["http:", "https:"].includes(parsedBase.protocol)) {
+    throw new TypeError("API base URL must use HTTP or HTTPS.");
+  }
+  if (parsedBase.username || parsedBase.password) {
+    throw new TypeError("API base URL must not contain embedded credentials.");
+  }
+  if (parsedBase.search || parsedBase.hash) {
+    throw new TypeError("API base URL must not contain a query string or fragment.");
+  }
   const params = new URLSearchParams();
   Object.entries(query).forEach(([key, value]) => {
     if (value !== undefined && value !== null) params.set(key, String(value));
