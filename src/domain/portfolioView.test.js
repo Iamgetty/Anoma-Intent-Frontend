@@ -1,0 +1,33 @@
+import { buildPortfolioAssetView } from "./portfolioView";
+
+describe("buildPortfolioAssetView", () => {
+  const assets = [
+    { symbol: "ETH", amount: "2", valueUsd: "6000" },
+    { symbol: "BTC", amount: "0.5", valueUsd: "15000" },
+    { symbol: "XAN", amount: "100", valueUsd: null },
+    { symbol: "USDC", amount: null, valueUsd: null },
+  ];
+
+  test("filters symbols case-insensitively without mutating input", () => {
+    const original = [...assets];
+    expect(buildPortfolioAssetView(assets, "us").map((asset) => asset.symbol)).toEqual(["USDC"]);
+    expect(assets).toEqual(original);
+  });
+
+  test("sorts alphabetically by default", () => {
+    expect(buildPortfolioAssetView(assets).map((asset) => asset.symbol)).toEqual(["BTC", "ETH", "USDC", "XAN"]);
+  });
+
+  test("sorts balances numerically with invalid values last", () => {
+    expect(buildPortfolioAssetView(assets, "", "balance").map((asset) => asset.symbol)).toEqual(["XAN", "ETH", "BTC", "USDC"]);
+  });
+
+  test("sorts priced values numerically and keeps unpriced assets visible", () => {
+    expect(buildPortfolioAssetView(assets, "", "value").map((asset) => asset.symbol)).toEqual(["BTC", "ETH", "XAN", "USDC"]);
+  });
+
+  test("handles missing assets and unknown sort keys safely", () => {
+    expect(buildPortfolioAssetView(null)).toEqual([]);
+    expect(buildPortfolioAssetView(assets, "", "unknown").map((asset) => asset.symbol)).toEqual(["BTC", "ETH", "USDC", "XAN"]);
+  });
+});
