@@ -1,5 +1,5 @@
 import { addDecimals, compareDecimals, divideDecimals, formatDecimal, multiplyDecimals } from "./decimal";
-import { getAssetPrice } from "./assets";
+import { getAssetPriceDecimal } from "./assets";
 
 export function calculatePortfolio(balances, prices) {
   if (!balances || typeof balances !== "object" || Array.isArray(balances)) {
