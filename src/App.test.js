@@ -117,4 +117,14 @@ describe("wallet screen integration", () => {
       to_asset: "XAN",
     }));
   });
+
+  test("requests demo funds once and announces the result", async () => {
+    requestFaucet.mockResolvedValue({ user: "alice", balances: { ETH: 3 } });
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Request demo funds" }));
+    await waitFor(() => expect(requestFaucet).toHaveBeenCalledTimes(1));
+    expect(requestFaucet).toHaveBeenCalledWith("alice");
+    expect(await screen.findByText("Demo funds updated.")).toBeTruthy();
+  });
 });
