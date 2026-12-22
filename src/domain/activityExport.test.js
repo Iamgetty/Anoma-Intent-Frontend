@@ -1,4 +1,4 @@
-import { createActivityCsv } from "./activityExport";
+import { createActivityCsv, createUnifiedActivityCsv } from "./activityExport";
 
 describe("wallet activity CSV export", () => {
   test("exports transfers and intents with a stable header and record types", () => {
@@ -11,6 +11,21 @@ describe("wallet activity CSV export", () => {
     expect(rows[1]).toContain('"transfer","tx-1","alice","bob"');
     expect(rows[1]).toContain('"1.25","ETH"');
     expect(rows[2]).toContain('"intent","intent-1","","","alice","2","ETH -> XAN","pending"');
+  });
+
+  test("exports unified CSV rows in the same chronological order as the timeline", () => {
+    const csv = createUnifiedActivityCsv(
+      [{ id: "tx-old", from: "alice", to: "bob", amount: 1, token: "ETH", time: "2026-01-01T00:00:00Z" }],
+      [{ id: "intent-new", maker: "carol", amount: 2, from_asset: "ETH", to_asset: "XAN", time: "2026-02-01T00:00:00Z" }]
+    );
+    const rows = csv.split("\r\n");
+    expect(rows[1]).toContain('"intent","intent-new"');
+    expect(rows[2]).toContain('"transfer","tx-old"');
+    expect(createUnifiedActivityCsv(
+      [{ id: "tx-old", from: "alice", to: "bob", amount: 1, token: "ETH", time: "2026-01-01T00:00:00Z" }],
+      [{ id: "intent-new", maker: "carol", amount: 2, from_asset: "ETH", to_asset: "XAN", time: "2026-02-01T00:00:00Z" }],
+      "oldest"
+    ).split("\r\n")[1]).toContain('"transfer","tx-old"');
   });
 
   test("exports the first valid timestamp field for both activity types", () => {
