@@ -20,6 +20,7 @@ describe("wallet shell components", () => {
   test("renders an accessible wallet tablist and delegates selected tabs", () => {
     const onTabChange = jest.fn();
     render(<WalletNavigation activeTab="home" onTabChange={onTabChange} />);
+    expect(screen.getByRole("navigation", { name: "Wallet sections" })).toBeTruthy();
     expect(screen.getByRole("tablist", { name: "Wallet sections" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "HOME" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("tab", { name: "HOME" }).tabIndex).toBe(0);
