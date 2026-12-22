@@ -19,6 +19,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   const refresh = useCallback(() => setRefreshKey((value) => value + 1), []);
 
   const loadData = useCallback((signal) => {
+    setBalance(null);
     setBalanceError(null);
     setTransactionsError(null);
     setIntentsError(null);
