@@ -1,5 +1,5 @@
 import { IntentValidationError } from "./intent";
-import { validateSwapIntentInput, validateTransferInput } from "./transaction";
+import { validateSufficientBalance, validateSwapIntentInput, validateTransferInput } from "./transaction";
 
 describe("wallet form domain validation", () => {
   test("normalizes a valid transfer payload", () => {
@@ -31,5 +31,26 @@ describe("wallet form domain validation", () => {
   test("rejects same-asset swaps", () => {
     expect(() => validateSwapIntentInput({ maker: "alice", amount: 1, from_asset: "ETH", to_asset: "ETH" }))
       .toThrow(IntentValidationError);
+  });
+
+  test("checks available balance using exact decimal arithmetic", () => {
+    const transfer = { token: "ETH", amount: 1.25 };
+    expect(validateSufficientBalance(transfer, { balances: { ETH: "1.250000" } })).toBe(true);
+    expect(() => validateSufficientBalance(transfer, { balances: { ETH: "1.249999" } }))
+      .toThrow("Insufficient ETH balance. Available: 1.249999 ETH.");
+  });
+
+  test("treats an omitted asset balance as zero", () => {
+    expect(() => validateSufficientBalance({ token: "ETH", amount: 0.01 }, { balances: {} }))
+      .toThrow("Insufficient ETH balance. Available: 0 ETH.");
+  });
+
+  test("does not block when wallet balance has not loaded yet", () => {
+    expect(validateSufficientBalance({ token: "ETH", amount: 1 }, null)).toBe(true);
+  });
+
+  test("rejects malformed current balances instead of guessing", () => {
+    expect(() => validateSufficientBalance({ token: "ETH", amount: 1 }, { balances: { ETH: "1e9" } }))
+      .toThrow("Current balance cannot be verified. Refresh before sending.");
   });
 });
