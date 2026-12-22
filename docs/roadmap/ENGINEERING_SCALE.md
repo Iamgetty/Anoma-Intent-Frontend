@@ -46,7 +46,7 @@ Use small vertical slices. Each pull request should deliver a cohesive behavior,
 - Shared HTTP API client and wallet integration.
 - Wallet transfer/swap input validation.
 - Asset catalog and exact portfolio valuation with explicit partial-price disclosure.
-- Wallet transfer preflight, duplicate-submission protection and inline action feedback.
+- Wallet transfer and swap-input balance preflight, duplicate-submission protection and inline action feedback.
 - Searchable activity history with backend-provided intent status and timestamps.
 - API boundary validation for balance, price and activity payloads.
 - Recoverable wallet data loading, demo faucet and clipboard actions.
@@ -56,16 +56,16 @@ The 1M LOC / 1,000 merged PR target is not complete. The current repository is a
 
 ## Measured repository snapshot — 2026-12-22
 
-Measured from the default branch Git tree after PR #39 merged:
+Measured from the default branch Git tree after PR #42 merged:
 
 | Metric | Measured value | Scope |
 |---|---:|---|
-| Production JavaScript/JSX | 1,464 nonblank LOC | 18 files under `src/`, excluding tests |
-| JavaScript tests | 1,230 nonblank LOC | 20 test files under `src/` |
-| Combined maintained JS/JSX | 2,694 nonblank LOC | 38 source and test files |
-| Total merged pull requests | 33 | Entire repository, GitHub PR state |
-| Open pull requests | 2 | Entire repository, GitHub PR state |
+| Production JavaScript/JSX | 1,485 nonblank LOC | 18 files under `src/`, excluding tests |
+| JavaScript tests | 1,256 nonblank LOC | 20 test files under `src/` |
+| Combined maintained JS/JSX | 2,741 nonblank LOC | 38 source and test files |
+| Total merged pull requests | 35 | Entire repository, GitHub PR state |
+| Open pull requests | 0 | Entire repository, GitHub PR state |
 
 The LOC snapshot counts nonblank lines in authored JavaScript/JSX files under `src/`. It excludes documentation, workflows, package manifests, lockfiles, generated output, dependencies and binary assets. Production code and tests are reported separately; do not add test LOC to the production-code progress numerator. Re-run the measurement after each milestone batch because these values are a dated snapshot.
 
-**Milestone 1 progress at this snapshot:** 1,464 / 1,000,000 production LOC and 33 / 1,000 merged PRs. This is an early foundation baseline, not a completed milestone.
+**Milestone 1 progress at this snapshot:** 1,485 / 1,000,000 production LOC and 35 / 1,000 merged PRs. This is an early foundation baseline, not a completed milestone.
