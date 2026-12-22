@@ -14,6 +14,12 @@ const props = {
 };
 
 describe("IntentForm", () => {
+  test("explains that the demo endpoint records intents without quoting or execution", () => {
+    render(<IntentForm {...props} />);
+    expect(screen.getByText(/records a pending request/i)).toBeTruthy();
+    expect(screen.getByText(/does not return a solver quote/i)).toBeTruthy();
+  });
+
   test("disables submission while an intent is pending", () => {
     render(<IntentForm {...props} pending />);
     expect(screen.getByRole("button", { name: "Creating…" }).disabled).toBe(true);

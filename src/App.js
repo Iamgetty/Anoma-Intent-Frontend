@@ -119,7 +119,7 @@ function App() {
       const data = await submitIntent(payload);
       setIntents((prev) => [...prev, data.intent]);
       setIntentAmount("");
-      setIntentSuccess("Intent submitted successfully.");
+      setIntentSuccess("Intent recorded as pending. No solver quote or swap execution was produced.");
     } catch (error) {
       setIntentError(error.message || "Creating intent failed.");
     } finally {

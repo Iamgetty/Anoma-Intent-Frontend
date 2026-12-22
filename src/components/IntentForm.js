@@ -24,7 +24,10 @@ export default function IntentForm({
   return (
     <section style={{ backgroundColor: "#1e293b", padding: "20px", borderRadius: "15px" }}>
       <h2 id="intent-form-heading">Create Intent</h2>
-      <form aria-labelledby="intent-form-heading" onSubmit={onSubmit}>
+      <p id="intent-backend-limit" style={{ color: "#cbd5e1", fontSize: "13px", lineHeight: 1.5 }}>
+        Demo backend only: creating an intent records a pending request. It does not return a solver quote, match liquidity, or execute a swap.
+      </p>
+      <form aria-labelledby="intent-form-heading" aria-describedby="intent-backend-limit" onSubmit={onSubmit}>
         <input
           type="number"
           aria-label="Intent amount"

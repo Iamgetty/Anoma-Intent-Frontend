@@ -116,6 +116,9 @@ describe("wallet screen integration", () => {
       from_asset: "ETH",
       to_asset: "XAN",
     }));
+    expect(await screen.findByText(
+      "Intent recorded as pending. No solver quote or swap execution was produced."
+    )).toBeTruthy();
   });
 
   test("requests demo funds once and announces the result", async () => {
