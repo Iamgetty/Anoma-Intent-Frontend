@@ -83,6 +83,15 @@ export default function BalancePanel({
                 <option value="value">Highest USD value</option>
               </select>
             </label>
+            <label style={{ display: "flex", alignItems: "center", gap: "6px", paddingTop: "18px" }}>
+              <input
+                type="checkbox"
+                aria-label="Hide zero balances"
+                checked={hideZeroBalances}
+                onChange={(event) => setHideZeroBalances(event.target.checked)}
+              />
+              Hide zero balances
+            </label>
           </div>
           {visibleAssets.length > 0 ? (
             <div style={{ display: "grid", gap: "15px" }}>
