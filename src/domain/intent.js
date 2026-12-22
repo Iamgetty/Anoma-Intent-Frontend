@@ -1,3 +1,5 @@
+import { formatDecimal, parseDecimal } from "./decimal";
+
 /**
  * Pure domain primitives for intent-based execution.
  * These functions validate and normalize user intent; they do not execute trades.
