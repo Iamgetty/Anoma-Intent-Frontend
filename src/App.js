@@ -29,6 +29,10 @@ const tokenLogos = {
 function App() {
   const [activeTab, setActiveTab] = useState("home");
   const [user, setUser] = useState("alice");
+  const [faucetPending, setFaucetPending] = useState(false);
+  const [faucetError, setFaucetError] = useState("");
+  const [faucetSuccess, setFaucetSuccess] = useState("");
+  const faucetLock = useRef(false);
   const { balance, prices, txs, intents, setBalance, setTxs, setIntents, balanceError, transactionsError, intentsError, refresh } = useWalletData(user);
 
   // Send form
@@ -50,10 +54,22 @@ function App() {
   const intentLock = useRef(false);
 
   // Faucet
-  function requestFaucet() {
-    requestFaucetApi(user)
-      .then((data) => setBalance(data))
-      .catch(() => alert("Faucet failed"));
+  async function requestFaucet() {
+    if (faucetLock.current) return;
+    faucetLock.current = true;
+    setFaucetPending(true);
+    setFaucetError("");
+    setFaucetSuccess("");
+    try {
+      const data = await requestFaucetApi(user);
+      setBalance(data);
+      setFaucetSuccess("Demo funds updated.");
+    } catch (error) {
+      setFaucetError(error.message || "Unable to request demo funds.");
+    } finally {
+      faucetLock.current = false;
+      setFaucetPending(false);
+    }
   }
 
   // Send tx
@@ -142,6 +158,9 @@ function App() {
             onRequestDemoFunds={requestFaucet}
             error={balanceError}
             onRetry={refresh}
+            faucetPending={faucetPending}
+            faucetError={faucetError}
+            faucetSuccess={faucetSuccess}
           />
         )}
 
