@@ -1,0 +1,120 @@
+import React from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import App from "./App";
+import {
+  getBalance,
+  getIntents,
+  getPrices,
+  getTransactions,
+  requestFaucet,
+  sendTransaction,
+  submitIntent,
+} from "./api/client";
+
+jest.mock("./api/client", () => ({
+  getBalance: jest.fn(),
+  getIntents: jest.fn(),
+  getPrices: jest.fn(),
+  getTransactions: jest.fn(),
+  requestFaucet: jest.fn(),
+  sendTransaction: jest.fn(),
+  submitIntent: jest.fn(),
+}));
+
+describe("wallet screen integration", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    getBalance.mockResolvedValue({ user: "alice", balances: { ETH: 2 } });
+    getIntents.mockResolvedValue([]);
+    getPrices.mockResolvedValue({ ethereum: { usd: 3000 } });
+    getTransactions.mockResolvedValue([]);
+    requestFaucet.mockResolvedValue({ user: "alice", balances: {} });
+    sendTransaction.mockResolvedValue({
+      senderBalance: { balances: { ETH: 1 } },
+      tx: { id: "tx-1", from: "alice", to: "bob", amount: 1, token: "ETH" },
+    });
+    submitIntent.mockResolvedValue({
+      intent: { id: "intent-1", maker: "alice", amount: 1, from_asset: "ETH", to_asset: "XAN" },
+    });
+    window.alert = jest.fn();
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: jest.fn().mockResolvedValue(undefined) },
+    });
+  });
+
+  test("loads wallet data through the API client", async () => {
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice"));
+    expect(getTransactions).toHaveBeenCalledTimes(1);
+    expect(getIntents).toHaveBeenCalledTimes(1);
+    expect(getPrices).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("ETH")).toBeTruthy();
+  });
+
+  test("rejects self-transfers before calling the API", async () => {
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice"));
+    fireEvent.click(screen.getByRole("button", { name: "SEND" }));
+    fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), {
+      target: { value: "alice" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Amount"), {
+      target: { value: "1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(sendTransaction).not.toHaveBeenCalled();
+    expect(window.alert).toHaveBeenCalledWith("Sender and recipient must be different.");
+  });
+
+  test("submits normalized transfer data", async () => {
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice"));
+    fireEvent.click(screen.getByRole("button", { name: "SEND" }));
+    fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), {
+      target: { value: " charlie " },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Amount"), {
+      target: { value: "1.5" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(sendTransaction).toHaveBeenCalledWith({
+      from: "alice",
+      to: "charlie",
+      token: "ETH",
+      amount: 1.5,
+    }));
+  });
+
+  test("rejects same-asset swaps before calling the API", async () => {
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice"));
+    fireEvent.click(screen.getByRole("button", { name: "CREATE-INTENT" }));
+    fireEvent.change(screen.getByPlaceholderText("Amount"), {
+      target: { value: "1" },
+    });
+    const selects = screen.getAllByRole("combobox");
+    fireEvent.change(selects[1], { target: { value: "ETH" } });
+    fireEvent.change(selects[2], { target: { value: "ETH" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
+    expect(submitIntent).not.toHaveBeenCalled();
+    expect(window.alert).toHaveBeenCalledWith("A swap must use two different assets.");
+  });
+
+  test("submits a normalized swap intent", async () => {
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice"));
+    fireEvent.click(screen.getByRole("button", { name: "CREATE-INTENT" }));
+    fireEvent.change(screen.getByPlaceholderText("Amount"), {
+      target: { value: "2" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
+    await waitFor(() => expect(submitIntent).toHaveBeenCalledWith({
+      maker: "alice",
+      action: "swap",
+      amount: 2,
+      from_asset: "ETH",
+      to_asset: "XAN",
+    }));
+  });
+});
