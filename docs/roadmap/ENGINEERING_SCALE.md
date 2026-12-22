@@ -45,8 +45,12 @@ Use small vertical slices. Each pull request should deliver a cohesive behavior,
 - In-memory event replay protection.
 - Shared HTTP API client and wallet integration.
 - Wallet transfer/swap input validation.
-- Asset catalog and explicit unpriced portfolio valuation.
-- Wallet screen integration tests in progress.
+- Asset catalog and exact portfolio valuation with explicit partial-price disclosure.
+- Wallet transfer preflight, duplicate-submission protection and inline action feedback.
+- Searchable activity history with backend-provided intent status and timestamps.
+- API boundary validation for balance, price and activity payloads.
+- Recoverable wallet data loading, demo faucet and clipboard actions.
+- Cross-version Node.js CI coverage for the maintained frontend test suite.
 
 The 1M LOC / 1,000 merged PR target is not complete. The current repository is at an early foundation stage; the ledger must be updated from measured Git data rather than estimated.
 
