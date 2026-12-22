@@ -40,13 +40,6 @@ export default function ActivityHistory({
   const [activityType, setActivityType] = useState("all");
   const [activityOrder, setActivityOrder] = useState("newest");
   const [exportError, setExportError] = useState("");
-  const activityView = useMemo(
-    () => buildActivityView(filteredTransactions, filteredIntents, activityType, activityOrder),
-    [filteredTransactions, filteredIntents, activityType, activityOrder]
-  );
-  const visibleTransactions = activityView.transactions;
-  const visibleIntents = activityView.intents;
-
   function exportVisibleActivity() {
     try {
       downloadActivityCsv(createActivityCsv(visibleTransactions, visibleIntents));
@@ -64,6 +57,13 @@ export default function ActivityHistory({
     () => intents.filter((item) => searchableText(item).includes(normalizedQuery)),
     [intents, normalizedQuery]
   );
+
+  const activityView = useMemo(
+    () => buildActivityView(filteredTransactions, filteredIntents, activityType, activityOrder),
+    [filteredTransactions, filteredIntents, activityType, activityOrder]
+  );
+  const visibleTransactions = activityView.transactions;
+  const visibleIntents = activityView.intents;
 
   return (
     <section aria-labelledby="activity-history-heading">
