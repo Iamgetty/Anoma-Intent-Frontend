@@ -7,12 +7,22 @@ describe("portfolio valuation", () => {
     expect(result.isComplete).toBe(true);
     expect(result.assets[0].valueUsd).toBe("6000");
   });
+  test("calculates exact allocation percentages from priced portfolio value", () => {
+    const result = calculatePortfolio(
+      { ETH: "2", USDT: "10" },
+      { ethereum: { usd: 3000 }, tether: { usd: 1 } }
+    );
+    expect(result.assets[0].allocationPercent).toBe("99.83");
+    expect(result.assets[1].allocationPercent).toBe("0.17");
+  });
+
   test("keeps unpriced assets visible and marks valuation incomplete", () => {
     const result = calculatePortfolio({ ETH: "1", XAN: "50" }, { ethereum: { usd: 2500 } });
     expect(result.pricedValueUsd).toBe("2500");
     expect(result.isComplete).toBe(false);
     expect(result.unpricedSymbols).toEqual(["XAN"]);
     expect(result.assets[1].valueUsd).toBeNull();
+    expect(result.assets[1].allocationPercent).toBeNull();
   });
   test("preserves very large fractional values without floating-point loss", () => {
     const result = calculatePortfolio({ ETH: "9007199254740993.123456789" }, { ethereum: { usd: "0.1" } });
@@ -30,7 +40,9 @@ describe("portfolio valuation", () => {
     expect(result.invalidSymbols).toEqual(["ETH", "BTC"]);
     expect(result.isComplete).toBe(false);
   });
-  test("returns an exact zero value for an actual zero balance with a known quote", () => {
-    expect(calculatePortfolio({ ETH: "0" }, { ethereum: { usd: 3000 } })).toMatchObject({ pricedValueUsd: "0", isComplete: true });
+  test("does not invent allocation percentages for a zero-valued portfolio", () => {
+    const result = calculatePortfolio({ ETH: "0" }, { ethereum: { usd: 3000 } });
+    expect(result).toMatchObject({ pricedValueUsd: "0", isComplete: true });
+    expect(result.assets[0].allocationPercent).toBeNull();
   });
 });
