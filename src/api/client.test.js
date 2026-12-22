@@ -48,7 +48,7 @@ describe("API client", () => {
     global.fetch.mockResolvedValue({
       ok: true,
       status: 201,
-      text: async () => JSON.stringify({ tx: { id: "tx-1" } }),
+      text: async () => JSON.stringify({ senderBalance: { balances: { ETH: 1 } }, tx: { id: "tx-1" } }),
     });
     const payload = { from: "alice", to: "bob", amount: 1 };
     await sendTransaction(payload, { baseUrl: "https://api.example/api" });
