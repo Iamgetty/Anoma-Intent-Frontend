@@ -42,17 +42,14 @@ function App() {
   // 🔄 Load balances, txs, intents
   const loadData = useCallback(() => {
     getBalance(user)
-      .then((res) => res.json())
       .then((data) => setBalance(data))
       .catch(() => setBalance(null));
 
     getTransactions()
-      .then((res) => res.json())
       .then((data) => setTxs(data))
       .catch(() => setTxs([]));
 
     getIntents()
-      .then((res) => res.json())
       .then((data) => setIntents(data))
       .catch(() => setIntents([]));
   }, [user]);
@@ -60,7 +57,6 @@ function App() {
   // 🔄 Load token prices
   const loadPrices = useCallback(() => {
     getPrices()
-      .then((res) => res.json())
       .then((data) => setPrices(data))
       .catch(() => setPrices({}));
   }, []);
@@ -75,7 +71,6 @@ function App() {
   // Faucet
   function requestFaucet() {
     requestFaucetApi(user)
-      .then((res) => res.json())
       .then((data) => setBalance(data))
       .catch(() => alert("Faucet failed"));
   }
@@ -84,7 +79,6 @@ function App() {
   function sendTx(e) {
     e.preventDefault();
     sendTransaction({ from: user, to, token, amount: Number(amount) })
-      .then((res) => res.json())
       .then((data) => {
         if (data.error) return alert(data.error);
         setBalance({ user, balances: data.senderBalance.balances });
@@ -104,7 +98,6 @@ function App() {
       from_asset: fromAsset,
       to_asset: toAsset,
     })
-      .then((res) => res.json())
       .then((data) => {
         if (data.error) return alert(data.error);
         setIntents((prev) => [...prev, data.intent]);
