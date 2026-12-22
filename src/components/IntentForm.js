@@ -17,6 +17,9 @@ export default function IntentForm({
   onToAssetChange,
   tokenSymbols,
   onSubmit,
+  pending = false,
+  error = "",
+  successMessage = "",
 }) {
   return (
     <section style={{ backgroundColor: "#1e293b", padding: "20px", borderRadius: "15px" }}>
@@ -49,8 +52,11 @@ export default function IntentForm({
         >
           {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}
         </select>
+        {error && <p role="alert">{error}</p>}
+        {successMessage && <p role="status">{successMessage}</p>}
         <button
           type="submit"
+          disabled={pending}
           style={{
             width: "100%",
             padding: "12px",
@@ -62,7 +68,7 @@ export default function IntentForm({
             cursor: "pointer",
           }}
         >
-          Create Intent
+          {pending ? "Creating…" : "Create Intent"}
         </button>
       </form>
     </section>
