@@ -39,6 +39,8 @@ export default function ActivityHistory({
   const [query, setQuery] = useState("");
   const [activityType, setActivityType] = useState("all");
   const [activityOrder, setActivityOrder] = useState("newest");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [exportError, setExportError] = useState("");
   function exportVisibleActivity() {
     try {
@@ -59,8 +61,8 @@ export default function ActivityHistory({
   );
 
   const activityView = useMemo(
-    () => buildActivityView(filteredTransactions, filteredIntents, activityType, activityOrder),
-    [filteredTransactions, filteredIntents, activityType, activityOrder]
+    () => buildActivityView(filteredTransactions, filteredIntents, activityType, activityOrder, startDate, endDate),
+    [filteredTransactions, filteredIntents, activityType, activityOrder, startDate, endDate]
   );
   const visibleTransactions = activityView.transactions;
   const visibleIntents = activityView.intents;
