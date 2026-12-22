@@ -1,10 +1,11 @@
 import { compareDecimals } from "./decimal";
 
-function compareNullableDecimals(left, right) {
+function compareNullableDecimals(left, right, direction = "asc") {
   if (left === null && right !== null) return 1;
   if (left !== null && right === null) return -1;
   if (left === null && right === null) return 0;
-  return compareDecimals(left, right);
+  const comparison = compareDecimals(left, right);
+  return direction === "desc" ? -comparison : comparison;
 }
 
 /**
@@ -23,9 +24,9 @@ export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol") {
     .sort((left, right) => {
       let comparison = 0;
       if (sortBy === "balance") {
-        comparison = compareNullableDecimals(right.asset.amount, left.asset.amount);
+        comparison = compareNullableDecimals(left.asset.amount, right.asset.amount, "desc");
       } else if (sortBy === "value") {
-        comparison = compareNullableDecimals(right.asset.valueUsd, left.asset.valueUsd);
+        comparison = compareNullableDecimals(left.asset.valueUsd, right.asset.valueUsd, "desc");
       } else {
         comparison = left.asset.symbol.localeCompare(right.asset.symbol);
       }
