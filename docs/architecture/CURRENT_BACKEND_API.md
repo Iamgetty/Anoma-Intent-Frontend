@@ -124,7 +124,7 @@ The frontend API client converts non-2xx responses into `ApiError`. Runtime resp
 - The account selector values are demo IDs, not wallet addresses.
 - The faucet is not a deposit rail.
 - The transfer endpoint is an in-memory ledger mutation, not chain submission.
-- The intent endpoint only stores a pending record; solver discovery and execution are not implemented in this server route.
+- The intent endpoint only stores a pending record; solver discovery, quote generation, liquidity matching, and execution are not implemented in this server route. The frontend must describe a successful response as intent recording only, never as a quote or swap.
 - Market prices have no timestamp, expiry, signed provenance or executable-liquidity guarantee.
 - The current CORS configuration allows one hard-coded frontend origin.
 
