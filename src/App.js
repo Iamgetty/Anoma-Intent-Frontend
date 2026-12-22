@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import useWalletData from "./hooks/useWalletData";
 import WalletHeader from "./components/WalletHeader";
 import WalletNavigation from "./components/WalletNavigation";
@@ -35,11 +35,19 @@ function App() {
   const [amount, setAmount] = useState("");
   const [token, setToken] = useState("ETH");
   const [to, setTo] = useState("bob");
+  const [transferPending, setTransferPending] = useState(false);
+  const [transferError, setTransferError] = useState("");
+  const [transferSuccess, setTransferSuccess] = useState("");
+  const transferLock = useRef(false);
 
   // Intent form
   const [intentAmount, setIntentAmount] = useState("");
   const [fromAsset, setFromAsset] = useState("ETH");
   const [toAsset, setToAsset] = useState("XAN");
+  const [intentPending, setIntentPending] = useState(false);
+  const [intentError, setIntentError] = useState("");
+  const [intentSuccess, setIntentSuccess] = useState("");
+  const intentLock = useRef(false);
 
   // Faucet
   function requestFaucet() {
@@ -51,21 +59,34 @@ function App() {
   // Send tx
   async function sendTx(e) {
     e.preventDefault();
+    if (transferLock.current) return;
+    transferLock.current = true;
+    setTransferPending(true);
+    setTransferError("");
+    setTransferSuccess("");
     try {
       const payload = validateTransferInput({ from: user, to, token, amount });
       const data = await sendTransaction(payload);
-      if (data.error) return alert(data.error);
       setBalance({ user, balances: data.senderBalance.balances });
       setTxs((prev) => [...prev, data.tx]);
       setAmount("");
+      setTransferSuccess("Transfer submitted successfully.");
     } catch (error) {
-      alert(error.message || "Transaction failed");
+      setTransferError(error.message || "Transaction failed.");
+    } finally {
+      transferLock.current = false;
+      setTransferPending(false);
     }
   }
 
   // Create intent
   async function createIntent(e) {
     e.preventDefault();
+    if (intentLock.current) return;
+    intentLock.current = true;
+    setIntentPending(true);
+    setIntentError("");
+    setIntentSuccess("");
     try {
       const payload = validateSwapIntentInput({
         maker: user,
@@ -74,11 +95,14 @@ function App() {
         to_asset: toAsset,
       });
       const data = await submitIntent(payload);
-      if (data.error) return alert(data.error);
       setIntents((prev) => [...prev, data.intent]);
       setIntentAmount("");
+      setIntentSuccess("Intent submitted successfully.");
     } catch (error) {
-      alert(error.message || "Creating intent failed");
+      setIntentError(error.message || "Creating intent failed.");
+    } finally {
+      intentLock.current = false;
+      setIntentPending(false);
     }
   }
 
@@ -131,6 +155,9 @@ function App() {
             onAmountChange={setAmount}
             tokenSymbols={Object.keys(tokenLogos)}
             onSubmit={sendTx}
+            pending={transferPending}
+            error={transferError}
+            successMessage={transferSuccess}
           />
         )}
 
@@ -144,6 +171,9 @@ function App() {
             onToAssetChange={setToAsset}
             tokenSymbols={Object.keys(tokenLogos)}
             onSubmit={createIntent}
+            pending={intentPending}
+            error={intentError}
+            successMessage={intentSuccess}
           />
         )}
 
