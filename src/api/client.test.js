@@ -104,6 +104,23 @@ describe("API client", () => {
       });
   });
 
+  test("parses HTTP-date Retry-After values into milliseconds", async () => {
+    const now = 1000000;
+    const nowSpy = jest.spyOn(Date, "now").mockReturnValue(now);
+    global.fetch.mockResolvedValue({
+      ok: false,
+      status: 503,
+      headers: { get: () => new Date(now + 5000).toUTCString() },
+      text: async () => JSON.stringify({ error: "Service unavailable" }),
+    });
+    try {
+      await expect(requestJson("balance", { baseUrl: "https://api.example/api" }))
+        .rejects.toMatchObject({ retryable: true, retryAfterMs: 5000 });
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
   test("marks server errors retryable without inventing a retry delay", async () => {
     global.fetch.mockResolvedValue({
       ok: false,
