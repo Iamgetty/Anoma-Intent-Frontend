@@ -55,4 +55,16 @@ describe("intent domain", () => {
     expect(() => createIntent({ ...base, action: "mint" })).toThrow(IntentValidationError);
     expect(() => createIntent({ ...base, maker: " " , action: "swap" })).toThrow(IntentValidationError);
   });
+
+  test("rejects non-decimal string formats and unsafe numeric precision", () => {
+    ["0x10", "1e-8", "1,000", "  ", "Infinity"].forEach((value) => {
+      expect(() => normalizeAmount(value)).toThrow(IntentValidationError);
+    });
+    expect(() => normalizeAmount("0.10000000000000001")).toThrow(IntentValidationError);
+  });
+
+  test("accepts normalized decimal strings without changing their value", () => {
+    expect(normalizeAmount("0001.2300")).toBe(1.23);
+    expect(normalizeAmount("0.0000001")).toBe(0.0000001);
+  });
 });

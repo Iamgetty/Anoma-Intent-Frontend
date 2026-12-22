@@ -1,3 +1,5 @@
+import { formatDecimal, parseDecimal } from "./decimal";
+
 /**
  * Pure domain primitives for intent-based execution.
  * These functions validate and normalize user intent; they do not execute trades.
@@ -25,9 +27,46 @@ export function normalizeAssetId(value, field = "asset") {
   return normalized;
 }
 
+
+function numberToPlainDecimal(value) {
+  const raw = String(value).toLowerCase();
+  if (!raw.includes("e")) return raw;
+  const [mantissa, exponentText] = raw.split("e");
+  const exponent = Number(exponentText);
+  const negative = mantissa.startsWith("-");
+  const unsigned = negative ? mantissa.slice(1) : mantissa;
+  const [integerPart, fractionPart = ""] = unsigned.split(".");
+  const digits = integerPart + fractionPart;
+  const decimalPosition = integerPart.length + exponent;
+  let expanded;
+  if (decimalPosition <= 0) {
+    expanded = `0.${"0".repeat(-decimalPosition)}${digits}`;
+  } else if (decimalPosition >= digits.length) {
+    expanded = digits + "0".repeat(decimalPosition - digits.length);
+  } else {
+    expanded = `${digits.slice(0, decimalPosition)}.${digits.slice(decimalPosition)}`;
+  }
+  return negative ? `-${expanded}` : expanded;
+}
+
 export function normalizeAmount(value, field = "amount") {
-  const amount = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(amount) || amount <= 0) {
+  let amount;
+  if (typeof value === "string") {
+    let normalized;
+    try {
+      normalized = formatDecimal(parseDecimal(value));
+    } catch {
+      throw new IntentValidationError("Amount must use plain base-10 decimal notation.", field);
+    }
+    amount = Number(normalized);
+    if (!Number.isFinite(amount) || amount <= 0 ||
+        formatDecimal(parseDecimal(numberToPlainDecimal(amount))) !== normalized) {
+      throw new IntentValidationError("Amount is outside the safely representable numeric range.", field);
+    }
+    return amount;
+  }
+  amount = value;
+  if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
     throw new IntentValidationError("Amount must be a finite number greater than zero.", field);
   }
   return amount;
