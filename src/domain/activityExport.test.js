@@ -1,0 +1,35 @@
+import { createActivityCsv } from "./activityExport";
+
+describe("wallet activity CSV export", () => {
+  test("exports transfers and intents with a stable header and record types", () => {
+    const csv = createActivityCsv(
+      [{ id: "tx-1", from: "alice", to: "bob", amount: "1.25", token: "ETH", time: "2026-12-22T12:00:00.000Z" }],
+      [{ id: "intent-1", maker: "alice", amount: "2", from_asset: "ETH", to_asset: "XAN", status: "pending" }]
+    );
+    const rows = csv.split("\r\n");
+    expect(rows[0]).toBe('"record_type","record_id","from","to","maker","amount","asset","status","timestamp"');
+    expect(rows[1]).toContain('"transfer","tx-1","alice","bob"');
+    expect(rows[1]).toContain('"1.25","ETH"');
+    expect(rows[2]).toContain('"intent","intent-1","","","alice","2","ETH -> XAN","pending"');
+  });
+
+  test("escapes quotes, commas and newlines in untrusted fields", () => {
+    const csv = createActivityCsv([{ id: 'tx,"1', from: "alice,inc", to: "line\nbreak", amount: 1 }]);
+    expect(csv).toContain('"tx,""1"');
+    expect(csv).toContain('"alice,inc"');
+    expect(csv).toContain('"line\nbreak"');
+  });
+
+  test("neutralizes spreadsheet formulas in exported text", () => {
+    const csv = createActivityCsv([{ id: "=HYPERLINK(\"https://bad.example\")", from: "@SUM(1,1)", to: "+cmd" }]);
+    expect(csv).toContain('"\'=HYPERLINK(""https://bad.example"")"');
+    expect(csv).toContain('"\'@SUM(1,1)"');
+    expect(csv).toContain('"\'+cmd"');
+  });
+
+  test("handles missing collections and skips invalid records", () => {
+    expect(createActivityCsv()).toBe(createActivityCsv([], []));
+    expect(createActivityCsv([null, "invalid"], [undefined])).toContain('"record_type"');
+    expect(createActivityCsv([], [])).split("\r\n")).toHaveLength(1);
+  });
+});
