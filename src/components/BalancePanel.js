@@ -140,13 +140,20 @@ export default function BalancePanel({
                         <p style={{ margin: 0, color: "#94a3b8" }}>{amount === null ? "—" : amount}</p>
                       </div>
                     </div>
-                    {amount === null ? (
-                      <p role="alert" style={{ margin: 0, color: "#fca5a5" }}>Invalid balance</p>
-                    ) : formattedUsd !== null ? (
-                      <p style={{ margin: 0, color: "#10b981" }}>≈ ${formattedUsd}</p>
-                    ) : (
-                      <p style={{ margin: 0, color: "#94a3b8" }}>Price unavailable</p>
-                    )}
+                    <div style={{ textAlign: "right" }}>
+                      {amount === null ? (
+                        <p role="alert" style={{ margin: 0, color: "#fca5a5" }}>Invalid balance</p>
+                      ) : formattedUsd !== null ? (
+                        <p style={{ margin: 0, color: "#10b981" }}>≈ ${formattedUsd}</p>
+                      ) : (
+                        <p style={{ margin: 0, color: "#94a3b8" }}>Price unavailable</p>
+                      )}
+                      {asset.allocationPercent !== null && (
+                        <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "11px" }}>
+                          {formatDecimalFixed(asset.allocationPercent, 2)}% of priced portfolio
+                        </p>
+                      )}
+                    </div>
                   </div>
                 );
               })}
