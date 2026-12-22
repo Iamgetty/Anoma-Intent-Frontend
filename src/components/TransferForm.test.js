@@ -33,6 +33,12 @@ describe("TransferForm", () => {
     expect(amount.value).toBe("0.00000001");
   });
 
+  test("shows the selected transfer asset's exact available balance", () => {
+    render(<TransferForm {...props} availableBalance="1.000000000000000001" balanceAsset="ETH" />);
+    expect(screen.getByRole("note", { name: "ETH available balance" }).textContent)
+      .toBe("Available: 1.000000000000000001 ETH");
+  });
+
   test("submits through the supplied handler", () => {
     render(<TransferForm {...props} />);
     fireEvent.submit(screen.getByRole("form", { name: "Send Tokens" }));
