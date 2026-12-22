@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { createActivityCsv, downloadActivityCsv } from "../domain/activityExport";
+import { createActivityCsv, createUnifiedActivityCsv, downloadActivityCsv } from "../domain/activityExport";
 import { buildActivityView, collectActivityStatuses } from "../domain/activityView";
 import CopyableIdentifier from "./CopyableIdentifier";
 import { getActivityStatus, getActivityTimestamp } from "../domain/activityPresentation";
 import { paginateRecords } from "../domain/pagination";
+import { buildUnifiedActivity } from "../domain/unifiedActivity";
 
 function PaginationControls({ label, pageInfo, onPageChange }) {
   if (pageInfo.pageCount <= 1) return null;
@@ -18,6 +19,36 @@ function PaginationControls({ label, pageInfo, onPageChange }) {
         <button type="button" aria-label={`Next ${label.toLowerCase()} page`} disabled={!pageInfo.hasNext} onClick={() => onPageChange(pageInfo.page + 1)}>Next</button>
       </div>
     </div>
+  );
+}
+
+function UnifiedActivityRow({ item, index }) {
+  const record = item.record;
+  const isTransfer = item.kind === "transfer";
+  const identifier = isTransfer
+    ? record.id || record.hash || record.tx_hash || ""
+    : record.id || record.intent_id || "";
+  const timestamp = getActivityTimestamp(record);
+  const status = getActivityStatus(record);
+  const key = identifier || `${item.kind}-${timestamp || "undated"}-${index}`;
+
+  return (
+    <li key={key} style={{ marginBottom: "10px", background: "#1e293b", padding: "12px", borderRadius: "10px" }}>
+      <strong>{isTransfer ? "Transfer" : "Intent"}</strong>
+      {isTransfer ? (
+        <>
+          <p style={{ margin: "4px 0" }}>{record.from || "—"} → {record.to || "—"}</p>
+          <p style={{ margin: "4px 0" }}>{record.amount ?? "—"} {record.token || ""}</p>
+        </>
+      ) : (
+        <>
+          <p style={{ margin: "4px 0" }}>{record.maker || "—"} wants to swap {record.amount ?? "—"} {record.from_asset || "—"} → {record.to_asset || "—"}</p>
+        </>
+      )}
+      {status && <p style={{ margin: "4px 0", color: "#fbbf24", fontSize: "12px" }}>Status: {status}</p>}
+      {timestamp && <time dateTime={timestamp} style={{ display: "block", marginTop: "4px", color: "#94a3b8", fontSize: "12px" }}>{formatTimestamp(timestamp)}</time>}
+      <CopyableIdentifier value={identifier} label={isTransfer ? "Transaction ID" : "Intent ID"} />
+    </li>
   );
 }
 
@@ -65,10 +96,12 @@ export default function ActivityHistory({
   const [pageSize, setPageSize] = useState(10);
   const [transferPage, setTransferPage] = useState(1);
   const [intentPage, setIntentPage] = useState(1);
+  const [unifiedPage, setUnifiedPage] = useState(1);
   const [exportError, setExportError] = useState("");
   useEffect(() => {
     setTransferPage(1);
     setIntentPage(1);
+    setUnifiedPage(1);
   }, [query, activityType, activityStatus, activityOrder, startDate, endDate, pageSize]);
   useEffect(() => {
     setQuery("");
@@ -79,10 +112,13 @@ export default function ActivityHistory({
     setEndDate("");
     setTransferPage(1);
     setIntentPage(1);
+    setUnifiedPage(1);
   }, [accountId]);
   function exportVisibleActivity() {
     try {
-      downloadActivityCsv(createActivityCsv(visibleTransactions, visibleIntents));
+      downloadActivityCsv(activityType === "timeline"
+        ? createUnifiedActivityCsv(visibleTransactions, visibleIntents, activityOrder)
+        : createActivityCsv(visibleTransactions, visibleIntents));
       setExportError("");
     } catch (error) {
       setExportError(error.message || "Unable to export activity.");
@@ -120,6 +156,11 @@ export default function ActivityHistory({
   }
   const transferPagination = paginateRecords(visibleTransactions, transferPage, pageSize);
   const intentPagination = paginateRecords(visibleIntents, intentPage, pageSize);
+  const unifiedActivity = useMemo(
+    () => buildUnifiedActivity(visibleTransactions, visibleIntents, activityOrder),
+    [visibleTransactions, visibleIntents, activityOrder]
+  );
+  const unifiedPagination = paginateRecords(unifiedActivity, unifiedPage, pageSize);
 
   return (
     <section aria-labelledby="activity-history-heading">
@@ -148,6 +189,7 @@ export default function ActivityHistory({
           Activity type
           <select aria-label="Activity type" value={activityType} onChange={(event) => setActivityType(event.target.value)} style={{ display: "block", marginTop: "4px", padding: "8px" }}>
             <option value="all">All activity</option>
+            <option value="timeline">Unified timeline</option>
             <option value="transfers">Transfers</option>
             <option value="intents">Intents</option>
           </select>
@@ -193,7 +235,18 @@ export default function ActivityHistory({
       <p role="status" aria-live="polite">
         Matching {visibleTransactions.length} transfers and {visibleIntents.length} intents
       </p>
-      {activityType !== "intents" && <><h3 style={{ marginTop: "15px" }}>Sent/Received</h3>
+      {activityType === "timeline" && <>
+        <h3 style={{ marginTop: "15px" }}>Unified timeline</h3>
+        {unifiedPagination.items.length > 0 ? (
+          <ul aria-label="Unified activity" style={{ listStyle: "none", padding: 0 }}>
+            {unifiedPagination.items.map((item, index) => <UnifiedActivityRow key={item.record.id || item.record.intent_id || index} item={item} index={index} />)}
+          </ul>
+        ) : (
+          <p>No activity matches your filters.</p>
+        )}
+        <PaginationControls label="Activity" pageInfo={unifiedPagination} onPageChange={setUnifiedPage} />
+      </>}
+      {activityType !== "intents" && activityType !== "timeline" && <><h3 style={{ marginTop: "15px" }}>Sent/Received</h3>
       {transactionsError ? (
         <div role="alert">
           <p>{transactionsError}</p>
@@ -233,7 +286,7 @@ export default function ActivityHistory({
       )}
       {!transactionsError && <PaginationControls label="Transfers" pageInfo={transferPagination} onPageChange={setTransferPage} />}
       </>}
-      {activityType !== "transfers" && <><h3 style={{ marginTop: "20px" }}>Intents</h3>
+      {activityType !== "transfers" && activityType !== "timeline" && <><h3 style={{ marginTop: "20px" }}>Intents</h3>
       {intentsError ? (
         <div role="alert">
           <p>{intentsError}</p>
