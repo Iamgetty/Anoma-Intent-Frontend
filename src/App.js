@@ -12,6 +12,7 @@ import {
   submitIntent,
 } from "./api/client";
 import { validateSwapIntentInput, validateTransferInput, validateSufficientBalance } from "./domain/transaction";
+import { formatApiError } from "./domain/apiErrorMessage";
 
 // Token logos
 const tokenLogos = {
@@ -95,7 +96,7 @@ function App() {
       setFaucetSuccess("Demo funds updated.");
     } catch (error) {
       if (requestGeneration === accountGenerationRef.current) {
-        setFaucetError(error.message || "Unable to request demo funds.");
+        setFaucetError(formatApiError(error, "Unable to request demo funds."));
       }
     } finally {
       if (requestGeneration === accountGenerationRef.current) {
@@ -126,7 +127,7 @@ function App() {
       setTransferSuccess("Transfer submitted successfully.");
     } catch (error) {
       if (requestGeneration === accountGenerationRef.current) {
-        setTransferError(error.message || "Transaction failed.");
+        setTransferError(formatApiError(error, "Transaction failed."));
       }
     } finally {
       if (requestGeneration === accountGenerationRef.current) {
@@ -161,7 +162,7 @@ function App() {
       setIntentSuccess("Intent recorded as pending. No solver quote or swap execution was produced.");
     } catch (error) {
       if (requestGeneration === accountGenerationRef.current) {
-        setIntentError(error.message || "Creating intent failed.");
+        setIntentError(formatApiError(error, "Creating intent failed."));
       }
     } finally {
       if (requestGeneration === accountGenerationRef.current) {
