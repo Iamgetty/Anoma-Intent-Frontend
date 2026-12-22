@@ -16,7 +16,7 @@ const props = {
 describe("IntentForm", () => {
   test("disables submission while an intent is pending", () => {
     render(<IntentForm {...props} pending />);
-    expect(screen.getByRole("button", { name: "Creating…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Creating…" }).disabled).toBe(true);
   });
 
   test("announces errors and successful submission accessibly", () => {
