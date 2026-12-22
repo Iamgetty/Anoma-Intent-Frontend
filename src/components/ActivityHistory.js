@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { createActivityCsv, downloadActivityCsv } from "../domain/activityExport";
+import { buildActivityView } from "../domain/activityView";
 
 function transactionKey(transaction, index) {
   const stableId = transaction.id || transaction.hash || transaction.tx_hash;
@@ -36,10 +37,19 @@ export default function ActivityHistory({
   onRetry,
 }) {
   const [query, setQuery] = useState("");
+  const [activityType, setActivityType] = useState("all");
+  const [activityOrder, setActivityOrder] = useState("newest");
   const [exportError, setExportError] = useState("");
+  const activityView = useMemo(
+    () => buildActivityView(filteredTransactions, filteredIntents, activityType, activityOrder),
+    [filteredTransactions, filteredIntents, activityType, activityOrder]
+  );
+  const visibleTransactions = activityView.transactions;
+  const visibleIntents = activityView.intents;
+
   function exportVisibleActivity() {
     try {
-      downloadActivityCsv(createActivityCsv(filteredTransactions, filteredIntents));
+      downloadActivityCsv(createActivityCsv(visibleTransactions, visibleIntents));
       setExportError("");
     } catch (error) {
       setExportError(error.message || "Unable to export activity.");
@@ -77,22 +87,39 @@ export default function ActivityHistory({
           color: "white",
         }}
       />
-      <button type="button" onClick={exportVisibleActivity} disabled={!filteredTransactions.length && !filteredIntents.length} style={{ marginTop: "10px" }}>
+      <div style={{ display: "flex", gap: "10px", marginTop: "12px", flexWrap: "wrap" }}>
+        <label>
+          Activity type
+          <select aria-label="Activity type" value={activityType} onChange={(event) => setActivityType(event.target.value)} style={{ display: "block", marginTop: "4px", padding: "8px" }}>
+            <option value="all">All activity</option>
+            <option value="transfers">Transfers</option>
+            <option value="intents">Intents</option>
+          </select>
+        </label>
+        <label>
+          Sort order
+          <select aria-label="Activity sort order" value={activityOrder} onChange={(event) => setActivityOrder(event.target.value)} style={{ display: "block", marginTop: "4px", padding: "8px" }}>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+        </label>
+      </div>
+      <button type="button" onClick={exportVisibleActivity} disabled={!visibleTransactions.length && !visibleIntents.length} style={{ marginTop: "10px" }}>
         Export visible activity (CSV)
       </button>
       {exportError && <p role="alert">{exportError}</p>}
       <p role="status" aria-live="polite">
-        Showing {filteredTransactions.length} of {transactions.length} transfers and {filteredIntents.length} of {intents.length} intents
+        Showing {visibleTransactions.length} transfers and {visibleIntents.length} intents
       </p>
-      <h3 style={{ marginTop: "15px" }}>Sent/Received</h3>
+      {activityType !== "intents" && <><h3 style={{ marginTop: "15px" }}>Sent/Received</h3>
       {transactionsError ? (
         <div role="alert">
           <p>{transactionsError}</p>
           <button type="button" onClick={onRetry}>Retry activity loading</button>
         </div>
-      ) : filteredTransactions.length > 0 ? (
+      ) : visibleTransactions.length > 0 ? (
         <ul aria-label="Transfers" style={{ listStyle: "none", padding: 0 }}>
-          {filteredTransactions.map((transaction, index) => (
+          {visibleTransactions.map((transaction, index) => (
             <li
               key={transactionKey(transaction, index)}
               style={{
@@ -120,15 +147,16 @@ export default function ActivityHistory({
       ) : (
         <p>{transactions.length ? "No transfers match your search" : "No transactions yet"}</p>
       )}
-      <h3 style={{ marginTop: "20px" }}>Intents</h3>
+      </>}
+      {activityType !== "transfers" && <><h3 style={{ marginTop: "20px" }}>Intents</h3>
       {intentsError ? (
         <div role="alert">
           <p>{intentsError}</p>
           <button type="button" onClick={onRetry}>Retry activity loading</button>
         </div>
-      ) : filteredIntents.length > 0 ? (
+      ) : visibleIntents.length > 0 ? (
         <ul aria-label="Intents" style={{ listStyle: "none", padding: 0 }}>
-          {filteredIntents.map((intent, index) => (
+          {visibleIntents.map((intent, index) => (
             <li
               key={intentKey(intent, index)}
               style={{
@@ -154,6 +182,7 @@ export default function ActivityHistory({
       ) : (
         <p>{intents.length ? "No intents match your search" : "No intents yet"}</p>
       )}
+      </>}
     </section>
   );
 }
