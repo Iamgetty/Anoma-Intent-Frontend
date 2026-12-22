@@ -95,6 +95,18 @@ export default function ActivityHistory({
   );
   const visibleTransactions = activityView.transactions;
   const visibleIntents = activityView.intents;
+  const hasActiveFilters = Boolean(
+    query || activityType !== "all" || activityStatus !== "all" || activityOrder !== "newest" || startDate || endDate
+  );
+
+  function resetFilters() {
+    setQuery("");
+    setActivityType("all");
+    setActivityStatus("all");
+    setActivityOrder("newest");
+    setStartDate("");
+    setEndDate("");
+  }
   const transferPagination = paginateRecords(visibleTransactions, transferPage, pageSize);
   const intentPagination = paginateRecords(visibleIntents, intentPage, pageSize);
 
@@ -162,6 +174,7 @@ export default function ActivityHistory({
         </label>
       </div>
       {(startDate || endDate) && <button type="button" onClick={() => { setStartDate(""); setEndDate(""); }} style={{ marginTop: "8px" }}>Clear date range</button>}
+      {hasActiveFilters && <button type="button" onClick={resetFilters} style={{ marginTop: "8px", marginLeft: "8px" }}>Clear all filters</button>}
       <button type="button" onClick={exportVisibleActivity} disabled={!visibleTransactions.length && !visibleIntents.length} style={{ marginTop: "10px" }}>
         Export all filtered activity (CSV)
       </button>
