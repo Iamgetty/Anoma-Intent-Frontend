@@ -1,3 +1,4 @@
+import { filterAccountIntents, filterAccountTransactions } from "../domain/activity";
 import { useCallback, useEffect, useState } from "react";
 import {
   getBalance,
@@ -41,7 +42,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
     getTransactions({ signal })
       .then((data) => {
         if (!signal || !signal.aborted) {
-          setTxs(data);
+          setTxs(filterAccountTransactions(data, user));
           setTransactionsError(null);
         }
       })
@@ -55,7 +56,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
     getIntents({ signal })
       .then((data) => {
         if (!signal || !signal.aborted) {
-          setIntents(data);
+          setIntents(filterAccountIntents(data, user));
           setIntentsError(null);
         }
       })
