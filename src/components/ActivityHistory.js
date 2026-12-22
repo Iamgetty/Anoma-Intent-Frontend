@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { createActivityCsv, downloadActivityCsv } from "../domain/activityExport";
 import { buildActivityView } from "../domain/activityView";
+import CopyableIdentifier from "./CopyableIdentifier";
 
 function transactionKey(transaction, index) {
   const stableId = transaction.id || transaction.hash || transaction.tx_hash;
@@ -145,6 +146,7 @@ export default function ActivityHistory({
               <div>
                 <span>{transaction.from} → {transaction.to}</span>
                 {transaction.type && <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "12px" }}>{transaction.type}</p>}
+                <CopyableIdentifier value={transaction.id || transaction.hash || transaction.tx_hash || ""} label="Transaction ID" />
                 {formatTimestamp(transaction.time) && (
                   <time dateTime={transaction.time} style={{ display: "block", marginTop: "4px", color: "#94a3b8", fontSize: "12px" }}>
                     {formatTimestamp(transaction.time)}
@@ -181,6 +183,7 @@ export default function ActivityHistory({
               <div>
                 <p style={{ margin: 0 }}>{intent.maker} wants to swap {intent.amount} {intent.from_asset} → {intent.to_asset}</p>
                 {intent.status && <p style={{ margin: "4px 0 0", color: "#fbbf24", fontSize: "12px" }}>Status: {intent.status}</p>}
+                <CopyableIdentifier value={intent.id || intent.intent_id || ""} label="Intent ID" />
                 {formatTimestamp(intent.time) && (
                   <time dateTime={intent.time} style={{ display: "block", marginTop: "4px", color: "#94a3b8", fontSize: "12px" }}>
                     {formatTimestamp(intent.time)}
