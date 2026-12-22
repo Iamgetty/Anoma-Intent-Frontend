@@ -1,4 +1,4 @@
-import { buildActivityView } from "./activityView";
+import { buildActivityView, collectActivityStatuses } from "./activityView";
 
 describe("buildActivityView", () => {
   const transfers = [
@@ -63,6 +63,44 @@ describe("buildActivityView", () => {
       transactions: [],
       intents: [],
     });
+  });
+
+  test("filters both feeds by exact backend status", () => {
+    const statusView = buildActivityView(
+      [
+        { id: "confirmed", status: "confirmed", time: "2026-01-01T00:00:00Z" },
+        { id: "pending", status: "pending", time: "2026-01-02T00:00:00Z" },
+        { id: "unreported", time: "2026-01-03T00:00:00Z" },
+      ],
+      [{ id: "intent-confirmed", status: "confirmed", created_at: "2026-01-04T00:00:00Z" }],
+      "all",
+      "newest",
+      "",
+      "",
+      "confirmed"
+    );
+    expect(statusView.transactions.map((item) => item.id)).toEqual(["confirmed"]);
+    expect(statusView.intents.map((item) => item.id)).toEqual(["intent-confirmed"]);
+  });
+
+  test("can filter records whose backend status is absent", () => {
+    const view = buildActivityView(
+      [{ id: "no-status" }, { id: "with-status", status: "pending" }],
+      [],
+      "all",
+      "newest",
+      "",
+      "",
+      "__missing_status__"
+    );
+    expect(view.transactions.map((item) => item.id)).toEqual(["no-status"]);
+  });
+
+  test("collects unique non-empty statuses from both feeds", () => {
+    expect(collectActivityStatuses(
+      [{ status: "pending" }, { status: "confirmed" }, { status: "pending" }],
+      [{ status: " settled " }, { status: "" }, { status: 4 }]
+    )).toEqual(["confirmed", "pending", "settled"]);
   });
 
   test("preserves undated records when no date range is selected", () => {

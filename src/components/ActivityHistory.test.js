@@ -144,6 +144,39 @@ describe("ActivityHistory", () => {
     expect(screen.getAllByRole("button", { name: "Copy ID" })).toHaveLength(2);
   });
 
+  test("filters transfers and intents by backend-reported status", () => {
+    render(
+      <ActivityHistory
+        transactions={[
+          { id: "tx-confirmed", from: "alice", to: "bob", amount: 1, token: "ETH", status: "confirmed" },
+          { id: "tx-pending", from: "carol", to: "dave", amount: 2, token: "ETH", status: "pending" },
+        ]}
+        intents={[
+          { id: "intent-pending", maker: "alice", amount: 1, from_asset: "ETH", to_asset: "XAN", status: "pending" },
+        ]}
+      />
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity status" }), { target: { value: "confirmed" } });
+    expect(screen.getByText("alice → bob")).toBeTruthy();
+    expect(screen.queryByText("carol → dave")).toBeNull();
+    expect(screen.queryByText("alice wants to swap 1 ETH → XAN")).toBeNull();
+  });
+
+  test("offers a no-status filter only when records omit backend status", () => {
+    render(
+      <ActivityHistory
+        transactions={[
+          { id: "tx-unreported", from: "alice", to: "bob", amount: 1, token: "ETH" },
+          { id: "tx-reported", from: "carol", to: "dave", amount: 2, token: "ETH", status: "pending" },
+        ]}
+        intents={[]}
+      />
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity status" }), { target: { value: "__missing_status__" } });
+    expect(screen.getByText("alice → bob")).toBeTruthy();
+    expect(screen.queryByText("carol → dave")).toBeNull();
+  });
+
   test("renders backend-provided intent status and valid timestamps", () => {
     const { container } = render(
       <ActivityHistory
