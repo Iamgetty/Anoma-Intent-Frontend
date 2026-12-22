@@ -100,7 +100,53 @@ describe("API client", () => {
         name: "ApiError",
         status: 422,
         message: "Invalid amount",
+        retryable: false,
+        retryAfterMs: null,
       });
+  });
+
+  test("exposes retryability and Retry-After metadata for rate limits", async () => {
+    global.fetch.mockResolvedValue({
+      ok: false,
+      status: 429,
+      headers: { get: (name) => name === "Retry-After" ? "3" : null },
+      text: async () => JSON.stringify({ error: "Rate limit exceeded" }),
+    });
+    await expect(requestJson("balance", { baseUrl: "https://api.example/api" }))
+      .rejects.toMatchObject({
+        name: "ApiError",
+        status: 429,
+        retryable: true,
+        retryAfterMs: 3000,
+      });
+  });
+
+  test("parses HTTP-date Retry-After values into milliseconds", async () => {
+    const now = 1000000;
+    const nowSpy = jest.spyOn(Date, "now").mockReturnValue(now);
+    global.fetch.mockResolvedValue({
+      ok: false,
+      status: 503,
+      headers: { get: () => new Date(now + 5000).toUTCString() },
+      text: async () => JSON.stringify({ error: "Service unavailable" }),
+    });
+    try {
+      await expect(requestJson("balance", { baseUrl: "https://api.example/api" }))
+        .rejects.toMatchObject({ retryable: true, retryAfterMs: 5000 });
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  test("marks server errors retryable without inventing a retry delay", async () => {
+    global.fetch.mockResolvedValue({
+      ok: false,
+      status: 503,
+      headers: { get: () => null },
+      text: async () => JSON.stringify({ error: "Service unavailable" }),
+    });
+    await expect(requestJson("balance", { baseUrl: "https://api.example/api" }))
+      .rejects.toMatchObject({ status: 503, retryable: true, retryAfterMs: null });
   });
 
   test("rejects malformed JSON responses", async () => {
