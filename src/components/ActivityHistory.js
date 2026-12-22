@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { createActivityCsv, downloadActivityCsv } from "../domain/activityExport";
 
 function transactionKey(transaction, index) {
   const stableId = transaction.id || transaction.hash || transaction.tx_hash;
@@ -35,6 +36,15 @@ export default function ActivityHistory({
   onRetry,
 }) {
   const [query, setQuery] = useState("");
+  const [exportError, setExportError] = useState("");
+  function exportVisibleActivity() {
+    try {
+      downloadActivityCsv(createActivityCsv(filteredTransactions, filteredIntents));
+      setExportError("");
+    } catch (error) {
+      setExportError(error.message || "Unable to export activity.");
+    }
+  }
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const filteredTransactions = useMemo(
     () => transactions.filter((item) => searchableText(item).includes(normalizedQuery)),
@@ -67,6 +77,10 @@ export default function ActivityHistory({
           color: "white",
         }}
       />
+      <button type="button" onClick={exportVisibleActivity} disabled={!filteredTransactions.length && !filteredIntents.length} style={{ marginTop: "10px" }}>
+        Export visible activity (CSV)
+      </button>
+      {exportError && <p role="alert">{exportError}</p>}
       <p role="status" aria-live="polite">
         Showing {filteredTransactions.length} of {transactions.length} transfers and {filteredIntents.length} of {intents.length} intents
       </p>
