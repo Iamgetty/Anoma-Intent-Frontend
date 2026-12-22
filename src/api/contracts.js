@@ -37,6 +37,11 @@ export function parseCollectionResponse(endpoint, value) {
   if (!Array.isArray(value)) {
     throw new ApiContractError(endpoint, "expected an array.", value);
   }
+  value.forEach((record, index) => {
+    if (!record || typeof record !== "object" || Array.isArray(record)) {
+      throw new ApiContractError(endpoint, `item at index ${index} must be an object.`, record);
+    }
+  });
   return value;
 }
 
