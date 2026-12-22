@@ -30,6 +30,6 @@ describe("wallet activity CSV export", () => {
   test("handles missing collections and skips invalid records", () => {
     expect(createActivityCsv()).toBe(createActivityCsv([], []));
     expect(createActivityCsv([null, "invalid"], [undefined])).toContain('"record_type"');
-    expect(createActivityCsv([], [])).split("\r\n")).toHaveLength(1);
+    expect(createActivityCsv([], []).split("\r\n")).toHaveLength(1);
   });
 });
