@@ -1,7 +1,7 @@
 import React from "react";
 import { compareDecimals, formatDecimal, formatDecimalFixed, multiplyDecimals } from "../domain/decimal";
 
-export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onRequestDemoFunds, error, onRetry }) {
+export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onRequestDemoFunds, error, onRetry, faucetPending = false, faucetError = "", faucetSuccess = "" }) {
   return (
     <section aria-labelledby="wallet-balances-heading">
       <h2 id="wallet-balances-heading" style={{ marginBottom: "15px" }}>Balances</h2>
@@ -77,9 +77,12 @@ export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onReque
       ) : (
         <p role="status">Loading balances…</p>
       )}
+      {faucetError && <p role="alert">{faucetError}</p>}
+      {faucetSuccess && <p role="status">{faucetSuccess}</p>}
       <button
         type="button"
         onClick={onRequestDemoFunds}
+        disabled={faucetPending}
         style={{
           marginTop: "20px",
           width: "100%",
@@ -92,7 +95,7 @@ export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onReque
           cursor: "pointer",
         }}
       >
-        Request demo funds
+        {faucetPending ? "Requesting…" : "Request demo funds"}
       </button>
     </section>
   );
