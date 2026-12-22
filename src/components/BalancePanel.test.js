@@ -9,7 +9,7 @@ describe("BalancePanel", () => {
     render(
       <BalancePanel
         balance={{ balances: { ETH: 2 } }}
-        getPriceUSD={() => 3000}
+        prices={{ ethereum: { usd: 3000 } }}
         tokenLogos={tokenLogos}
         onRequestDemoFunds={jest.fn()}
       />
@@ -22,7 +22,7 @@ describe("BalancePanel", () => {
     render(
       <BalancePanel
         balance={{ balances: { XAN: 10 } }}
-        getPriceUSD={() => null}
+        prices={{}}
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
       />
@@ -48,7 +48,7 @@ describe("BalancePanel", () => {
     render(
       <BalancePanel
         balance={{ balances: { ETH: "1.005" } }}
-        getPriceUSD={() => 1}
+        prices={{ ethereum: { usd: 1 } }}
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
       />
@@ -61,7 +61,7 @@ describe("BalancePanel", () => {
       <BalancePanel
         balance={{ balances: { ETH: "2", BTC: "1", XAN: "100" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
-        getPriceUSD={(symbol) => symbol === "ETH" ? 3000 : symbol === "BTC" ? 60000 : null}
+        
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
       />
@@ -110,7 +110,7 @@ describe("BalancePanel", () => {
     render(
       <BalancePanel
         balance={{ balances: { ETH: "-2", BTC: "1e9", USDC: "not-a-number" } }}
-        getPriceUSD={() => 3000}
+        prices={{ ethereum: { usd: 3000 } }}
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
       />
@@ -123,7 +123,7 @@ describe("BalancePanel", () => {
     render(
       <BalancePanel
         balance={{ balances: { ETH: "9007199254740993.123456789" } }}
-        getPriceUSD={() => 0}
+        prices={{ ethereum: { usd: 0 } }}
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
       />
@@ -165,7 +165,7 @@ describe("BalancePanel", () => {
       <BalancePanel
         balance={{ balances: { ETH: "2", USDT: "10" } }}
         prices={{ ethereum: { usd: 3000 }, tether: { usd: 1 } }}
-        getPriceUSD={(symbol) => symbol === "ETH" ? 3000 : 1}
+        
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
       />
@@ -179,7 +179,7 @@ describe("BalancePanel", () => {
       <BalancePanel
         balance={{ balances: { ETH: "1", XAN: "50" } }}
         prices={{ ethereum: { usd: 2500 } }}
-        getPriceUSD={(symbol) => symbol === "ETH" ? 2500 : null}
+        
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
       />
