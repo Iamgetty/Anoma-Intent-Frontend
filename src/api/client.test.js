@@ -109,7 +109,7 @@ describe("API client", () => {
     global.fetch.mockResolvedValue({
       ok: false,
       status: 429,
-      headers: { get: (name) => name === "Retry-After" ? "3" : null },
+      headers: { get: (name) => name === "Retry-After" ? "3" : name === "X-Request-ID" ? "req-429-1" : null },
       text: async () => JSON.stringify({ error: "Rate limit exceeded" }),
     });
     await expect(requestJson("balance", { baseUrl: "https://api.example/api" }))
@@ -118,6 +118,7 @@ describe("API client", () => {
         status: 429,
         retryable: true,
         retryAfterMs: 3000,
+        requestId: "req-429-1",
       });
   });
 
