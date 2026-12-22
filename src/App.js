@@ -12,7 +12,7 @@ import {
   sendTransaction,
   submitIntent,
 } from "./api/client";
-import { validateSwapIntentInput, validateTransferInput } from "./domain/transaction";
+import { validateSwapIntentInput, validateTransferInput, validateSufficientBalance } from "./domain/transaction";
 
 // Token logos
 const tokenLogos = {
@@ -66,6 +66,7 @@ function App() {
     setTransferSuccess("");
     try {
       const payload = validateTransferInput({ from: user, to, token, amount });
+      validateSufficientBalance(payload, balance);
       const data = await sendTransaction(payload);
       setBalance({ user, balances: data.senderBalance.balances });
       setTxs((prev) => [...prev, data.tx]);
