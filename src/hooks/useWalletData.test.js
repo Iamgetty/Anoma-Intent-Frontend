@@ -30,17 +30,23 @@ describe("useWalletData", () => {
 
   test("aborts the old account request and ignores its late response", async () => {
     let resolveAlice;
+    let resolveBob;
     getBalance
       .mockImplementationOnce(() => new Promise((resolve) => { resolveAlice = resolve; }))
-      .mockImplementationOnce(async () => ({ user: "bob", balances: { ETH: 3 } }));
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveBob = resolve; }));
     const { result, rerender } = renderHook(({ user }) => useWalletData(user, 0), {
       initialProps: { user: "alice" },
     });
     await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
     const aliceSignal = getBalance.mock.calls[0][1].signal;
     rerender({ user: "bob" });
-    await waitFor(() => expect(result.current.balance).toMatchObject({ user: "bob" }));
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(2));
+    expect(result.current.balance).toBeNull();
     expect(aliceSignal.aborted).toBe(true);
+    await act(async () => {
+      resolveBob({ user: "bob", balances: { ETH: 3 } });
+    });
+    await waitFor(() => expect(result.current.balance).toMatchObject({ user: "bob" }));
     await act(async () => {
       resolveAlice({ user: "alice", balances: { ETH: 99 } });
     });
