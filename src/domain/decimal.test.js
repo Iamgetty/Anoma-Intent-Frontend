@@ -3,6 +3,7 @@ import {
   compareDecimals,
   DecimalValidationError,
   formatDecimal,
+  formatDecimalFixed,
   multiplyDecimals,
   parseDecimal,
   subtractDecimals,
@@ -41,5 +42,18 @@ describe("exact decimal arithmetic", () => {
   test("handles zero and sign normalization", () => {
     expect(formatDecimal("-0.000")).toBe("0");
     expect(addDecimals("-0.2", "0.2")).toBe("0");
+  });
+
+  test("formats fixed decimal places with deterministic half-up rounding", () => {
+    expect(formatDecimalFixed("1.005", 2)).toBe("1.01");
+    expect(formatDecimalFixed("-1.005", 2)).toBe("-1.01");
+    expect(formatDecimalFixed("1.004", 2)).toBe("1.00");
+    expect(formatDecimalFixed("12", 2)).toBe("12.00");
+    expect(formatDecimalFixed("12.5", 0)).toBe("13");
+  });
+
+  test("rejects invalid fixed precision", () => {
+    expect(() => formatDecimalFixed("1", -1)).toThrow(DecimalValidationError);
+    expect(() => formatDecimalFixed("1", 1.5)).toThrow(DecimalValidationError);
   });
 });
