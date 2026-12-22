@@ -32,7 +32,7 @@ export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onReque
                       </div>
                     </div>
                     {formattedUsd !== null
-                      ? <p style={{ margin: 0, color: "#10b981" }}>≈ $${formattedUsd}</p>
+                      ? <p style={{ margin: 0, color: "#10b981" }}>≈ ${formattedUsd}</p>
                       : <p style={{ margin: 0, color: "#94a3b8" }}>Price unavailable</p>}
                   </div>
                 );
