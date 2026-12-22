@@ -155,4 +155,22 @@ describe("BalancePanel", () => {
     expect(screen.getByText("$2500.00 USD")).toBeTruthy();
     expect(screen.getByText(/Partial estimate\. Unpriced: XAN/)).toBeTruthy();
   });
+
+  test("surfaces market feed failures with an explicit retry action", () => {
+    const onRetry = jest.fn();
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "1" } }}
+        prices={{}}
+        pricesError="Price provider offline"
+        getPriceUSD={() => null}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+        onRetry={onRetry}
+      />
+    );
+    expect(screen.getByRole("alert").textContent).toContain("Price provider offline");
+    fireEvent.click(screen.getByRole("button", { name: "Retry market data" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 });
