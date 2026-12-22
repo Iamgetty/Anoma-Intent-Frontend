@@ -94,7 +94,7 @@ describe("BalancePanel", () => {
     render(
       <BalancePanel
         balance={null}
-        getPriceUSD={() => null}
+        prices={{}}
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
         error="Network unavailable"
@@ -137,7 +137,7 @@ describe("BalancePanel", () => {
     const { rerender } = render(
       <BalancePanel
         balance={{ balances: {} }}
-        getPriceUSD={() => null}
+        prices={{}}
         tokenLogos={{}}
         onRequestDemoFunds={onRequestDemoFunds}
         faucetPending
@@ -151,7 +151,7 @@ describe("BalancePanel", () => {
     rerender(
       <BalancePanel
         balance={{ balances: {} }}
-        getPriceUSD={() => null}
+        prices={{}}
         tokenLogos={{}}
         onRequestDemoFunds={onRequestDemoFunds}
         faucetError="Demo faucet unavailable"
@@ -196,7 +196,7 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "1" } }}
         prices={{}}
         pricesError="Price provider offline"
-        getPriceUSD={() => null}
+        prices={{}}
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
         onRetry={onRetry}
