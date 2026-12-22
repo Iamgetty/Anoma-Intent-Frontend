@@ -21,10 +21,11 @@ export default function WalletNavigation({ activeTab, onTabChange }) {
   }
 
   return (
-    <nav
-      role="tablist"
-      aria-label="Wallet sections"
-      style={{
+    <nav aria-label="Wallet sections">
+      <div
+        role="tablist"
+        aria-label="Wallet sections"
+        style={{
         display: "flex",
         justifyContent: "space-around",
         width: "100%",
@@ -57,6 +58,7 @@ export default function WalletNavigation({ activeTab, onTabChange }) {
           {tab.toUpperCase()}
         </button>
       ))}
+      </div>
     </nav>
   );
 }
