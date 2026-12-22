@@ -52,7 +52,7 @@ function App() {
   async function sendTx(e) {
     e.preventDefault();
     try {
-      const payload = validateTransferInput({ from: user, to, token, amount });
+      const payload = validateTransferInput({ from: user, to, token, amount }, balance && balance.balances);
       const data = await sendTransaction(payload);
       if (data.error) return alert(data.error);
       setBalance({ user, balances: data.senderBalance.balances });
@@ -72,7 +72,7 @@ function App() {
         amount: intentAmount,
         from_asset: fromAsset,
         to_asset: toAsset,
-      });
+      }, balance && balance.balances);
       const data = await submitIntent(payload);
       if (data.error) return alert(data.error);
       setIntents((prev) => [...prev, data.intent]);
