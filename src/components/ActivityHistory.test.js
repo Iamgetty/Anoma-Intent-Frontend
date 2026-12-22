@@ -77,7 +77,7 @@ describe("ActivityHistory", () => {
     );
     const search = screen.getByRole("searchbox", { name: "Search activity" });
     fireEvent.change(search, { target: { value: "not-present" } });
-    expect(screen.getByText("No transfers match your search")).toBeTruthy();
+    expect(screen.getByText("No transfers match your filters")).toBeTruthy();
     fireEvent.change(search, { target: { value: "" } });
     expect(screen.getByText("alice → bob")).toBeTruthy();
   });
