@@ -115,6 +115,7 @@ function App() {
         from_asset: fromAsset,
         to_asset: toAsset,
       });
+      validateSufficientBalance({ token: payload.from_asset, amount: payload.amount }, balance);
       const data = await submitIntent(payload);
       setIntents((prev) => [...prev, data.intent]);
       setIntentAmount("");

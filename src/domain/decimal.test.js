@@ -56,4 +56,11 @@ describe("exact decimal arithmetic", () => {
     expect(() => formatDecimalFixed("1", -1)).toThrow(DecimalValidationError);
     expect(() => formatDecimalFixed("1", 1.5)).toThrow(DecimalValidationError);
   });
+
+  test("normalizes finite numeric values that stringify with an exponent", () => {
+    expect(parseDecimal(1e-7)).toEqual({ coefficient: "1", scale: 7 });
+    expect(parseDecimal(1.23e-7)).toEqual({ coefficient: "123", scale: 9 });
+    expect(compareDecimals(1e-7, "0.0000001")).toBe(0);
+    expect(multiplyDecimals(1e-7, "10")).toBe("0.000001");
+  });
 });

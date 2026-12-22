@@ -53,4 +53,15 @@ describe("wallet form domain validation", () => {
     expect(() => validateSufficientBalance({ token: "ETH", amount: 1 }, { balances: { ETH: "1e9" } }))
       .toThrow("Current balance cannot be verified. Refresh before sending.");
   });
+
+  test("checks very small numeric amounts after exponent-free normalization", () => {
+    expect(validateSufficientBalance(
+      { token: "ETH", amount: 0.0000001 },
+      { balances: { ETH: "0.0000001" } }
+    )).toBe(true);
+    expect(() => validateSufficientBalance(
+      { token: "ETH", amount: 0.0000003 },
+      { balances: { ETH: "0.0000002" } }
+    )).toThrow("Insufficient ETH balance. Available: 0.0000002 ETH.");
+  });
 });
