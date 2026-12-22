@@ -28,13 +28,19 @@ function PortfolioSummary({ balance, prices }) {
   );
 }
 
-export default function BalancePanel({ balance, prices = {}, getPriceUSD, tokenLogos, onRequestDemoFunds, error, onRetry, faucetPending = false, faucetError = "", faucetSuccess = "" }) {
+export default function BalancePanel({ balance, prices = {}, pricesError = "", getPriceUSD, tokenLogos, onRequestDemoFunds, error, onRetry, faucetPending = false, faucetError = "", faucetSuccess = "" }) {
   return (
     <section aria-labelledby="wallet-balances-heading">
       <h2 id="wallet-balances-heading" style={{ marginBottom: "15px" }}>Balances</h2>
       {balance ? (
         <>
         <PortfolioSummary balance={balance} prices={prices} />
+        {pricesError && (
+          <div role="alert" style={{ marginBottom: "12px", color: "#fca5a5" }}>
+            <p>Market data unavailable: {pricesError}</p>
+            <button type="button" onClick={onRetry}>Retry market data</button>
+          </div>
+        )}
         <div style={{ display: "grid", gap: "15px" }}>
           {Object.entries(balance.balances || {}).map(([symbol, rawAmount]) => {
             let normalizedAmount = null;
