@@ -271,7 +271,7 @@ function App() {
           </div>
 
         <div id="wallet-panel-history" role="tabpanel" aria-labelledby="wallet-tab-history" hidden={activeTab !== "history"} tabIndex={0}>
-          <ActivityHistory transactions={txs} intents={intents} transactionsError={transactionsError} intentsError={intentsError} onRetry={refresh} />
+          <ActivityHistory transactions={txs} intents={intents} transactionsError={transactionsError} intentsError={intentsError} onRetry={refresh} accountId={userId} />
         </div>
       </main>
     </div>
