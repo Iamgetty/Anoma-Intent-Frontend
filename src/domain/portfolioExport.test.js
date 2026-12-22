@@ -6,8 +6,8 @@ describe("createPortfolioCsv", () => {
       { symbol: "ETH", amount: "1.000000000000000001", priceUsd: 3000, valueUsd: "3000.000000000000003" },
     ]);
     expect(csv.split("\r\n")).toEqual([
-      '"asset","balance","price_usd","value_usd","valuation_status"',
-      '"ETH","1.000000000000000001","3000","3000.000000000000003","priced"',
+      '"asset","balance","price_usd","value_usd","allocation_percent","valuation_status"',
+      '"ETH","1.000000000000000001","3000","3000.000000000000003","","priced"',
     ]);
   });
 
@@ -16,8 +16,8 @@ describe("createPortfolioCsv", () => {
       { symbol: "XAN", amount: "100", priceUsd: null, valueUsd: null },
       { symbol: "BAD", amount: null, priceUsd: null, valueUsd: null },
     ]);
-    expect(csv).toContain('"XAN","100","","","price_unavailable"');
-    expect(csv).toContain('"BAD","","","","invalid_balance"');
+    expect(csv).toContain('"XAN","100","","","","price_unavailable"');
+    expect(csv).toContain('"BAD","","","","","invalid_balance"');
   });
 
   test("neutralizes formula-like asset symbols and handles empty input", () => {
