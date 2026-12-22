@@ -1,6 +1,7 @@
 import React from "react";
 import DecimalAmountInput from "./DecimalAmountInput";
 import AvailableBalanceHint from "./AvailableBalanceHint";
+import EstimatedUsdHint from "./EstimatedUsdHint";
 
 const fieldStyle = {
   width: "100%",
@@ -19,6 +20,7 @@ export default function TransferForm({
   onAmountChange,
   availableBalance,
   balanceAsset,
+  prices,
   tokenSymbols,
   onSubmit,
   pending = false,
@@ -48,6 +50,7 @@ export default function TransferForm({
         </select>
         <DecimalAmountInput label="Transfer amount" value={amount} onChange={onAmountChange} style={fieldStyle} />
         <AvailableBalanceHint asset={balanceAsset || token} amount={availableBalance} />
+        <EstimatedUsdHint amount={amount} asset={balanceAsset || token} prices={prices} />
         {error && <p role="alert">{error}</p>}
         {successMessage && <p role="status">{successMessage}</p>}
         <button
