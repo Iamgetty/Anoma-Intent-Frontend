@@ -1,4 +1,4 @@
-const DEFAULT_API_BASE_URL =
+import {\n  parseBalanceResponse,\n  parseCollectionResponse,\n  parseIntentSubmissionResponse,\n  parsePricesResponse,\n  parseTransferResponse,\n} from "./contracts";\n\nconst DEFAULT_API_BASE_URL =
   process.env.REACT_APP_API_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
   "https://anoma-intent-backend-production.up.railway.app/api";
@@ -102,17 +102,17 @@ export async function requestJson(path, options = {}) {
 }
 
 export function getBalance(user, options = {}) {
-  return requestJson("balance", { ...options, query: { user } });
+  return requestJson("balance", { ...options, query: { user } }).then(parseBalanceResponse);
 }
-export function getTransactions(options = {}) { return requestJson("txs", options); }
-export function getIntents(options = {}) { return requestJson("intents", options); }
-export function getPrices(options = {}) { return requestJson("prices", options); }
+export function getTransactions(options = {}) { return requestJson("txs", options).then((data) => parseCollectionResponse("transactions", data)); }
+export function getIntents(options = {}) { return requestJson("intents", options).then((data) => parseCollectionResponse("intents", data)); }
+export function getPrices(options = {}) { return requestJson("prices", options).then(parsePricesResponse); }
 export function requestFaucet(user, options = {}) {
-  return requestJson("faucet", { ...options, query: { user } });
+  return requestJson("faucet", { ...options, query: { user } }).then(parseBalanceResponse);
 }
 export function sendTransaction(transaction, options = {}) {
-  return requestJson("send", { ...options, method: "POST", body: JSON.stringify(transaction) });
+  return requestJson("send", { ...options, method: "POST", body: JSON.stringify(transaction) }).then(parseTransferResponse);
 }
 export function submitIntent(intent, options = {}) {
-  return requestJson("intent", { ...options, method: "POST", body: JSON.stringify(intent) });
+  return requestJson("intent", { ...options, method: "POST", body: JSON.stringify(intent) }).then(parseIntentSubmissionResponse);
 }
