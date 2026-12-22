@@ -1,11 +1,40 @@
 import React from "react";
+import { calculatePortfolio } from "../domain/portfolio";
 import { compareDecimals, formatDecimal, formatDecimalFixed, multiplyDecimals } from "../domain/decimal";
 
-export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onRequestDemoFunds, error, onRetry, faucetPending = false, faucetError = "", faucetSuccess = "" }) {
+function PortfolioSummary({ balance, prices }) {
+  const portfolio = calculatePortfolio(balance && balance.balances, prices);
+  if (portfolio.pricedValueUsd === null) {
+    return (
+      <div aria-label="Portfolio valuation" style={{ background: "#1e293b", padding: "16px", borderRadius: "12px", marginBottom: "15px" }}>
+        <p style={{ margin: 0, color: "#94a3b8" }}>Portfolio valuation unavailable</p>
+        <p style={{ margin: 0, color: "#94a3b8" }}>No valid priced assets are available for an estimate.</p>
+      </div>
+    );
+  }
+  return (
+    <div aria-label="Portfolio valuation" style={{ background: "#1e293b", padding: "16px", borderRadius: "12px", marginBottom: "15px" }}>
+      <p style={{ margin: 0, color: "#94a3b8" }}>
+        {portfolio.isComplete ? "Estimated portfolio value" : "Estimated value of priced assets"}
+      </p>
+      <p style={{ margin: "6px 0", fontSize: "24px", fontWeight: "bold" }}>${formatDecimalFixed(portfolio.pricedValueUsd, 2)} USD</p>
+      {!portfolio.isComplete && (
+        <p style={{ margin: 0, color: "#fbbf24", fontSize: "12px" }}>
+          Partial estimate. Unpriced: {portfolio.unpricedSymbols.join(", ") || "none"}.
+          {portfolio.invalidSymbols.length > 0 ? ` Invalid: ${portfolio.invalidSymbols.join(", ")}.` : ""}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function BalancePanel({ balance, prices = {}, getPriceUSD, tokenLogos, onRequestDemoFunds, error, onRetry, faucetPending = false, faucetError = "", faucetSuccess = "" }) {
   return (
     <section aria-labelledby="wallet-balances-heading">
       <h2 id="wallet-balances-heading" style={{ marginBottom: "15px" }}>Balances</h2>
       {balance ? (
+        <>
+        <PortfolioSummary balance={balance} prices={prices} />
         <div style={{ display: "grid", gap: "15px" }}>
           {Object.entries(balance.balances || {}).map(([symbol, rawAmount]) => {
             let normalizedAmount = null;
@@ -69,6 +98,7 @@ export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onReque
             );
           })}
         </div>
+        </>
       ) : error ? (
         <div role="alert">
           <p>{error}</p>

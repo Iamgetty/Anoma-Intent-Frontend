@@ -154,6 +154,7 @@ function App() {
         {activeTab === "home" && (
           <BalancePanel
             balance={balance}
+            prices={prices}
             getPriceUSD={getPriceUSD}
             tokenLogos={tokenLogos}
             onRequestDemoFunds={requestFaucet}

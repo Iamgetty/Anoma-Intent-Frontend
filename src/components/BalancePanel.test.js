@@ -126,4 +126,33 @@ describe("BalancePanel", () => {
     );
     expect(screen.getByRole("alert").textContent).toContain("Demo faucet unavailable");
   });
+
+  test("shows an exact total when every asset has a valid market quote", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "2", USDT: "10" } }}
+        prices={{ ethereum: { usd: 3000 }, tether: { usd: 1 } }}
+        getPriceUSD={(symbol) => symbol === "ETH" ? 3000 : 1}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    expect(screen.getByText("Estimated portfolio value")).toBeTruthy();
+    expect(screen.getByText("$6010.00 USD")).toBeTruthy();
+  });
+
+  test("labels totals as partial when an asset has no quote", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "1", XAN: "50" } }}
+        prices={{ ethereum: { usd: 2500 } }}
+        getPriceUSD={(symbol) => symbol === "ETH" ? 2500 : null}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    expect(screen.getByText("Estimated value of priced assets")).toBeTruthy();
+    expect(screen.getByText("$2500.00 USD")).toBeTruthy();
+    expect(screen.getByText(/Partial estimate\. Unpriced: XAN/)).toBeTruthy();
+  });
 });
