@@ -1,7 +1,7 @@
 import React from "react";
 import { formatDecimalFixed, multiplyDecimals } from "../domain/decimal";
 
-export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onRequestDemoFunds }) {
+export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onRequestDemoFunds, error, onRetry }) {
   return (
     <section aria-labelledby="wallet-balances-heading">
       <h2 id="wallet-balances-heading" style={{ marginBottom: "15px" }}>Balances</h2>
@@ -61,6 +61,11 @@ export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onReque
               </div>
             );
           })}
+        </div>
+      ) : error ? (
+        <div role="alert">
+          <p>{error}</p>
+          <button type="button" onClick={onRetry}>Retry balance loading</button>
         </div>
       ) : (
         <p role="status">Loading balances…</p>
