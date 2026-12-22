@@ -59,7 +59,7 @@ describe("wallet screen integration", () => {
     fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), {
       target: { value: "alice" },
     });
-    fireEvent.change(screen.getByPlaceholderText("Amount"), {
+    fireEvent.change(screen.getByLabelText("Transfer amount"), {
       target: { value: "1" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -74,7 +74,7 @@ describe("wallet screen integration", () => {
     fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), {
       target: { value: " charlie " },
     });
-    fireEvent.change(screen.getByPlaceholderText("Amount"), {
+    fireEvent.change(screen.getByLabelText("Transfer amount"), {
       target: { value: "1.5" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -90,7 +90,7 @@ describe("wallet screen integration", () => {
     render(<App />);
     await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
     fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
-    fireEvent.change(screen.getByPlaceholderText("Amount"), {
+    fireEvent.change(screen.getByLabelText("Intent amount"), {
       target: { value: "1" },
     });
     const selects = screen.getAllByRole("combobox");
@@ -105,7 +105,7 @@ describe("wallet screen integration", () => {
     render(<App />);
     await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
     fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
-    fireEvent.change(screen.getByPlaceholderText("Amount"), {
+    fireEvent.change(screen.getByLabelText("Intent amount"), {
       target: { value: "2" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
@@ -171,7 +171,7 @@ describe("wallet screen integration", () => {
     await waitFor(() => expect(getBalance).toHaveBeenCalled());
     await screen.findByLabelText("ETH balance");
     fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
-    fireEvent.change(screen.getByPlaceholderText("Amount"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Intent amount"), { target: { value: "3" } });
     fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
     expect(submitIntent).not.toHaveBeenCalled();
     expect((await screen.findByRole("alert")).textContent).toContain("Insufficient ETH balance. Available: 2 ETH.");
