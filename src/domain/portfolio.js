@@ -1,4 +1,4 @@
-import { addDecimals, compareDecimals, formatDecimal, multiplyDecimals } from "./decimal";
+import { addDecimals, compareDecimals, divideDecimals, formatDecimal, multiplyDecimals } from "./decimal";
 import { getAssetPrice } from "./assets";
 
 export function calculatePortfolio(balances, prices) {
@@ -31,8 +31,14 @@ export function calculatePortfolio(balances, prices) {
     pricedValueUsd = pricedValueUsd === null ? valueUsd : addDecimals(pricedValueUsd, valueUsd);
     assets.push(Object.freeze({ symbol, amount, priceUsd, valueUsd }));
   });
+  const valuedAssets = assets.map((asset) => {
+    const allocationPercent = asset.valueUsd !== null && pricedValueUsd !== null && compareDecimals(pricedValueUsd, "0") > 0
+      ? divideDecimals(multiplyDecimals(asset.valueUsd, "100"), pricedValueUsd, 2)
+      : null;
+    return Object.freeze({ ...asset, allocationPercent });
+  });
   return Object.freeze({
-    assets: Object.freeze(assets),
+    assets: Object.freeze(valuedAssets),
     pricedValueUsd,
     isComplete: assets.length > 0 && unpricedSymbols.length === 0 && invalidSymbols.length === 0,
     unpricedSymbols: Object.freeze(unpricedSymbols),
