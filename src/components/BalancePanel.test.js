@@ -9,6 +9,7 @@ jest.mock("../domain/portfolioExport", () => ({
 }));
 
 describe("BalancePanel", () => {
+  beforeEach(() => jest.clearAllMocks());
   const tokenLogos = { ETH: "/eth.png" };
 
   test("renders known market estimates with an approximation marker", () => {
@@ -37,6 +38,7 @@ describe("BalancePanel", () => {
   });
 
   test("exports only the currently visible portfolio rows", () => {
+    createPortfolioCsv.mockReturnValueOnce("portfolio-csv");
     render(
       <BalancePanel
         balance={{ balances: { ETH: "2", XAN: "5" } }}
