@@ -1,4 +1,4 @@
-import { getAssetPrice } from "./assets";
+import { getAssetPriceDecimal } from "./assets";
 import { compareDecimals, formatDecimal, multiplyDecimals } from "./decimal";
 
 /**
@@ -9,9 +9,9 @@ export function estimateUsdValue(amount, asset, prices) {
   if (typeof amount !== "string" || !amount.trim() || typeof asset !== "string" || !asset) return null;
   try {
     if (compareDecimals(amount, "0") < 0) return null;
-    const price = getAssetPrice(prices, asset);
+    const price = getAssetPriceDecimal(prices, asset);
     if (price === null) return null;
-    return multiplyDecimals(formatDecimal(amount), String(price));
+    return multiplyDecimals(formatDecimal(amount), price);
   } catch {
     return null;
   }
