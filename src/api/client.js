@@ -69,6 +69,7 @@ export async function requestJson(path, options = {}) {
   let timedOut = false;
   let timeoutId;
   const abortFromCaller = () => controller.abort(externalSignal.reason);
+  const url = buildApiUrl(path, query, baseUrl);
   if (externalSignal) {
     if (externalSignal.aborted) controller.abort(externalSignal.reason);
     else externalSignal.addEventListener("abort", abortFromCaller, { once: true });
@@ -81,7 +82,7 @@ export async function requestJson(path, options = {}) {
   }
 
   try {
-    const response = await fetch(buildApiUrl(path, query, baseUrl), {
+    const response = await fetch(url, {
       ...requestOptions,
       signal: controller.signal,
       headers: {
