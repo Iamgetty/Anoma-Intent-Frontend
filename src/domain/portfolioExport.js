@@ -5,6 +5,7 @@ const PORTFOLIO_COLUMNS = [
   "balance",
   "price_usd",
   "value_usd",
+  "allocation_percent",
   "valuation_status",
 ];
 
@@ -24,6 +25,7 @@ export function createPortfolioCsv(assets = []) {
       amountValid ? asset.amount : "",
       priceAvailable ? asset.priceUsd : "",
       valueAvailable ? asset.valueUsd : "",
+      asset.allocationPercent === null || asset.allocationPercent === undefined ? "" : asset.allocationPercent,
       !amountValid ? "invalid_balance" : !priceAvailable || !valueAvailable ? "price_unavailable" : "priced",
     ]);
   });
