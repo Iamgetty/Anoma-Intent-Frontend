@@ -7,11 +7,11 @@ function spreadsheetSafe(value) {
   if (value === null || value === undefined) return "";
   const text = String(value);
   // Prefix formula-like cells so spreadsheet software treats them as text.
-  return /^\s*[=+\-@]/.test(text) ? \`'\${text}\` : text;
+  return /^\s*[=+\-@]/.test(text) ? "'" + text : text;
 }
 
 function quoteCsvCell(value) {
-  return \`"\${spreadsheetSafe(value).replace(/"/g, '""')}"\`;
+  return '"' + spreadsheetSafe(value).replace(/"/g, '""') + '"';
 }
 
 function recordId(record) {
