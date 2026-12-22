@@ -144,6 +144,30 @@ describe("ActivityHistory", () => {
     expect(screen.getAllByRole("button", { name: "Copy ID" })).toHaveLength(2);
   });
 
+  test("clears search, type, status, sort and date filters together", () => {
+    render(
+      <ActivityHistory
+        transactions={[{ id: "tx-1", from: "alice", to: "bob", amount: 1, token: "ETH", status: "confirmed", time: "2026-01-01T00:00:00Z" }]}
+        intents={[{ id: "intent-1", maker: "alice", amount: 1, from_asset: "ETH", to_asset: "XAN", status: "pending" }]}
+      />
+    );
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "alice" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "transfers" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity status" }), { target: { value: "confirmed" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity sort order" }), { target: { value: "oldest" } });
+    fireEvent.change(screen.getByLabelText("Activity start date"), { target: { value: "2026-01-01" } });
+    expect(screen.getByRole("button", { name: "Clear all filters" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
+    expect(screen.getByRole("searchbox").value).toBe("");
+    expect(screen.getByRole("combobox", { name: "Activity type" }).value).toBe("all");
+    expect(screen.getByRole("combobox", { name: "Activity status" }).value).toBe("all");
+    expect(screen.getByRole("combobox", { name: "Activity sort order" }).value).toBe("newest");
+    expect(screen.getByLabelText("Activity start date").value).toBe("");
+    expect(screen.getByLabelText("Activity end date").value).toBe("");
+    expect(screen.queryByRole("button", { name: "Clear all filters" })).toBeNull();
+  });
+
   test("paginates transfers and intents independently", () => {
     const transactions = Array.from({ length: 12 }, (_, index) => ({
       id: `tx-${index + 1}`,
