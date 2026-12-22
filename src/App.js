@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
+import WalletHeader from "./components/WalletHeader";
+import WalletNavigation from "./components/WalletNavigation";
 import { getAssetPrice } from "./domain/assets";
 import {
   getBalance,
@@ -154,93 +156,8 @@ function App() {
         alignItems: "center",
       }}
     >
-      {/* Header */}
-      <header style={{ textAlign: "center", padding: "20px" }}>
-        <h1 style={{ margin: "10px 0" }}>Intent Wallet</h1>
-        <p
-          role="status"
-          style={{
-            margin: "8px 0 0",
-            padding: "10px 12px",
-            borderRadius: "8px",
-            background: "#78350f",
-            color: "#fef3c7",
-            fontSize: "13px",
-            lineHeight: 1.5,
-          }}
-        >
-          DEMO MODE — balances, transfers and intents are simulated. No real assets are held.
-        </p>
-        <div
-          style={{
-            background: "#1e293b",
-            padding: "10px 15px",
-            borderRadius: "12px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginTop: "10px",
-          }}
-        >
-          <select
-            value={user}
-            onChange={(e) => setUser(e.target.value)}
-            style={{
-              background: "transparent",
-              color: "white",
-              border: "none",
-              fontSize: "16px",
-            }}
-          >
-            <option value="alice">Alice</option>
-            <option value="bob">Bob</option>
-          </select>
-          <button
-            onClick={copyAddress}
-            style={{
-              marginLeft: "10px",
-              background: "#3b82f6",
-              border: "none",
-              padding: "6px 12px",
-              borderRadius: "8px",
-              cursor: "pointer",
-              color: "white",
-              fontWeight: "bold",
-            }}
-          >
-            Copy account ID
-          </button>
-        </div>
-      </header>
-
-      {/* Tabs */}
-      <nav
-        style={{
-          display: "flex",
-          justifyContent: "space-around",
-          width: "100%",
-          backgroundColor: "#1e293b",
-          padding: "10px 0",
-        }}
-      >
-        {["home", "send", "create-intent", "history"].map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            style={{
-              flex: 1,
-              padding: "10px",
-              border: "none",
-              backgroundColor: activeTab === tab ? "#3b82f6" : "transparent",
-              color: "white",
-              fontWeight: activeTab === tab ? "bold" : "normal",
-              cursor: "pointer",
-            }}
-          >
-            {tab.toUpperCase()}
-          </button>
-        ))}
-      </nav>
+      <WalletHeader user={user} onUserChange={setUser} onCopy={copyAddress} />
+      <WalletNavigation activeTab={activeTab} onTabChange={setActiveTab} />
 
       {/* Main */}
       <main style={{ padding: "20px", width: "100%", maxWidth: "420px" }}>
