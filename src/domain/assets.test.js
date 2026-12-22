@@ -24,4 +24,19 @@ describe("asset catalog", () => {
     expect(getAssetPrice({ ethereum: { usd: -1 } }, "ETH")).toBeNull();
     expect(getAssetPrice(null, "ETH")).toBeNull();
   });
+
+  test("rejects empty, null, boolean, array and non-finite quote values", () => {
+    expect(getAssetPrice({ ethereum: { usd: "" } }, "ETH")).toBeNull();
+    expect(getAssetPrice({ ethereum: { usd: "   " } }, "ETH")).toBeNull();
+    expect(getAssetPrice({ ethereum: { usd: null } }, "ETH")).toBeNull();
+    expect(getAssetPrice({ ethereum: { usd: true } }, "ETH")).toBeNull();
+    expect(getAssetPrice({ ethereum: { usd: Infinity } }, "ETH")).toBeNull();
+    expect(getAssetPrice({ ethereum: [] }, "ETH")).toBeNull();
+    expect(getAssetPrice([], "ETH")).toBeNull();
+  });
+
+  test("accepts numeric zero as a valid explicit quote", () => {
+    expect(getAssetPrice({ ethereum: { usd: 0 } }, "ETH")).toBe(0);
+    expect(getAssetPrice({ ethereum: { usd: "0" } }, "ETH")).toBe(0);
+  });
 });
