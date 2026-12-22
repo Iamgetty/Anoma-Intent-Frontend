@@ -1,0 +1,58 @@
+import {
+  createIntent,
+  IntentValidationError,
+  normalizeAmount,
+  normalizeAssetId,
+} from "./intent";
+
+describe("intent domain", () => {
+  test("normalizes asset identifiers", () => {
+    expect(normalizeAssetId(" eth ")).toBe("ETH");
+  });
+
+  test("rejects malformed asset identifiers", () => {
+    expect(() => normalizeAssetId("E")).toThrow(IntentValidationError);
+    expect(() => normalizeAssetId("ETH/USDC")).toThrow(IntentValidationError);
+  });
+
+  test("accepts only finite positive amounts", () => {
+    expect(normalizeAmount("1.25")).toBe(1.25);
+    [0, -1, Infinity, NaN, "not-a-number"].forEach((value) => {
+      expect(() => normalizeAmount(value)).toThrow(IntentValidationError);
+    });
+  });
+
+  test("creates a normalized immutable swap intent", () => {
+    const intent = createIntent({
+      maker: " alice ",
+      action: "SWAP",
+      amount: "2.5",
+      from_asset: "eth",
+      to_asset: "usdc",
+    });
+    expect(intent).toEqual({
+      maker: "alice",
+      action: "swap",
+      amount: 2.5,
+      from_asset: "ETH",
+      to_asset: "USDC",
+    });
+    expect(Object.isFrozen(intent)).toBe(true);
+  });
+
+  test("rejects same-asset swaps", () => {
+    expect(() => createIntent({
+      maker: "alice",
+      action: "swap",
+      amount: 1,
+      from_asset: "ETH",
+      to_asset: "ETH",
+    })).toThrow("two different assets");
+  });
+
+  test("rejects unknown actions and missing makers", () => {
+    const base = { maker: "alice", amount: 1, from_asset: "ETH", to_asset: "USDC" };
+    expect(() => createIntent({ ...base, action: "mint" })).toThrow(IntentValidationError);
+    expect(() => createIntent({ ...base, maker: " " , action: "swap" })).toThrow(IntentValidationError);
+  });
+});
