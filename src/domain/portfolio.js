@@ -21,13 +21,13 @@ export function calculatePortfolio(balances, prices) {
       assets.push(Object.freeze({ symbol, amount: null, priceUsd: null, valueUsd: null }));
       return;
     }
-    const priceUsd = getAssetPrice(prices, symbol);
+    const priceUsd = getAssetPriceDecimal(prices, symbol);
     if (priceUsd === null) {
       unpricedSymbols.push(symbol);
       assets.push(Object.freeze({ symbol, amount, priceUsd: null, valueUsd: null }));
       return;
     }
-    const valueUsd = multiplyDecimals(amount, String(priceUsd));
+    const valueUsd = multiplyDecimals(amount, priceUsd);
     pricedValueUsd = pricedValueUsd === null ? valueUsd : addDecimals(pricedValueUsd, valueUsd);
     assets.push(Object.freeze({ symbol, amount, priceUsd, valueUsd }));
   });
