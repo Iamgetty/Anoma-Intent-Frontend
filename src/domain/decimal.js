@@ -106,6 +106,36 @@ export function multiplyDecimals(leftValue, rightValue) {
   });
 }
 
+/**
+ * Divide two base-10 values and round to the requested number of fractional
+ * places using integer arithmetic (half away from zero).
+ */
+export function divideDecimals(leftValue, rightValue, decimalPlaces = 18) {
+  if (!Number.isInteger(decimalPlaces) || decimalPlaces < 0 || decimalPlaces > 100) {
+    throw new DecimalValidationError("Decimal places must be an integer between 0 and 100.", decimalPlaces);
+  }
+  const left = parseDecimal(leftValue);
+  const right = parseDecimal(rightValue);
+  let numerator = BigInt(left.coefficient);
+  let denominator = BigInt(right.coefficient);
+  if (denominator === 0n) {
+    throw new DecimalValidationError("Cannot divide by zero.", rightValue);
+  }
+  const exponent = right.scale + decimalPlaces - left.scale;
+  if (exponent >= 0) numerator *= 10n ** BigInt(exponent);
+  else denominator *= 10n ** BigInt(-exponent);
+  if (denominator < 0n) {
+    numerator = -numerator;
+    denominator = -denominator;
+  }
+  let quotient = numerator / denominator;
+  const remainder = numerator % denominator;
+  if ((remainder < 0n ? -remainder : remainder) * 2n >= denominator) {
+    quotient += numerator < 0n ? -1n : 1n;
+  }
+  return formatDecimal({ coefficient: quotient.toString(), scale: decimalPlaces });
+}
+
 export function formatDecimalFixed(value, decimalPlaces = 2) {
   if (!Number.isInteger(decimalPlaces) || decimalPlaces < 0 || decimalPlaces > 100) {
     throw new DecimalValidationError("Decimal places must be an integer between 0 and 100.", decimalPlaces);
