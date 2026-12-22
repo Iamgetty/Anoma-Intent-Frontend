@@ -144,6 +144,34 @@ describe("ActivityHistory", () => {
     expect(screen.getAllByRole("button", { name: "Copy ID" })).toHaveLength(2);
   });
 
+  test("resets activity filters and pagination when the selected account changes", () => {
+    const { rerender } = render(
+      <ActivityHistory
+        accountId="alice"
+        transactions={[
+          { id: "alice-1", from: "alice", to: "bob", amount: 1, token: "ETH", status: "confirmed" },
+          { id: "alice-2", from: "alice", to: "carol", amount: 2, token: "ETH", status: "pending" },
+        ]}
+        intents={[]}
+      />
+    );
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "alice" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "transfers" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity status" }), { target: { value: "confirmed" } });
+
+    rerender(
+      <ActivityHistory
+        accountId="bob"
+        transactions={[{ id: "bob-1", from: "bob", to: "alice", amount: 3, token: "ETH", status: "pending" }]}
+        intents={[]}
+      />
+    );
+    expect(screen.getByRole("searchbox").value).toBe("");
+    expect(screen.getByRole("combobox", { name: "Activity type" }).value).toBe("all");
+    expect(screen.getByRole("combobox", { name: "Activity status" }).value).toBe("all");
+    expect(screen.getByText("bob → alice")).toBeTruthy();
+  });
+
   test("clears search, type, status, sort and date filters together", () => {
     render(
       <ActivityHistory
