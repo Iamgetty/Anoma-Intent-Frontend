@@ -1,4 +1,5 @@
 import { downloadCsv, serializeCsvRows } from "./csv";
+import { getActivityTimestamp } from "./activityPresentation";
 
 const CSV_COLUMNS = [
   "record_type", "record_id", "from", "to", "maker",
@@ -20,7 +21,7 @@ export function createActivityCsv(transactions = [], intents = []) {
     rows.push([
       "transfer", recordId(transaction), transaction.from, transaction.to, "",
       transaction.amount, transaction.token, transaction.status || transaction.type,
-      transaction.time || transaction.created_at,
+      getActivityTimestamp(transaction),
     ]);
   });
   (Array.isArray(intents) ? intents : []).forEach((intent) => {
@@ -28,7 +29,7 @@ export function createActivityCsv(transactions = [], intents = []) {
     rows.push([
       "intent", recordId(intent), "", "", intent.maker, intent.amount,
       [intent.from_asset, intent.to_asset].filter(Boolean).join(" -> "),
-      intent.status, intent.time || intent.created_at,
+      intent.status, getActivityTimestamp(intent),
     ]);
   });
   return serializeCsvRows(rows);
