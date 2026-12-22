@@ -15,6 +15,7 @@ describe("BalancePanel", () => {
       />
     );
     expect(screen.getByText("≈ $6000.00")).toBeTruthy();
+    expect(screen.getByText("Approximate portfolio value: $6000.00")).toBeTruthy();
     expect(screen.getByLabelText("ETH balance")).toBeTruthy();
   });
 
@@ -28,6 +29,7 @@ describe("BalancePanel", () => {
       />
     );
     expect(screen.getByText("Price unavailable")).toBeTruthy();
+    expect(screen.getByText("Partial estimate: $0.00 · incomplete market coverage")).toBeTruthy();
   });
 
   test("delegates the demo-funds action", () => {
