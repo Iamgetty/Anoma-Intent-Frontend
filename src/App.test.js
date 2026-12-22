@@ -64,7 +64,7 @@ describe("wallet screen integration", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(sendTransaction).not.toHaveBeenCalled();
-    expect(window.alert).toHaveBeenCalledWith("Sender and recipient must be different.");
+    expect((await screen.findByRole("alert")).textContent).toContain("Sender and recipient must be different.");
   });
 
   test("submits normalized transfer data", async () => {
@@ -98,7 +98,7 @@ describe("wallet screen integration", () => {
     fireEvent.change(selects[2], { target: { value: "ETH" } });
     fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
     expect(submitIntent).not.toHaveBeenCalled();
-    expect(window.alert).toHaveBeenCalledWith("A swap must use two different assets.");
+    expect((await screen.findByRole("alert")).textContent).toContain("A swap must use two different assets.");
   });
 
   test("submits a normalized swap intent", async () => {

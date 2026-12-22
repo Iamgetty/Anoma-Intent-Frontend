@@ -17,6 +17,9 @@ export default function TransferForm({
   onAmountChange,
   tokenSymbols,
   onSubmit,
+  pending = false,
+  error = "",
+  successMessage = "",
 }) {
   return (
     <section style={{ backgroundColor: "#1e293b", padding: "20px", borderRadius: "15px" }}>
@@ -50,8 +53,11 @@ export default function TransferForm({
           style={fieldStyle}
           required
         />
+        {error && <p role="alert">{error}</p>}
+        {successMessage && <p role="status">{successMessage}</p>}
         <button
           type="submit"
+          disabled={pending}
           style={{
             width: "100%",
             padding: "12px",
@@ -63,7 +69,7 @@ export default function TransferForm({
             cursor: "pointer",
           }}
         >
-          Send
+          {pending ? "Sending…" : "Send"}
         </button>
       </form>
     </section>
