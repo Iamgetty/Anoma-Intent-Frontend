@@ -151,7 +151,7 @@ export default function ActivityHistory({
                 {getActivityStatus(transaction) && <p style={{ margin: "4px 0 0", color: "#fbbf24", fontSize: "12px" }}>Status: {getActivityStatus(transaction)}</p>}
                 {getActivityTimestamp(transaction) && (
                   <time dateTime={getActivityTimestamp(transaction)} style={{ display: "block", marginTop: "4px", color: "#94a3b8", fontSize: "12px" }}>
-                    {formatTimestamp(getActivityTimestamp(transaction))
+                    {formatTimestamp(getActivityTimestamp(transaction))}
                   </time>
                 )}
               </div>
@@ -188,7 +188,7 @@ export default function ActivityHistory({
                 <CopyableIdentifier value={intent.id || intent.intent_id || ""} label="Intent ID" />
                 {getActivityTimestamp(intent) && (
                   <time dateTime={getActivityTimestamp(intent)} style={{ display: "block", marginTop: "4px", color: "#94a3b8", fontSize: "12px" }}>
-                    {formatTimestamp(getActivityTimestamp(intent))
+                    {formatTimestamp(getActivityTimestamp(intent))}
                   </time>
                 )}
               </div>
