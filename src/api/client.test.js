@@ -146,4 +146,9 @@ describe("API client", () => {
     controller.abort();
     await expect(request).rejects.toMatchObject({ name: "AbortError" });
   });
+
+  test("keeps local endpoint configuration errors distinct from network failures", async () => {
+    await expect(requestJson("", { baseUrl: "https://api.example/api" })).rejects.toBeInstanceOf(TypeError);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
 });
