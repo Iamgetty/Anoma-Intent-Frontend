@@ -27,6 +27,28 @@ export function normalizeAssetId(value, field = "asset") {
   return normalized;
 }
 
+
+function numberToPlainDecimal(value) {
+  const raw = String(value).toLowerCase();
+  if (!raw.includes("e")) return raw;
+  const [mantissa, exponentText] = raw.split("e");
+  const exponent = Number(exponentText);
+  const negative = mantissa.startsWith("-");
+  const unsigned = negative ? mantissa.slice(1) : mantissa;
+  const [integerPart, fractionPart = ""] = unsigned.split(".");
+  const digits = integerPart + fractionPart;
+  const decimalPosition = integerPart.length + exponent;
+  let expanded;
+  if (decimalPosition <= 0) {
+    expanded = `0.${"0".repeat(-decimalPosition)}${digits}`;
+  } else if (decimalPosition >= digits.length) {
+    expanded = digits + "0".repeat(decimalPosition - digits.length);
+  } else {
+    expanded = `${digits.slice(0, decimalPosition)}.${digits.slice(decimalPosition)}`;
+  }
+  return negative ? `-${expanded}` : expanded;
+}
+
 export function normalizeAmount(value, field = "amount") {
   let amount;
   if (typeof value === "string") {
@@ -38,7 +60,7 @@ export function normalizeAmount(value, field = "amount") {
     }
     amount = Number(normalized);
     if (!Number.isFinite(amount) || amount <= 0 ||
-        formatDecimal(parseDecimal(String(amount))) !== normalized) {
+        formatDecimal(parseDecimal(numberToPlainDecimal(amount))) !== normalized) {
       throw new IntentValidationError("Amount is outside the safely representable numeric range.", field);
     }
     return amount;
