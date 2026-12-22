@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import WalletHeader from "./components/WalletHeader";
 import WalletNavigation from "./components/WalletNavigation";
+import BalancePanel from "./components/BalancePanel";
 import { getAssetPrice } from "./domain/assets";
 import {
   getBalance,
@@ -161,71 +162,13 @@ function App() {
 
       {/* Main */}
       <main style={{ padding: "20px", width: "100%", maxWidth: "420px" }}>
-        {/* Home */}
         {activeTab === "home" && (
-          <div>
-            <h2 style={{ marginBottom: "15px" }}>Balances</h2>
-            {balance ? (
-              <div style={{ display: "grid", gap: "15px" }}>
-                {Object.entries(balance.balances).map(([sym, val]) => {
-                  const usd = getPriceUSD(sym);
-                  return (
-                    <div
-                      key={sym}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        background: "#1e293b",
-                        padding: "15px",
-                        borderRadius: "15px",
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center" }}>
-                        <img
-                          src={tokenLogos[sym]}
-                          alt={sym}
-                          style={{
-                            width: "35px",
-                            height: "35px",
-                            borderRadius: "50%",
-                            marginRight: "12px",
-                          }}
-                        />
-                        <div>
-                          <p style={{ margin: 0, fontWeight: "bold" }}>{sym}</p>
-                          <p style={{ margin: 0, color: "#94a3b8" }}>{val}</p>
-                        </div>
-                      </div>
-                      {usd && (
-                        <p style={{ margin: 0, color: "#10b981" }}>
-                          ${(val * usd).toFixed(2)}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p>Loading...</p>
-            )}
-            <button
-              onClick={requestFaucet}
-              style={{
-                marginTop: "20px",
-                width: "100%",
-                padding: "12px",
-                borderRadius: "10px",
-                border: "none",
-                backgroundColor: "#10b981",
-                color: "white",
-                fontWeight: "bold",
-                cursor: "pointer",
-              }}
-            >
-              Request demo funds
-            </button>
-          </div>
+          <BalancePanel
+            balance={balance}
+            getPriceUSD={getPriceUSD}
+            tokenLogos={tokenLogos}
+            onRequestDemoFunds={requestFaucet}
+          />
         )}
 
         {/* Send */}
