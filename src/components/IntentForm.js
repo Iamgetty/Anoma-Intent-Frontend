@@ -1,4 +1,5 @@
 import React from "react";
+import DecimalAmountInput from "./DecimalAmountInput";
 
 const fieldStyle = {
   width: "100%",
@@ -28,17 +29,7 @@ export default function IntentForm({
         Demo backend only: creating an intent records a pending request. It does not return a solver quote, match liquidity, or execute a swap.
       </p>
       <form aria-labelledby="intent-form-heading" aria-describedby="intent-backend-limit" onSubmit={onSubmit}>
-        <input
-          type="number"
-          aria-label="Intent amount"
-          placeholder="Amount"
-          min="0"
-          step="any"
-          value={amount}
-          onChange={(event) => onAmountChange(event.target.value)}
-          style={fieldStyle}
-          required
-        />
+        <DecimalAmountInput label="Intent amount" value={amount} onChange={onAmountChange} style={fieldStyle} />
         <select
           aria-label="Input asset"
           value={fromAsset}

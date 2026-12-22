@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import IntentForm from "./IntentForm";
 
 const props = {
@@ -18,6 +18,17 @@ describe("IntentForm", () => {
     render(<IntentForm {...props} />);
     expect(screen.getByText(/records a pending request/i)).toBeTruthy();
     expect(screen.getByText(/does not return a solver quote/i)).toBeTruthy();
+  });
+
+  test("uses a decimal text field and preserves long fractional values", () => {
+    const onAmountChange = jest.fn();
+    render(<IntentForm {...props} amount="1.000000000000000001" onAmountChange={onAmountChange} />);
+    const amount = screen.getByRole("textbox", { name: "Intent amount" });
+    expect(amount.type).toBe("text");
+    expect(amount.getAttribute("inputmode")).toBe("decimal");
+    expect(amount.value).toBe("1.000000000000000001");
+    fireEvent.change(amount, { target: { value: "2.000000000000000001" } });
+    expect(onAmountChange).toHaveBeenCalledWith("2.000000000000000001");
   });
 
   test("disables submission while an intent is pending", () => {

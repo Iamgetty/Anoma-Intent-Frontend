@@ -25,6 +25,14 @@ describe("TransferForm", () => {
     expect(screen.getByRole("status").textContent).toBe("Transfer submitted successfully.");
   });
 
+  test("uses a decimal text field without browser numeric coercion", () => {
+    render(<TransferForm {...props} amount="0.00000001" />);
+    const amount = screen.getByRole("textbox", { name: "Transfer amount" });
+    expect(amount.type).toBe("text");
+    expect(amount.getAttribute("inputmode")).toBe("decimal");
+    expect(amount.value).toBe("0.00000001");
+  });
+
   test("submits through the supplied handler", () => {
     render(<TransferForm {...props} />);
     fireEvent.submit(screen.getByRole("form", { name: "Send Tokens" }));

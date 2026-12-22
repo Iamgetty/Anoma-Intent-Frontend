@@ -1,4 +1,5 @@
 import React from "react";
+import DecimalAmountInput from "./DecimalAmountInput";
 
 const fieldStyle = {
   width: "100%",
@@ -42,17 +43,7 @@ export default function TransferForm({
         >
           {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}
         </select>
-        <input
-          type="number"
-          aria-label="Transfer amount"
-          placeholder="Amount"
-          min="0"
-          step="any"
-          value={amount}
-          onChange={(event) => onAmountChange(event.target.value)}
-          style={fieldStyle}
-          required
-        />
+        <DecimalAmountInput label="Transfer amount" value={amount} onChange={onAmountChange} style={fieldStyle} />
         {error && <p role="alert">{error}</p>}
         {successMessage && <p role="status">{successMessage}</p>}
         <button
