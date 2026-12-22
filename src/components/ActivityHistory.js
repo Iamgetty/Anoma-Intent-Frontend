@@ -152,7 +152,6 @@ export default function ActivityHistory({
           To date
           <input aria-label="Activity end date" type="date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} style={{ display: "block", marginTop: "4px", padding: "7px" }} />
         </label>
-      </div>
         <label>
           Page size
           <select aria-label="Activity page size" value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))} style={{ display: "block", marginTop: "4px", padding: "8px" }}>
