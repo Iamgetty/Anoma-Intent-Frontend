@@ -77,33 +77,37 @@ function App() {
   }
 
   // Send tx
-  function sendTx(e) {
+  async function sendTx(e) {
     e.preventDefault();
-    sendTransaction(validateTransferInput({ from: user, to, token, amount }))
-      .then((data) => {
-        if (data.error) return alert(data.error);
-        setBalance({ user, balances: data.senderBalance.balances });
-        setTxs((prev) => [...prev, data.tx]);
-        setAmount("");
-      })
-      .catch((error) => alert(error.message || "Transaction failed"));
+    try {
+      const payload = validateTransferInput({ from: user, to, token, amount });
+      const data = await sendTransaction(payload);
+      if (data.error) return alert(data.error);
+      setBalance({ user, balances: data.senderBalance.balances });
+      setTxs((prev) => [...prev, data.tx]);
+      setAmount("");
+    } catch (error) {
+      alert(error.message || "Transaction failed");
+    }
   }
 
   // Create intent
-  function createIntent(e) {
+  async function createIntent(e) {
     e.preventDefault();
-    submitIntent(validateSwapIntentInput({
-      maker: user,
-      amount: intentAmount,
-      from_asset: fromAsset,
-      to_asset: toAsset,
-    }))
-      .then((data) => {
-        if (data.error) return alert(data.error);
-        setIntents((prev) => [...prev, data.intent]);
-        setIntentAmount("");
-      })
-      .catch((error) => alert(error.message || "Creating intent failed"));
+    try {
+      const payload = validateSwapIntentInput({
+        maker: user,
+        amount: intentAmount,
+        from_asset: fromAsset,
+        to_asset: toAsset,
+      });
+      const data = await submitIntent(payload);
+      if (data.error) return alert(data.error);
+      setIntents((prev) => [...prev, data.intent]);
+      setIntentAmount("");
+    } catch (error) {
+      alert(error.message || "Creating intent failed");
+    }
   }
 
   // Copy user
