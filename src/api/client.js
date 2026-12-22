@@ -13,13 +13,14 @@ const DEFAULT_API_BASE_URL =
 const DEFAULT_TIMEOUT_MS = 15000;
 
 export class ApiError extends Error {
-  constructor(message, status, payload, cause, { retryable = false, retryAfterMs = null } = {}) {
+  constructor(message, status, payload, cause, { retryable = false, retryAfterMs = null, requestId = null } = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.payload = payload;
     this.retryable = retryable;
     this.retryAfterMs = retryAfterMs;
+    this.requestId = requestId;
     if (cause !== undefined) this.cause = cause;
   }
 }
@@ -121,10 +122,10 @@ export async function requestJson(path, options = {}) {
         ? payload.error
         : `API request failed with status ${response.status}.`;
       const retryable = response.status === 408 || response.status === 425 || response.status === 429 || response.status >= 500;
-      const retryAfterMs = parseRetryAfter(response.headers && typeof response.headers.get === "function"
-        ? response.headers.get("Retry-After")
-        : null);
-      throw new ApiError(message, response.status, payload, undefined, { retryable, retryAfterMs });
+      const responseHeaders = response.headers && typeof response.headers.get === "function" ? response.headers : null;
+      const retryAfterMs = parseRetryAfter(responseHeaders ? responseHeaders.get("Retry-After") : null);
+      const requestId = responseHeaders ? responseHeaders.get("X-Request-ID") : null;
+      throw new ApiError(message, response.status, payload, undefined, { retryable, retryAfterMs, requestId });
     }
     return payload;
   } catch (error) {
