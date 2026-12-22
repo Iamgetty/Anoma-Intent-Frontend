@@ -82,6 +82,56 @@ describe("ActivityHistory", () => {
     expect(screen.getByText("alice → bob")).toBeTruthy();
   });
 
+  test("filters the visible history by activity type", () => {
+    render(
+      <ActivityHistory
+        transactions={[{ id: "tx-1", from: "alice", to: "bob", amount: 1, token: "ETH" }]}
+        intents={[{ id: "intent-1", maker: "alice", amount: 2, from_asset: "ETH", to_asset: "XAN" }]}
+      />
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "transfers" } });
+    expect(screen.getByText("alice → bob")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Intents" })).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "intents" } });
+    expect(screen.queryByRole("list", { name: "Transfers" })).toBeNull();
+    expect(screen.getByText("alice wants to swap 2 ETH → XAN")).toBeTruthy();
+  });
+
+  test("sorts transfers chronologically and restores newest-first order", () => {
+    const { container } = render(
+      <ActivityHistory
+        transactions={[
+          { id: "older", from: "alice", to: "bob", amount: 1, token: "ETH", time: "2026-01-01T00:00:00Z" },
+          { id: "newer", from: "carol", to: "dave", amount: 2, token: "ETH", time: "2026-03-01T00:00:00Z" },
+        ]}
+        intents={[]}
+      />
+    );
+    const getIds = () => Array.from(container.querySelectorAll('[aria-label="Transfers"] li')).map((item) => item.textContent);
+    expect(getIds()[0]).toContain("carol");
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity sort order" }), { target: { value: "oldest" } });
+    expect(getIds()[0]).toContain("alice");
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity sort order" }), { target: { value: "newest" } });
+    expect(getIds()[0]).toContain("carol");
+  });
+
+  test("filters activity by an inclusive date range and clears the range", () => {
+    render(
+      <ActivityHistory
+        transactions={[
+          { id: "older", from: "alice", to: "bob", amount: 1, token: "ETH", time: "2026-01-01T00:00:00Z" },
+          { id: "newer", from: "carol", to: "dave", amount: 2, token: "ETH", time: "2026-03-01T23:59:59Z" },
+        ]}
+        intents={[]}
+      />
+    );
+    fireEvent.change(screen.getByLabelText("Activity start date"), { target: { value: "2026-03-01" } });
+    expect(screen.queryByText("alice → bob")).toBeNull();
+    expect(screen.getByText("carol → dave")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear date range" }));
+    expect(screen.getByText("alice → bob")).toBeTruthy();
+  });
+
   test("renders backend-provided intent status and valid timestamps", () => {
     const { container } = render(
       <ActivityHistory
