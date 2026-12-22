@@ -29,6 +29,7 @@ const tokenLogos = {
 function App() {
   const [activeTab, setActiveTab] = useState("home");
   const [user, setUser] = useState("alice");
+  const accountGenerationRef = useRef(0);
   const [copyPending, setCopyPending] = useState(false);
   const [copyError, setCopyError] = useState("");
   const [copySuccess, setCopySuccess] = useState("");
@@ -57,52 +58,90 @@ function App() {
   const [intentSuccess, setIntentSuccess] = useState("");
   const intentLock = useRef(false);
 
+  function changeUser(nextUser) {
+    if (nextUser === user) return;
+    accountGenerationRef.current += 1;
+    copyLock.current = false;
+    faucetLock.current = false;
+    transferLock.current = false;
+    intentLock.current = false;
+    setCopyPending(false);
+    setCopyError("");
+    setCopySuccess("");
+    setFaucetPending(false);
+    setFaucetError("");
+    setFaucetSuccess("");
+    setTransferPending(false);
+    setTransferError("");
+    setTransferSuccess("");
+    setIntentPending(false);
+    setIntentError("");
+    setIntentSuccess("");
+    setUser(nextUser);
+  }
+
   // Faucet
   async function requestFaucet() {
+    const requestGeneration = accountGenerationRef.current;
+    const requestUser = user;
     if (faucetLock.current) return;
     faucetLock.current = true;
     setFaucetPending(true);
     setFaucetError("");
     setFaucetSuccess("");
     try {
-      const data = await requestFaucetApi(user);
+      const data = await requestFaucetApi(requestUser);
+      if (requestGeneration !== accountGenerationRef.current) return;
       setBalance(data);
       setFaucetSuccess("Demo funds updated.");
     } catch (error) {
-      setFaucetError(error.message || "Unable to request demo funds.");
+      if (requestGeneration === accountGenerationRef.current) {
+        setFaucetError(error.message || "Unable to request demo funds.");
+      }
     } finally {
-      faucetLock.current = false;
-      setFaucetPending(false);
+      if (requestGeneration === accountGenerationRef.current) {
+        faucetLock.current = false;
+        setFaucetPending(false);
+      }
     }
   }
 
   // Send tx
   async function sendTx(e) {
     e.preventDefault();
+    const requestGeneration = accountGenerationRef.current;
+    const requestUser = user;
     if (transferLock.current) return;
     transferLock.current = true;
     setTransferPending(true);
     setTransferError("");
     setTransferSuccess("");
     try {
-      const payload = validateTransferInput({ from: user, to, token, amount });
+      const payload = validateTransferInput({ from: requestUser, to, token, amount });
       validateSufficientBalance(payload, balance);
       const data = await sendTransaction(payload);
-      setBalance({ user, balances: data.senderBalance.balances });
+      if (requestGeneration !== accountGenerationRef.current) return;
+      setBalance({ user: requestUser, balances: data.senderBalance.balances });
       setTxs((prev) => [...prev, data.tx]);
       setAmount("");
       setTransferSuccess("Transfer submitted successfully.");
     } catch (error) {
-      setTransferError(error.message || "Transaction failed.");
+      if (requestGeneration === accountGenerationRef.current) {
+        setTransferError(error.message || "Transaction failed.");
+      }
     } finally {
-      transferLock.current = false;
-      setTransferPending(false);
+      if (requestGeneration === accountGenerationRef.current) {
+        transferLock.current = false;
+        setTransferPending(false);
+      }
     }
   }
 
   // Create intent
   async function createIntent(e) {
     e.preventDefault();
+    const requestGeneration = accountGenerationRef.current;
+    const requestUser = user;
     if (intentLock.current) return;
     intentLock.current = true;
     setIntentPending(true);
@@ -110,26 +149,33 @@ function App() {
     setIntentSuccess("");
     try {
       const payload = validateSwapIntentInput({
-        maker: user,
+        maker: requestUser,
         amount: intentAmount,
         from_asset: fromAsset,
         to_asset: toAsset,
       });
       validateSufficientBalance({ token: payload.from_asset, amount: payload.amount }, balance);
       const data = await submitIntent(payload);
+      if (requestGeneration !== accountGenerationRef.current) return;
       setIntents((prev) => [...prev, data.intent]);
       setIntentAmount("");
       setIntentSuccess("Intent submitted successfully.");
     } catch (error) {
-      setIntentError(error.message || "Creating intent failed.");
+      if (requestGeneration === accountGenerationRef.current) {
+        setIntentError(error.message || "Creating intent failed.");
+      }
     } finally {
-      intentLock.current = false;
-      setIntentPending(false);
+      if (requestGeneration === accountGenerationRef.current) {
+        intentLock.current = false;
+        setIntentPending(false);
+      }
     }
   }
 
   // Copy user
   async function copyAddress() {
+    const requestGeneration = accountGenerationRef.current;
+    const requestUser = user;
     if (copyLock.current) return;
     copyLock.current = true;
     setCopyPending(true);
@@ -139,13 +185,17 @@ function App() {
       if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
         throw new Error("Clipboard access is unavailable in this browser.");
       }
-      await navigator.clipboard.writeText(user);
-      setCopySuccess("Account ID copied.");
+      await navigator.clipboard.writeText(requestUser);
+      if (requestGeneration === accountGenerationRef.current) setCopySuccess("Account ID copied.");
     } catch (error) {
-      setCopyError(error.message || "Unable to copy account ID.");
+      if (requestGeneration === accountGenerationRef.current) {
+        setCopyError(error.message || "Unable to copy account ID.");
+      }
     } finally {
-      copyLock.current = false;
-      setCopyPending(false);
+      if (requestGeneration === accountGenerationRef.current) {
+        copyLock.current = false;
+        setCopyPending(false);
+      }
     }
   }
 
@@ -166,7 +216,7 @@ function App() {
         alignItems: "center",
       }}
     >
-      <WalletHeader user={user} onUserChange={setUser} onCopy={copyAddress} copyPending={copyPending} copyError={copyError} copySuccess={copySuccess} />
+      <WalletHeader user={user} onUserChange={changeUser} onCopy={copyAddress} copyPending={copyPending} copyError={copyError} copySuccess={copySuccess} />
       <WalletNavigation activeTab={activeTab} onTabChange={setActiveTab} />
 
       {/* Main */}
