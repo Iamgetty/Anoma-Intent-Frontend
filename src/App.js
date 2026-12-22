@@ -41,33 +41,53 @@ function App() {
   const [fromAsset, setFromAsset] = useState("ETH");
   const [toAsset, setToAsset] = useState("XAN");
 
-  // 🔄 Load balances, txs, intents
-  const loadData = useCallback(() => {
-    getBalance(user)
-      .then((data) => setBalance(data))
-      .catch(() => setBalance(null));
+  // Load account data with cancellation and stale-response protection.
+  const loadData = useCallback((signal) => {
+    getBalance(user, { signal })
+      .then((data) => {
+        if (!signal || !signal.aborted) setBalance(data);
+      })
+      .catch((error) => {
+        if (!signal || !signal.aborted) setBalance(null);
+      });
 
-    getTransactions()
-      .then((data) => setTxs(data))
-      .catch(() => setTxs([]));
+    getTransactions({ signal })
+      .then((data) => {
+        if (!signal || !signal.aborted) setTxs(data);
+      })
+      .catch((error) => {
+        if (!signal || !signal.aborted) setTxs([]);
+      });
 
-    getIntents()
-      .then((data) => setIntents(data))
-      .catch(() => setIntents([]));
+    getIntents({ signal })
+      .then((data) => {
+        if (!signal || !signal.aborted) setIntents(data);
+      })
+      .catch((error) => {
+        if (!signal || !signal.aborted) setIntents([]);
+      });
   }, [user]);
 
-  // 🔄 Load token prices
-  const loadPrices = useCallback(() => {
-    getPrices()
-      .then((data) => setPrices(data))
-      .catch(() => setPrices({}));
+  // Refresh market data independently from account data.
+  const loadPrices = useCallback((signal) => {
+    getPrices({ signal })
+      .then((data) => {
+        if (!signal || !signal.aborted) setPrices(data);
+      })
+      .catch((error) => {
+        if (!signal || !signal.aborted) setPrices({});
+      });
   }, []);
 
   useEffect(() => {
-    loadData();
-    loadPrices();
-    const interval = setInterval(() => loadPrices(), 15000); // refresh every 15s
-    return () => clearInterval(interval);
+    const controller = new AbortController();
+    loadData(controller.signal);
+    loadPrices(controller.signal);
+    const interval = setInterval(() => loadPrices(controller.signal), 15000);
+    return () => {
+      controller.abort();
+      clearInterval(interval);
+    };
   }, [loadData, loadPrices]);
 
   // Faucet

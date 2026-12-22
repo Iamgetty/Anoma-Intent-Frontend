@@ -45,7 +45,7 @@ describe("wallet screen integration", () => {
 
   test("loads wallet data through the API client", async () => {
     render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice"));
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
     expect(getTransactions).toHaveBeenCalledTimes(1);
     expect(getIntents).toHaveBeenCalledTimes(1);
     expect(getPrices).toHaveBeenCalledTimes(1);
@@ -54,7 +54,7 @@ describe("wallet screen integration", () => {
 
   test("rejects self-transfers before calling the API", async () => {
     render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice"));
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
     fireEvent.click(screen.getByRole("button", { name: "SEND" }));
     fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), {
       target: { value: "alice" },
@@ -69,7 +69,7 @@ describe("wallet screen integration", () => {
 
   test("submits normalized transfer data", async () => {
     render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice"));
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
     fireEvent.click(screen.getByRole("button", { name: "SEND" }));
     fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), {
       target: { value: " charlie " },
@@ -88,7 +88,7 @@ describe("wallet screen integration", () => {
 
   test("rejects same-asset swaps before calling the API", async () => {
     render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice"));
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
     fireEvent.click(screen.getByRole("button", { name: "CREATE-INTENT" }));
     fireEvent.change(screen.getByPlaceholderText("Amount"), {
       target: { value: "1" },
@@ -103,7 +103,7 @@ describe("wallet screen integration", () => {
 
   test("submits a normalized swap intent", async () => {
     render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice"));
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
     fireEvent.click(screen.getByRole("button", { name: "CREATE-INTENT" }));
     fireEvent.change(screen.getByPlaceholderText("Amount"), {
       target: { value: "2" },
