@@ -1,0 +1,45 @@
+import {
+  addDecimals,
+  compareDecimals,
+  DecimalValidationError,
+  formatDecimal,
+  multiplyDecimals,
+  parseDecimal,
+  subtractDecimals,
+} from "./decimal";
+
+describe("exact decimal arithmetic", () => {
+  test("parses and normalizes base-10 values", () => {
+    expect(parseDecimal("00012.3400")).toEqual({ coefficient: "1234", scale: 2 });
+    expect(formatDecimal("-0.00400")).toBe("-0.004");
+    expect(formatDecimal("100.000")).toBe("100");
+  });
+
+  test("rejects ambiguous and non-finite representations", () => {
+    ["", "1,000", "1e-8", ".", "1.", "--1", "NaN", "Infinity"].forEach((value) => {
+      expect(() => parseDecimal(value)).toThrow(DecimalValidationError);
+    });
+  });
+
+  test("adds and subtracts without floating point drift", () => {
+    expect(addDecimals("0.1", "0.2")).toBe("0.3");
+    expect(subtractDecimals("1.00", "0.9")).toBe("0.1");
+    expect(subtractDecimals("0.1", "0.3")).toBe("-0.2");
+  });
+
+  test("compares values with different scales", () => {
+    expect(compareDecimals("1.010", "1.01")).toBe(0);
+    expect(compareDecimals("1.009", "1.01")).toBe(-1);
+    expect(compareDecimals("-2", "-1.99")).toBe(-1);
+  });
+
+  test("multiplies large decimal amounts exactly", () => {
+    expect(multiplyDecimals("12345678901234567890.12", "2.5"))
+      .toBe("30864197253086419725.3");
+  });
+
+  test("handles zero and sign normalization", () => {
+    expect(formatDecimal("-0.000")).toBe("0");
+    expect(addDecimals("-0.2", "0.2")).toBe("0");
+  });
+});
