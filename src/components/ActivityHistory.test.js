@@ -77,7 +77,7 @@ describe("ActivityHistory", () => {
     );
     const search = screen.getByRole("searchbox", { name: "Search activity" });
     fireEvent.change(search, { target: { value: "not-present" } });
-    expect(screen.getByText("No transfers match your search")).toBeTruthy();
+    expect(screen.getByText("No transfers match your filters")).toBeTruthy();
     fireEvent.change(search, { target: { value: "" } });
     expect(screen.getByText("alice → bob")).toBeTruthy();
   });
@@ -142,6 +142,54 @@ describe("ActivityHistory", () => {
     expect(screen.getByLabelText("Transaction ID").textContent).toBe("tx-copy-1");
     expect(screen.getByLabelText("Intent ID").textContent).toBe("intent-copy-1");
     expect(screen.getAllByRole("button", { name: "Copy ID" })).toHaveLength(2);
+  });
+
+  test("paginates transfers and intents independently", () => {
+    const transactions = Array.from({ length: 12 }, (_, index) => ({
+      id: `tx-${index + 1}`,
+      from: `sender-${index + 1}`,
+      to: "receiver",
+      amount: 1,
+      token: "ETH",
+    }));
+    const intents = Array.from({ length: 12 }, (_, index) => ({
+      id: `intent-${index + 1}`,
+      maker: `maker-${index + 1}`,
+      amount: 1,
+      from_asset: "ETH",
+      to_asset: "XAN",
+    }));
+    render(<ActivityHistory transactions={transactions} intents={intents} />);
+    const transferList = screen.getByRole("list", { name: "Transfers" });
+    const intentList = screen.getByRole("list", { name: "Intents" });
+    expect(transferList.querySelectorAll("li")).toHaveLength(10);
+    expect(intentList.querySelectorAll("li")).toHaveLength(10);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next transfers page" }));
+    expect(transferList.querySelectorAll("li")).toHaveLength(2);
+    expect(transferList.textContent).toContain("sender-11");
+    expect(intentList.querySelectorAll("li")).toHaveLength(10);
+    fireEvent.click(screen.getByRole("button", { name: "Next intents page" }));
+    expect(intentList.querySelectorAll("li")).toHaveLength(2);
+    expect(intentList.textContent).toContain("maker-11");
+  });
+
+  test("resets pagination when the search filter changes and supports larger pages", () => {
+    const transactions = Array.from({ length: 12 }, (_, index) => ({
+      id: `tx-${index + 1}`,
+      from: `sender-${index + 1}`,
+      to: "receiver",
+      amount: 1,
+      token: "ETH",
+    }));
+    render(<ActivityHistory transactions={transactions} intents={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Next transfers page" }));
+    expect(screen.getByText("sender-11 → receiver")).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "sender-1" } });
+    expect(screen.getByText("sender-1 → receiver")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Previous transfers page" })).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity page size" }), { target: { value: "20" } });
+    expect(screen.getByRole("list", { name: "Transfers" }).querySelectorAll("li")).toHaveLength(4);
   });
 
   test("filters transfers and intents by backend-reported status", () => {
