@@ -22,8 +22,14 @@ export function getAsset(symbol) {
 
 export function getAssetPrice(prices, symbol) {
   const asset = getAsset(symbol);
-  if (!asset || !asset.priceId || !prices || typeof prices !== "object") return null;
+  if (!asset || !asset.priceId || !prices || typeof prices !== "object" || Array.isArray(prices)) return null;
   const quote = prices[asset.priceId];
-  const value = quote && Number(quote.usd);
+  if (!quote || typeof quote !== "object" || Array.isArray(quote)) return null;
+  const rawValue = quote.usd;
+  if (
+    (typeof rawValue !== "number" && typeof rawValue !== "string") ||
+    (typeof rawValue === "string" && rawValue.trim() === "")
+  ) return null;
+  const value = typeof rawValue === "number" ? rawValue : Number(rawValue);
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
