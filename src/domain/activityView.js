@@ -5,6 +5,12 @@ function timestampOf(record) {
   return Number.isFinite(timestamp) ? timestamp : null;
 }
 
+function dateBoundary(value, endOfDay = false) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const timestamp = Date.parse(value + (endOfDay ? "T23:59:59.999" : "T00:00:00"));
+  return Number.isFinite(timestamp) ? timestamp : null;
+}
+
 function sortRecords(records, direction) {
   return records
     .map((record, index) => ({ record, index, timestamp: timestampOf(record) }))
@@ -21,15 +27,36 @@ function sortRecords(records, direction) {
     .map(({ record }) => record);
 }
 
+function withinDateRange(record, start, end) {
+  if (start === null && end === null) return true;
+  const timestamp = timestampOf(record);
+  if (timestamp === null) return false;
+  return (start === null || timestamp >= start) && (end === null || timestamp <= end);
+}
+
 /**
- * Apply the activity type and chronological view controls without mutating API data.
- * Invalid timestamps are kept at the end, preserving their original relative order.
+ * Apply activity type, date range and chronological controls without mutating API data.
+ * Date bounds are inclusive. Undated records remain visible only when no date bound is set.
  */
-export function buildActivityView(transactions, intents, type = "all", order = "newest") {
+export function buildActivityView(
+  transactions,
+  intents,
+  type = "all",
+  order = "newest",
+  startDate = "",
+  endDate = ""
+) {
   const safeTransactions = Array.isArray(transactions) ? transactions : [];
   const safeIntents = Array.isArray(intents) ? intents : [];
+  const start = dateBoundary(startDate);
+  const end = dateBoundary(endDate, true);
+  if ((startDate && start === null) || (endDate && end === null) || (start !== null && end !== null && start > end)) {
+    return { transactions: [], intents: [] };
+  }
+  const inRangeTransactions = safeTransactions.filter((record) => withinDateRange(record, start, end));
+  const inRangeIntents = safeIntents.filter((record) => withinDateRange(record, start, end));
   return {
-    transactions: type === "intents" ? [] : sortRecords(safeTransactions, order),
-    intents: type === "transfers" ? [] : sortRecords(safeIntents, order),
+    transactions: type === "intents" ? [] : sortRecords(inRangeTransactions, order),
+    intents: type === "transfers" ? [] : sortRecords(inRangeIntents, order),
   };
 }
