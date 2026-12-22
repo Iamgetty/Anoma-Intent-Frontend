@@ -1,0 +1,36 @@
+import { compareDecimals } from "./decimal";
+
+function compareNullableDecimals(left, right, direction = "asc") {
+  if (left === null && right !== null) return 1;
+  if (left !== null && right === null) return -1;
+  if (left === null && right === null) return 0;
+  const comparison = compareDecimals(left, right);
+  return direction === "desc" ? -comparison : comparison;
+}
+
+/**
+ * Filter and sort the calculated portfolio rows without mutating the source array.
+ * Assets without a valid amount/value remain visible and sort after valid rows.
+ */
+export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol") {
+  const safeAssets = Array.isArray(assets) ? assets : [];
+  const normalizedQuery = typeof query === "string" ? query.trim().toLowerCase() : "";
+  const filtered = safeAssets.filter((asset) =>
+    asset && typeof asset.symbol === "string" &&
+    asset.symbol.toLowerCase().includes(normalizedQuery)
+  );
+  return filtered
+    .map((asset, index) => ({ asset, index }))
+    .sort((left, right) => {
+      let comparison = 0;
+      if (sortBy === "balance") {
+        comparison = compareNullableDecimals(left.asset.amount, right.asset.amount, "desc");
+      } else if (sortBy === "value") {
+        comparison = compareNullableDecimals(left.asset.valueUsd, right.asset.valueUsd, "desc");
+      } else {
+        comparison = left.asset.symbol.localeCompare(right.asset.symbol);
+      }
+      return comparison || left.index - right.index;
+    })
+    .map(({ asset }) => asset);
+}
