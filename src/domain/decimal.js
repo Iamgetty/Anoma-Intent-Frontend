@@ -82,3 +82,29 @@ export function multiplyDecimals(leftValue, rightValue) {
     scale: left.scale + right.scale,
   });
 }
+
+export function formatDecimalFixed(value, decimalPlaces = 2) {
+  if (!Number.isInteger(decimalPlaces) || decimalPlaces < 0 || decimalPlaces > 100) {
+    throw new DecimalValidationError("Decimal places must be an integer between 0 and 100.", decimalPlaces);
+  }
+  const parsed = parseDecimal(value);
+  const coefficient = BigInt(parsed.coefficient);
+  const negative = coefficient < 0n;
+  const absolute = negative ? -coefficient : coefficient;
+  let scaled;
+  if (parsed.scale > decimalPlaces) {
+    const divisor = 10n ** BigInt(parsed.scale - decimalPlaces);
+    scaled = (absolute + divisor / 2n) / divisor;
+  } else {
+    scaled = absolute * (10n ** BigInt(decimalPlaces - parsed.scale));
+  }
+  const factor = 10n ** BigInt(decimalPlaces);
+  const integerPart = (scaled / factor).toString();
+  const fractionPart = decimalPlaces > 0
+    ? (scaled % factor).toString().padStart(decimalPlaces, "0")
+    : "";
+  const sign = negative && scaled !== 0n ? "-" : "";
+  return decimalPlaces > 0
+    ? `${sign}${integerPart}.${fractionPart}`
+    : `${sign}${integerPart}`;
+}
