@@ -35,7 +35,7 @@ describe("BalancePanel", () => {
     render(
       <BalancePanel
         balance={{ balances: {} }}
-        getPriceUSD={() => null}
+        prices={{}}
         tokenLogos={{}}
         onRequestDemoFunds={onRequestDemoFunds}
       />
@@ -79,7 +79,7 @@ describe("BalancePanel", () => {
       <BalancePanel
         balance={{ balances: { ETH: "2", BTC: "1", XAN: "100" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
-        getPriceUSD={(symbol) => symbol === "ETH" ? 3000 : symbol === "BTC" ? 60000 : null}
+        
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
       />
