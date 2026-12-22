@@ -1,0 +1,84 @@
+/**
+ * Exact base-10 arithmetic for display and validation boundaries.
+ * Values are represented as decimal strings; no binary floating-point math is used.
+ * This module does not decide token precision or network-specific rounding rules.
+ */
+
+export class DecimalValidationError extends Error {
+  constructor(message, value) {
+    super(message);
+    this.name = "DecimalValidationError";
+    this.value = value;
+  }
+}
+
+export function parseDecimal(value) {
+  if (typeof value !== "string" && typeof value !== "number") {
+    throw new DecimalValidationError("Decimal value must be a string or finite number.", value);
+  }
+  if (typeof value === "number" && !Number.isFinite(value)) {
+    throw new DecimalValidationError("Decimal value must be finite.", value);
+  }
+  const raw = String(value).trim();
+  const match = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(raw);
+  if (!match) {
+    throw new DecimalValidationError("Use a plain base-10 decimal without separators or exponent notation.", value);
+  }
+  const sign = match[1] === "-" ? "-" : "";
+  const integerPart = match[2].replace(/^0+(?=\d)/, "");
+  const fractionPart = (match[3] || "").replace(/0+$/, "");
+  const scale = fractionPart.length;
+  const magnitude = (integerPart + fractionPart).replace(/^0+(?=\d)/, "");
+  const coefficient = magnitude === "0" ? "0" : `${sign}${magnitude}`;
+  return Object.freeze({ coefficient, scale });
+}
+
+function align(left, right) {
+  const scale = Math.max(left.scale, right.scale);
+  const factorLeft = 10n ** BigInt(scale - left.scale);
+  const factorRight = 10n ** BigInt(scale - right.scale);
+  return {
+    left: BigInt(left.coefficient) * factorLeft,
+    right: BigInt(right.coefficient) * factorRight,
+    scale,
+  };
+}
+
+export function formatDecimal(value) {
+  const parsed = typeof value === "string" || typeof value === "number" ? parseDecimal(value) : value;
+  if (!parsed || typeof parsed.coefficient !== "string" || !Number.isInteger(parsed.scale) || parsed.scale < 0) {
+    throw new DecimalValidationError("Invalid parsed decimal value.", value);
+  }
+  const coefficient = BigInt(parsed.coefficient);
+  const negative = coefficient < 0n;
+  const digits = (negative ? -coefficient : coefficient).toString().padStart(parsed.scale + 1, "0");
+  if (parsed.scale === 0) return `${negative ? "-" : ""}${digits}`;
+  const split = digits.length - parsed.scale;
+  const integerPart = digits.slice(0, split);
+  const fractionPart = digits.slice(split).replace(/0+$/, "");
+  return `${negative ? "-" : ""}${integerPart}${fractionPart ? `.${fractionPart}` : ""}`;
+}
+
+export function compareDecimals(leftValue, rightValue) {
+  const values = align(parseDecimal(leftValue), parseDecimal(rightValue));
+  return values.left < values.right ? -1 : values.left > values.right ? 1 : 0;
+}
+
+export function addDecimals(leftValue, rightValue) {
+  const values = align(parseDecimal(leftValue), parseDecimal(rightValue));
+  return formatDecimal({ coefficient: (values.left + values.right).toString(), scale: values.scale });
+}
+
+export function subtractDecimals(leftValue, rightValue) {
+  const values = align(parseDecimal(leftValue), parseDecimal(rightValue));
+  return formatDecimal({ coefficient: (values.left - values.right).toString(), scale: values.scale });
+}
+
+export function multiplyDecimals(leftValue, rightValue) {
+  const left = parseDecimal(leftValue);
+  const right = parseDecimal(rightValue);
+  return formatDecimal({
+    coefficient: (BigInt(left.coefficient) * BigInt(right.coefficient)).toString(),
+    scale: left.scale + right.scale,
+  });
+}
