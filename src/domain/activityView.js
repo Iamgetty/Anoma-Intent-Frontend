@@ -65,7 +65,8 @@ export function buildActivityView(
   type = "all",
   order = "newest",
   startDate = "",
-  endDate = ""
+  endDate = "",
+  statusFilter = "all"
 ) {
   const safeTransactions = Array.isArray(transactions) ? transactions : [];
   const safeIntents = Array.isArray(intents) ? intents : [];
