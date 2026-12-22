@@ -1,8 +1,25 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createActivityCsv, downloadActivityCsv } from "../domain/activityExport";
 import { buildActivityView, collectActivityStatuses } from "../domain/activityView";
 import CopyableIdentifier from "./CopyableIdentifier";
 import { getActivityStatus, getActivityTimestamp } from "../domain/activityPresentation";
+import { paginateRecords } from "../domain/pagination";
+
+function PaginationControls({ label, pageInfo, onPageChange }) {
+  if (pageInfo.pageCount <= 1) return null;
+  return (
+    <div role="group" aria-label={`${label} pagination`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", margin: "8px 0 16px" }}>
+      <span style={{ color: "#94a3b8", fontSize: "12px" }}>
+        {pageInfo.start}–{pageInfo.end} of {pageInfo.total}
+      </span>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <button type="button" aria-label={`Previous ${label.toLowerCase()} page`} disabled={!pageInfo.hasPrevious} onClick={() => onPageChange(pageInfo.page - 1)}>Previous</button>
+        <span aria-live="polite" style={{ fontSize: "12px" }}>Page {pageInfo.page} of {pageInfo.pageCount}</span>
+        <button type="button" aria-label={`Next ${label.toLowerCase()} page`} disabled={!pageInfo.hasNext} onClick={() => onPageChange(pageInfo.page + 1)}>Next</button>
+      </div>
+    </div>
+  );
+}
 
 function transactionKey(transaction, index) {
   const stableId = transaction.id || transaction.hash || transaction.tx_hash;
@@ -44,7 +61,14 @@ export default function ActivityHistory({
   const [activityStatus, setActivityStatus] = useState("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [pageSize, setPageSize] = useState(10);
+  const [transferPage, setTransferPage] = useState(1);
+  const [intentPage, setIntentPage] = useState(1);
   const [exportError, setExportError] = useState("");
+  useEffect(() => {
+    setTransferPage(1);
+    setIntentPage(1);
+  }, [query, activityType, activityStatus, activityOrder, startDate, endDate, pageSize]);
   function exportVisibleActivity() {
     try {
       downloadActivityCsv(createActivityCsv(visibleTransactions, visibleIntents));
@@ -71,6 +95,8 @@ export default function ActivityHistory({
   );
   const visibleTransactions = activityView.transactions;
   const visibleIntents = activityView.intents;
+  const transferPagination = paginateRecords(visibleTransactions, transferPage, pageSize);
+  const intentPagination = paginateRecords(visibleIntents, intentPage, pageSize);
 
   return (
     <section aria-labelledby="activity-history-heading">
@@ -127,13 +153,22 @@ export default function ActivityHistory({
           <input aria-label="Activity end date" type="date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} style={{ display: "block", marginTop: "4px", padding: "7px" }} />
         </label>
       </div>
+        <label>
+          Page size
+          <select aria-label="Activity page size" value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))} style={{ display: "block", marginTop: "4px", padding: "8px" }}>
+            <option value={10}>10 per page</option>
+            <option value={20}>20 per page</option>
+            <option value={50}>50 per page</option>
+          </select>
+        </label>
+      </div>
       {(startDate || endDate) && <button type="button" onClick={() => { setStartDate(""); setEndDate(""); }} style={{ marginTop: "8px" }}>Clear date range</button>}
       <button type="button" onClick={exportVisibleActivity} disabled={!visibleTransactions.length && !visibleIntents.length} style={{ marginTop: "10px" }}>
-        Export visible activity (CSV)
+        Export all filtered activity (CSV)
       </button>
       {exportError && <p role="alert">{exportError}</p>}
       <p role="status" aria-live="polite">
-        Showing {visibleTransactions.length} transfers and {visibleIntents.length} intents
+        Matching {visibleTransactions.length} transfers and {visibleIntents.length} intents
       </p>
       {activityType !== "intents" && <><h3 style={{ marginTop: "15px" }}>Sent/Received</h3>
       {transactionsError ? (
@@ -143,7 +178,7 @@ export default function ActivityHistory({
         </div>
       ) : visibleTransactions.length > 0 ? (
         <ul aria-label="Transfers" style={{ listStyle: "none", padding: 0 }}>
-          {visibleTransactions.map((transaction, index) => (
+          {transferPagination.items.map((transaction, index) => (
             <li
               key={transactionKey(transaction, index)}
               style={{
@@ -171,8 +206,9 @@ export default function ActivityHistory({
           ))}
         </ul>
       ) : (
-        <p>{transactions.length ? "No transfers match your search" : "No transactions yet"}</p>
+        <p>{transactions.length ? "No transfers match your filters" : "No transactions yet"}</p>
       )}
+      {!transactionsError && <PaginationControls label="Transfers" pageInfo={transferPagination} onPageChange={setTransferPage} />}
       </>}
       {activityType !== "transfers" && <><h3 style={{ marginTop: "20px" }}>Intents</h3>
       {intentsError ? (
@@ -182,7 +218,7 @@ export default function ActivityHistory({
         </div>
       ) : visibleIntents.length > 0 ? (
         <ul aria-label="Intents" style={{ listStyle: "none", padding: 0 }}>
-          {visibleIntents.map((intent, index) => (
+          {intentPagination.items.map((intent, index) => (
             <li
               key={intentKey(intent, index)}
               style={{
@@ -207,8 +243,9 @@ export default function ActivityHistory({
           ))}
         </ul>
       ) : (
-        <p>{intents.length ? "No intents match your search" : "No intents yet"}</p>
+        <p>{intents.length ? "No intents match your filters" : "No intents yet"}</p>
       )}
+      {!intentsError && <PaginationControls label="Intents" pageInfo={intentPagination} onPageChange={setIntentPage} />}
       </>}
     </section>
   );
