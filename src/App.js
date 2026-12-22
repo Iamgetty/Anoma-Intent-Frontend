@@ -7,10 +7,6 @@ import TransferForm from "./components/TransferForm";
 import IntentForm from "./components/IntentForm";
 import { getAssetPrice } from "./domain/assets";
 import {
-  getBalance,
-  getIntents,
-  getPrices,
-  getTransactions,
   requestFaucet as requestFaucetApi,
   sendTransaction,
   submitIntent,
