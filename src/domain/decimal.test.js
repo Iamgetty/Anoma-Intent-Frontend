@@ -2,6 +2,7 @@ import {
   addDecimals,
   compareDecimals,
   DecimalValidationError,
+  divideDecimals,
   formatDecimal,
   formatDecimalFixed,
   multiplyDecimals,
@@ -50,6 +51,20 @@ describe("exact decimal arithmetic", () => {
     expect(formatDecimalFixed("1.004", 2)).toBe("1.00");
     expect(formatDecimalFixed("12", 2)).toBe("12.00");
     expect(formatDecimalFixed("12.5", 0)).toBe("13");
+  });
+
+  test("divides with exact base-10 precision and deterministic rounding", () => {
+    expect(divideDecimals("1", "3", 4)).toBe("0.3333");
+    expect(divideDecimals("2", "3", 2)).toBe("0.67");
+    expect(divideDecimals("10.5", "0.25", 4)).toBe("42");
+    expect(divideDecimals("-1", "8", 2)).toBe("-0.13");
+    expect(divideDecimals("9007199254740993", "3", 6)).toBe("3002399751580331");
+  });
+
+  test("rejects zero divisors and invalid division precision", () => {
+    expect(() => divideDecimals("1", "0")).toThrow(DecimalValidationError);
+    expect(() => divideDecimals("1", "2", -1)).toThrow(DecimalValidationError);
+    expect(() => divideDecimals("1", "2", 1.5)).toThrow(DecimalValidationError);
   });
 
   test("rejects invalid fixed precision", () => {
