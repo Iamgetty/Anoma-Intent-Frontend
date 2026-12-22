@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { createActivityCsv, downloadActivityCsv } from "../domain/activityExport";
+import { createActivityCsv, createUnifiedActivityCsv, downloadActivityCsv } from "../domain/activityExport";
 import { buildActivityView, collectActivityStatuses } from "../domain/activityView";
 import CopyableIdentifier from "./CopyableIdentifier";
 import { getActivityStatus, getActivityTimestamp } from "../domain/activityPresentation";
@@ -116,7 +116,9 @@ export default function ActivityHistory({
   }, [accountId]);
   function exportVisibleActivity() {
     try {
-      downloadActivityCsv(createActivityCsv(visibleTransactions, visibleIntents));
+      downloadActivityCsv(activityType === "timeline"
+        ? createUnifiedActivityCsv(visibleTransactions, visibleIntents, activityOrder)
+        : createActivityCsv(visibleTransactions, visibleIntents));
       setExportError("");
     } catch (error) {
       setExportError(error.message || "Unable to export activity.");
