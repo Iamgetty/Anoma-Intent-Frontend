@@ -125,7 +125,7 @@ describe("ActivityHistory", () => {
         intents={[]}
       />
     );
-    fireEvent.change(screen.getByRole("textbox", { name: "Activity start date" }), { target: { value: "2026-03-01" } });
+    fireEvent.change(screen.getByLabelText("Activity start date"), { target: { value: "2026-03-01" } });
     expect(screen.queryByText("alice → bob")).toBeNull();
     expect(screen.getByText("carol → dave")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Clear date range" }));
