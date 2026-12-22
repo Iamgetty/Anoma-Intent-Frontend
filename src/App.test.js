@@ -49,7 +49,7 @@ describe("wallet screen integration", () => {
     expect(getTransactions).toHaveBeenCalledTimes(1);
     expect(getIntents).toHaveBeenCalledTimes(1);
     expect(getPrices).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText("ETH")).toBeTruthy();
+    expect(await screen.findByLabelText("ETH balance")).toBeTruthy();
   });
 
   test("rejects self-transfers before calling the API", async () => {
