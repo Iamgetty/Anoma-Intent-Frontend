@@ -139,6 +139,7 @@ describe("wallet screen integration", () => {
   test("rejects swap intents that exceed the loaded input-asset balance", async () => {
     render(<App />);
     await waitFor(() => expect(getBalance).toHaveBeenCalled());
+    await screen.findByLabelText("ETH balance");
     fireEvent.click(screen.getByRole("button", { name: "CREATE-INTENT" }));
     fireEvent.change(screen.getByPlaceholderText("Amount"), { target: { value: "3" } });
     fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
