@@ -12,6 +12,13 @@ function intentKey(intent, index) {
   return stableId || `${timestamp}-${index}`;
 }
 
+
+function formatTimestamp(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleString() : null;
+}
+
 function searchableText(record) {
   return Object.values(record || {})
     .filter((value) => value !== null && value !== undefined)
@@ -83,7 +90,15 @@ export default function ActivityHistory({
                 justifyContent: "space-between",
               }}
             >
-              <span>{transaction.from} → {transaction.to}</span>
+              <div>
+                <span>{transaction.from} → {transaction.to}</span>
+                {transaction.type && <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "12px" }}>{transaction.type}</p>}
+                {formatTimestamp(transaction.time) && (
+                  <time dateTime={transaction.time} style={{ display: "block", marginTop: "4px", color: "#94a3b8", fontSize: "12px" }}>
+                    {formatTimestamp(transaction.time)}
+                  </time>
+                )}
+              </div>
               <span>{transaction.amount} {transaction.token}</span>
             </li>
           ))}
@@ -110,7 +125,15 @@ export default function ActivityHistory({
                 borderLeft: "4px solid #f59e0b",
               }}
             >
-              {intent.maker} wants to swap {intent.amount} {intent.from_asset} → {intent.to_asset}
+              <div>
+                <p style={{ margin: 0 }}>{intent.maker} wants to swap {intent.amount} {intent.from_asset} → {intent.to_asset}</p>
+                {intent.status && <p style={{ margin: "4px 0 0", color: "#fbbf24", fontSize: "12px" }}>Status: {intent.status}</p>}
+                {formatTimestamp(intent.time) && (
+                  <time dateTime={intent.time} style={{ display: "block", marginTop: "4px", color: "#94a3b8", fontSize: "12px" }}>
+                    {formatTimestamp(intent.time)}
+                  </time>
+                )}
+              </div>
             </li>
           ))}
         </ul>
