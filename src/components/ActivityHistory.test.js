@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import ActivityHistory from "./ActivityHistory";
 
 describe("ActivityHistory", () => {
@@ -27,5 +27,22 @@ describe("ActivityHistory", () => {
     render(<ActivityHistory />);
     expect(screen.getByText("No transactions yet")).toBeTruthy();
     expect(screen.getByText("No intents yet")).toBeTruthy();
+  });
+
+  test("shows independent transaction and intent errors with a retry action", () => {
+    const onRetry = jest.fn();
+    render(
+      <ActivityHistory
+        transactions={[]}
+        intents={[]}
+        transactionsError="Transaction feed unavailable"
+        intentsError="Intent feed unavailable"
+        onRetry={onRetry}
+      />
+    );
+    expect(screen.getByText("Transaction feed unavailable")).toBeTruthy();
+    expect(screen.getByText("Intent feed unavailable")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Retry activity loading" })[0]);
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });
