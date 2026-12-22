@@ -134,7 +134,7 @@ function App() {
   // Copy user
   function copyAddress() {
     navigator.clipboard.writeText(user);
-    alert(`Copied: ${user}`);
+    alert(`Copied account ID: ${user}`);
   }
 
   // Resolve market quotes through the shared asset catalog.
@@ -157,6 +157,20 @@ function App() {
       {/* Header */}
       <header style={{ textAlign: "center", padding: "20px" }}>
         <h1 style={{ margin: "10px 0" }}>Intent Wallet</h1>
+        <p
+          role="status"
+          style={{
+            margin: "8px 0 0",
+            padding: "10px 12px",
+            borderRadius: "8px",
+            background: "#78350f",
+            color: "#fef3c7",
+            fontSize: "13px",
+            lineHeight: 1.5,
+          }}
+        >
+          DEMO MODE — balances, transfers and intents are simulated. No real assets are held.
+        </p>
         <div
           style={{
             background: "#1e293b",
@@ -194,7 +208,7 @@ function App() {
               fontWeight: "bold",
             }}
           >
-            Copy
+            Copy account ID
           </button>
         </div>
       </header>
@@ -292,7 +306,7 @@ function App() {
                 cursor: "pointer",
               }}
             >
-              💧 Deposit Asset
+              Request demo funds
             </button>
           </div>
         )}
