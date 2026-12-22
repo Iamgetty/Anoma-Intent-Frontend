@@ -1,25 +1,17 @@
 const CSV_COLUMNS = [
-  "record_type",
-  "record_id",
-  "from",
-  "to",
-  "maker",
-  "amount",
-  "asset",
-  "status",
-  "timestamp",
+  "record_type", "record_id", "from", "to", "maker",
+  "amount", "asset", "status", "timestamp",
 ];
 
 function spreadsheetSafe(value) {
   if (value === null || value === undefined) return "";
   const text = String(value);
-  // Prevent spreadsheet formula execution for untrusted text fields.
-  return /^[\\s]*[=+\\-@]/.test(text) ? `'${text}` : text;
+  // Prefix formula-like cells so spreadsheet software treats them as text.
+  return /^\s*[=+\-@]/.test(text) ? \`'\${text}\` : text;
 }
 
 function quoteCsvCell(value) {
-  const safe = spreadsheetSafe(value);
-  return `"${safe.replace(/"/g, '""')}"`;
+  return \`"\${spreadsheetSafe(value).replace(/"/g, '""')}"\`;
 }
 
 function recordId(record) {
@@ -27,37 +19,25 @@ function recordId(record) {
 }
 
 /**
- * Serialize the currently visible account activity as RFC-4180-style CSV.
- * The caller is responsible for supplying already account-scoped records.
+ * Serialize already account-scoped activity as CSV.
+ * This helper deliberately does not decide which account may see a record.
  */
 export function createActivityCsv(transactions = [], intents = []) {
   const rows = [CSV_COLUMNS];
   (Array.isArray(transactions) ? transactions : []).forEach((transaction) => {
     if (!transaction || typeof transaction !== "object") return;
     rows.push([
-      "transfer",
-      recordId(transaction),
-      transaction.from,
-      transaction.to,
-      "",
-      transaction.amount,
-      transaction.token,
-      transaction.status || transaction.type,
+      "transfer", recordId(transaction), transaction.from, transaction.to, "",
+      transaction.amount, transaction.token, transaction.status || transaction.type,
       transaction.time || transaction.created_at,
     ]);
   });
   (Array.isArray(intents) ? intents : []).forEach((intent) => {
     if (!intent || typeof intent !== "object") return;
     rows.push([
-      "intent",
-      recordId(intent),
-      "",
-      "",
-      intent.maker,
-      intent.amount,
+      "intent", recordId(intent), "", "", intent.maker, intent.amount,
       [intent.from_asset, intent.to_asset].filter(Boolean).join(" -> "),
-      intent.status,
-      intent.time || intent.created_at,
+      intent.status, intent.time || intent.created_at,
     ]);
   });
   return rows.map((row) => row.map(quoteCsvCell).join(",")).join("\r\n");
