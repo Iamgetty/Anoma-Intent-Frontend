@@ -149,9 +149,21 @@ export default function BalancePanel({
                         <p style={{ margin: 0, color: "#94a3b8" }}>Price unavailable</p>
                       )}
                       {asset.allocationPercent !== null && (
-                        <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "11px" }}>
-                          {formatDecimalFixed(asset.allocationPercent, 2)}% of priced portfolio
-                        </p>
+                        <>
+                          <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "11px" }}>
+                            {formatDecimalFixed(asset.allocationPercent, 2)}% of priced portfolio
+                          </p>
+                          <div
+                            role="meter"
+                            aria-label={`${symbol} portfolio allocation`}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={Number(asset.allocationPercent)}
+                            style={{ width: "110px", height: "5px", background: "#334155", borderRadius: "5px", marginTop: "5px", overflow: "hidden" }}
+                          >
+                            <div style={{ width: `${asset.allocationPercent}%`, height: "100%", background: "#10b981" }} />
+                          </div>
+                        </>
                       )}
                     </div>
                   </div>
