@@ -12,12 +12,17 @@ function intentKey(intent, index) {
   return stableId || `${timestamp}-${index}`;
 }
 
-export default function ActivityHistory({ transactions = [], intents = [] }) {
+export default function ActivityHistory({ transactions = [], intents = [], transactionsError, intentsError, onRetry }) {
   return (
     <section aria-labelledby="activity-history-heading">
       <h2 id="activity-history-heading">Transactions &amp; Intents</h2>
       <h3 style={{ marginTop: "15px" }}>Sent/Received</h3>
-      {transactions.length > 0 ? (
+      {transactionsError ? (
+        <div role="alert">
+          <p>{transactionsError}</p>
+          <button type="button" onClick={onRetry}>Retry activity loading</button>
+        </div>
+      ) : transactions.length > 0 ? (
         <ul aria-label="Transfers" style={{ listStyle: "none", padding: 0 }}>
           {transactions.map((transaction, index) => (
             <li
@@ -40,7 +45,12 @@ export default function ActivityHistory({ transactions = [], intents = [] }) {
         <p>No transactions yet</p>
       )}
       <h3 style={{ marginTop: "20px" }}>Intents</h3>
-      {intents.length > 0 ? (
+      {intentsError ? (
+        <div role="alert">
+          <p>{intentsError}</p>
+          <button type="button" onClick={onRetry}>Retry activity loading</button>
+        </div>
+      ) : intents.length > 0 ? (
         <ul aria-label="Intents" style={{ listStyle: "none", padding: 0 }}>
           {intents.map((intent, index) => (
             <li
