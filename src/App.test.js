@@ -86,7 +86,7 @@ describe("wallet screen integration", () => {
     }));
   });
 
-  test("rejects same-asset swaps before calling the API", () => {
+  test("rejects same-asset swaps before calling the API", async () => {
     render(<App />);
     await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice"));
     fireEvent.click(screen.getByRole("button", { name: "CREATE-INTENT" }));
