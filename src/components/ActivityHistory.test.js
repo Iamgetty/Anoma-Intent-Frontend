@@ -115,6 +115,23 @@ describe("ActivityHistory", () => {
     expect(getIds()[0]).toContain("carol");
   });
 
+  test("filters activity by an inclusive date range and clears the range", () => {
+    render(
+      <ActivityHistory
+        transactions={[
+          { id: "older", from: "alice", to: "bob", amount: 1, token: "ETH", time: "2026-01-01T00:00:00Z" },
+          { id: "newer", from: "carol", to: "dave", amount: 2, token: "ETH", time: "2026-03-01T23:59:59Z" },
+        ]}
+        intents={[]}
+      />
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: "Activity start date" }), { target: { value: "2026-03-01" } });
+    expect(screen.queryByText("alice → bob")).toBeNull();
+    expect(screen.getByText("carol → dave")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear date range" }));
+    expect(screen.getByText("alice → bob")).toBeTruthy();
+  });
+
   test("renders backend-provided intent status and valid timestamps", () => {
     const { container } = render(
       <ActivityHistory
