@@ -82,7 +82,7 @@ describe("BalancePanel", () => {
         onRequestDemoFunds={jest.fn()}
       />
     );
-    expect(screen.getAllByText("Invalid balance")).toHaveLength(3);
+    expect(screen.getAllByRole("alert")).toHaveLength(3);
     expect(screen.queryByText("≈ $-6000.00")).toBeNull();
   });
 
