@@ -7,9 +7,12 @@ function assertSufficientBalance(amount, asset, balances) {
       !Object.prototype.hasOwnProperty.call(balances, asset)) {
     throw new IntentValidationError("Available balance data is missing for this asset.", "balance");
   }
+  const toPlainDecimal = (value) => typeof value === "number"
+    ? value.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 20 })
+    : String(value);
   let comparison;
   try {
-    comparison = compareDecimals(String(amount), String(balances[asset]));
+    comparison = compareDecimals(toPlainDecimal(amount), toPlainDecimal(balances[asset]));
   } catch {
     throw new IntentValidationError("Available balance data is invalid.", "balance");
   }
@@ -29,7 +32,7 @@ export function validateTransferInput(input, balances) {
   if (from === to) throw new IntentValidationError("Sender and recipient must be different.", "to");
   const token = normalizeAssetId(input.token, "token");
   const amount = normalizeAmount(input.amount);
-  assertSufficientBalance(amount, token, balances);
+  assertSufficientBalance(input.amount, token, balances);
   return Object.freeze({ from, to, token, amount });
 }
 
