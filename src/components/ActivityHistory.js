@@ -54,6 +54,7 @@ export default function ActivityHistory({
   transactionsError,
   intentsError,
   onRetry,
+  accountId,
 }) {
   const [query, setQuery] = useState("");
   const [activityType, setActivityType] = useState("all");
@@ -69,6 +70,16 @@ export default function ActivityHistory({
     setTransferPage(1);
     setIntentPage(1);
   }, [query, activityType, activityStatus, activityOrder, startDate, endDate, pageSize]);
+  useEffect(() => {
+    setQuery("");
+    setActivityType("all");
+    setActivityStatus("all");
+    setActivityOrder("newest");
+    setStartDate("");
+    setEndDate("");
+    setTransferPage(1);
+    setIntentPage(1);
+  }, [accountId]);
   function exportVisibleActivity() {
     try {
       downloadActivityCsv(createActivityCsv(visibleTransactions, visibleIntents));
