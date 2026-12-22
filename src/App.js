@@ -1,4 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
+import {
+  getBalance,
+  getIntents,
+  getPrices,
+  getTransactions,
+  requestFaucet as requestFaucetApi,
+  sendTransaction,
+  submitIntent,
+} from "./api/client";
 
 // Token logos
 const tokenLogos = {
@@ -11,11 +20,6 @@ const tokenLogos = {
   USDC: "https://logotyp.us/file/usd-coin.svg",
   XAN: "https://static.chainbroker.io/mediafiles/projects/anoma/anoma.jpeg",
 };
-
-// ✅ Use env var on Vercel if set, fallback to Railway backend
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  "https://anoma-intent-backend-production.up.railway.app/api";
 
 function App() {
   const [activeTab, setActiveTab] = useState("home");
@@ -37,17 +41,17 @@ function App() {
 
   // 🔄 Load balances, txs, intents
   const loadData = useCallback(() => {
-    fetch(`${BASE_URL}/balance?user=${user}`)
+    getBalance(user)
       .then((res) => res.json())
       .then((data) => setBalance(data))
       .catch(() => setBalance(null));
 
-    fetch(`${BASE_URL}/txs`)
+    getTransactions()
       .then((res) => res.json())
       .then((data) => setTxs(data))
       .catch(() => setTxs([]));
 
-    fetch(`${BASE_URL}/intents`)
+    getIntents()
       .then((res) => res.json())
       .then((data) => setIntents(data))
       .catch(() => setIntents([]));
@@ -55,7 +59,7 @@ function App() {
 
   // 🔄 Load token prices
   const loadPrices = useCallback(() => {
-    fetch(`${BASE_URL}/prices`)
+    getPrices()
       .then((res) => res.json())
       .then((data) => setPrices(data))
       .catch(() => setPrices({}));
@@ -70,7 +74,7 @@ function App() {
 
   // Faucet
   function requestFaucet() {
-    fetch(`${BASE_URL}/faucet?user=${user}`)
+    requestFaucetApi(user)
       .then((res) => res.json())
       .then((data) => setBalance(data))
       .catch(() => alert("Faucet failed"));
@@ -79,11 +83,7 @@ function App() {
   // Send tx
   function sendTx(e) {
     e.preventDefault();
-    fetch(`${BASE_URL}/send`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ from: user, to, token, amount: Number(amount) }),
-    })
+    sendTransaction({ from: user, to, token, amount: Number(amount) })
       .then((res) => res.json())
       .then((data) => {
         if (data.error) return alert(data.error);
@@ -97,16 +97,12 @@ function App() {
   // Create intent
   function createIntent(e) {
     e.preventDefault();
-    fetch(`${BASE_URL}/intent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        maker: user,
-        action: "swap",
-        amount: Number(intentAmount),
-        from_asset: fromAsset,
-        to_asset: toAsset,
-      }),
+    submitIntent({
+      maker: user,
+      action: "swap",
+      amount: Number(intentAmount),
+      from_asset: fromAsset,
+      to_asset: toAsset,
     })
       .then((res) => res.json())
       .then((data) => {
