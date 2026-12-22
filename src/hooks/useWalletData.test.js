@@ -107,10 +107,12 @@ describe("useWalletData", () => {
 
     rerender({ user: "bob" });
     await waitFor(() => {
-      expect(result.current.txs).toHaveLength(2);
+      expect(result.current.txs).toHaveLength(3);
       expect(result.current.intents).toHaveLength(1);
     });
-    expect(result.current.txs.map((item) => item.id)).toEqual(["alice-sent", "alice-received"]);
+    expect(result.current.txs.map((item) => item.id)).toEqual([
+      "alice-sent", "alice-received", "bob-only",
+    ]);
     expect(result.current.intents[0].id).toBe("bob-intent");
   });
 
