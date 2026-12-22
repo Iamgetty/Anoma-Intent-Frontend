@@ -26,6 +26,18 @@ describe("buildPortfolioAssetView", () => {
     expect(buildPortfolioAssetView(assets, "", "value").map((asset) => asset.symbol)).toEqual(["BTC", "ETH", "XAN", "USDC"]);
   });
 
+  test("hides exact zero balances while preserving non-zero and invalid rows", () => {
+    const withZero = [
+      { symbol: "ETH", amount: "0.000", valueUsd: "0" },
+      { symbol: "BTC", amount: "0.01", valueUsd: "500" },
+      { symbol: "XAN", amount: null, valueUsd: null },
+    ];
+    expect(buildPortfolioAssetView(withZero, "", "symbol", true).map((asset) => asset.symbol))
+      .toEqual(["BTC", "XAN"]);
+    expect(buildPortfolioAssetView(withZero).map((asset) => asset.symbol))
+      .toEqual(["BTC", "ETH", "XAN"]);
+  });
+
   test("handles missing assets and unknown sort keys safely", () => {
     expect(buildPortfolioAssetView(null)).toEqual([]);
     expect(buildPortfolioAssetView(assets, "", "unknown").map((asset) => asset.symbol)).toEqual(["BTC", "ETH", "USDC", "XAN"]);

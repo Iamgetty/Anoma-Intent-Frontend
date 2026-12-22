@@ -89,6 +89,24 @@ describe("BalancePanel", () => {
     expect(symbols).toEqual(["BTC balance", "ETH balance", "XAN balance"]);
   });
 
+  test("hides exact zero balances only when the user enables the toggle", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "0.000", BTC: "0.01", XAN: "5" } }}
+        prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    expect(screen.getByLabelText("ETH balance")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hide zero balances" }));
+    expect(screen.queryByLabelText("ETH balance")).toBeNull();
+    expect(screen.getByLabelText("BTC balance")).toBeTruthy();
+    expect(screen.getByLabelText("XAN balance")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hide zero balances" }));
+    expect(screen.getByLabelText("ETH balance")).toBeTruthy();
+  });
+
   test("shows a recoverable error state when balances fail", () => {
     const onRetry = jest.fn();
     render(

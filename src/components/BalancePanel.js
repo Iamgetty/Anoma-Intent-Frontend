@@ -42,8 +42,9 @@ export default function BalancePanel({
 }) {
   const [assetQuery, setAssetQuery] = useState("");
   const [assetSort, setAssetSort] = useState("symbol");
+  const [hideZeroBalances, setHideZeroBalances] = useState(false);
   const portfolio = calculatePortfolio(balance && balance.balances, prices);
-  const visibleAssets = buildPortfolioAssetView(portfolio.assets, assetQuery, assetSort);
+  const visibleAssets = buildPortfolioAssetView(portfolio.assets, assetQuery, assetSort, hideZeroBalances);
 
   return (
     <section aria-labelledby="wallet-balances-heading">
@@ -81,6 +82,15 @@ export default function BalancePanel({
                 <option value="balance">Largest balance</option>
                 <option value="value">Highest USD value</option>
               </select>
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: "6px", paddingTop: "18px" }}>
+              <input
+                type="checkbox"
+                aria-label="Hide zero balances"
+                checked={hideZeroBalances}
+                onChange={(event) => setHideZeroBalances(event.target.checked)}
+              />
+              Hide zero balances
             </label>
           </div>
           {visibleAssets.length > 0 ? (
