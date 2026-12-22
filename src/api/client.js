@@ -1,4 +1,12 @@
-import {\n  parseBalanceResponse,\n  parseCollectionResponse,\n  parseIntentSubmissionResponse,\n  parsePricesResponse,\n  parseTransferResponse,\n} from "./contracts";\n\nconst DEFAULT_API_BASE_URL =
+import {
+  parseBalanceResponse,
+  parseCollectionResponse,
+  parseIntentSubmissionResponse,
+  parsePricesResponse,
+  parseTransferResponse,
+} from "./contracts";
+
+const DEFAULT_API_BASE_URL =
   process.env.REACT_APP_API_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
   "https://anoma-intent-backend-production.up.railway.app/api";
