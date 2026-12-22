@@ -105,7 +105,16 @@ export default function ActivityHistory({
             <option value="oldest">Oldest first</option>
           </select>
         </label>
+        <label>
+          From date
+          <input aria-label="Activity start date" type="date" value={startDate} max={endDate || undefined} onChange={(event) => setStartDate(event.target.value)} style={{ display: "block", marginTop: "4px", padding: "7px" }} />
+        </label>
+        <label>
+          To date
+          <input aria-label="Activity end date" type="date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} style={{ display: "block", marginTop: "4px", padding: "7px" }} />
+        </label>
       </div>
+      {(startDate || endDate) && <button type="button" onClick={() => { setStartDate(""); setEndDate(""); }} style={{ marginTop: "8px" }}>Clear date range</button>}
       <button type="button" onClick={exportVisibleActivity} disabled={!visibleTransactions.length && !visibleIntents.length} style={{ marginTop: "10px" }}>
         Export visible activity (CSV)
       </button>
