@@ -11,40 +11,75 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   const [prices, setPrices] = useState({});
   const [txs, setTxs] = useState([]);
   const [intents, setIntents] = useState([]);
+  const [balanceError, setBalanceError] = useState(null);
+  const [transactionsError, setTransactionsError] = useState(null);
+  const [intentsError, setIntentsError] = useState(null);
+  const [pricesError, setPricesError] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const refresh = useCallback(() => setRefreshKey((value) => value + 1), []);
 
   const loadData = useCallback((signal) => {
+    setBalance(null);
+    setBalanceError(null);
+    setTransactionsError(null);
+    setIntentsError(null);
     getBalance(user, { signal })
       .then((data) => {
-        if (!signal || !signal.aborted) setBalance(data);
+        if (!signal || !signal.aborted) {
+          setBalance(data);
+          setBalanceError(null);
+        }
       })
-      .catch(() => {
-        if (!signal || !signal.aborted) setBalance(null);
+      .catch((error) => {
+        if (!signal || !signal.aborted) {
+          setBalance(null);
+          setBalanceError(error.message || "Unable to load balances.");
+        }
       });
 
     getTransactions({ signal })
       .then((data) => {
-        if (!signal || !signal.aborted) setTxs(data);
+        if (!signal || !signal.aborted) {
+          setTxs(data);
+          setTransactionsError(null);
+        }
       })
-      .catch(() => {
-        if (!signal || !signal.aborted) setTxs([]);
+      .catch((error) => {
+        if (!signal || !signal.aborted) {
+          setTxs([]);
+          setTransactionsError(error.message || "Unable to load transactions.");
+        }
       });
 
     getIntents({ signal })
       .then((data) => {
-        if (!signal || !signal.aborted) setIntents(data);
+        if (!signal || !signal.aborted) {
+          setIntents(data);
+          setIntentsError(null);
+        }
       })
-      .catch(() => {
-        if (!signal || !signal.aborted) setIntents([]);
+      .catch((error) => {
+        if (!signal || !signal.aborted) {
+          setIntents([]);
+          setIntentsError(error.message || "Unable to load intents.");
+        }
       });
   }, [user]);
 
   const loadPrices = useCallback((signal) => {
+    setPricesError(null);
     getPrices({ signal })
       .then((data) => {
-        if (!signal || !signal.aborted) setPrices(data);
+        if (!signal || !signal.aborted) {
+          setPrices(data);
+          setPricesError(null);
+        }
       })
-      .catch(() => {
-        if (!signal || !signal.aborted) setPrices({});
+      .catch((error) => {
+        if (!signal || !signal.aborted) {
+          setPrices({});
+          setPricesError(error.message || "Unable to load market prices.");
+        }
       });
   }, []);
 
@@ -59,7 +94,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
       controller.abort();
       if (interval) clearInterval(interval);
     };
-  }, [loadData, loadPrices, refreshIntervalMs]);
+  }, [loadData, loadPrices, refreshIntervalMs, refreshKey]);
 
-  return { balance, prices, txs, intents, setBalance, setTxs, setIntents };
+  return { balance, prices, txs, intents, setBalance, setTxs, setIntents, balanceError, transactionsError, intentsError, pricesError, refresh };
 }

@@ -29,7 +29,7 @@ const tokenLogos = {
 function App() {
   const [activeTab, setActiveTab] = useState("home");
   const [user, setUser] = useState("alice");
-  const { balance, prices, txs, intents, setBalance, setTxs, setIntents } = useWalletData(user);
+  const { balance, prices, txs, intents, setBalance, setTxs, setIntents, balanceError, transactionsError, intentsError, refresh } = useWalletData(user);
 
   // Send form
   const [amount, setAmount] = useState("");
@@ -116,6 +116,8 @@ function App() {
             getPriceUSD={getPriceUSD}
             tokenLogos={tokenLogos}
             onRequestDemoFunds={requestFaucet}
+            error={balanceError}
+            onRetry={refresh}
           />
         )}
 
@@ -146,7 +148,7 @@ function App() {
         )}
 
         {activeTab === "history" && (
-          <ActivityHistory transactions={txs} intents={intents} />
+          <ActivityHistory transactions={txs} intents={intents} transactionsError={transactionsError} intentsError={intentsError} onRetry={refresh} />
         )}
       </main>
     </div>

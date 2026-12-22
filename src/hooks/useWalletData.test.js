@@ -30,17 +30,23 @@ describe("useWalletData", () => {
 
   test("aborts the old account request and ignores its late response", async () => {
     let resolveAlice;
+    let resolveBob;
     getBalance
       .mockImplementationOnce(() => new Promise((resolve) => { resolveAlice = resolve; }))
-      .mockImplementationOnce(async () => ({ user: "bob", balances: { ETH: 3 } }));
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveBob = resolve; }));
     const { result, rerender } = renderHook(({ user }) => useWalletData(user, 0), {
       initialProps: { user: "alice" },
     });
     await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
     const aliceSignal = getBalance.mock.calls[0][1].signal;
     rerender({ user: "bob" });
-    await waitFor(() => expect(result.current.balance).toMatchObject({ user: "bob" }));
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(2));
+    expect(result.current.balance).toBeNull();
     expect(aliceSignal.aborted).toBe(true);
+    await act(async () => {
+      resolveBob({ user: "bob", balances: { ETH: 3 } });
+    });
+    await waitFor(() => expect(result.current.balance).toMatchObject({ user: "bob" }));
     await act(async () => {
       resolveAlice({ user: "alice", balances: { ETH: 99 } });
     });
@@ -64,5 +70,16 @@ describe("useWalletData", () => {
     await waitFor(() => expect(result.current.balance).toBeTruthy());
     act(() => result.current.setIntents([{ id: "intent-1" }]));
     expect(result.current.intents).toEqual([{ id: "intent-1" }]);
+  });
+
+  test("exposes request errors and retries all resources on demand", async () => {
+    getBalance.mockRejectedValueOnce(new Error("Account service offline"));
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(result.current.balanceError).toBe("Account service offline"));
+    getBalance.mockResolvedValueOnce({ user: "alice", balances: { ETH: 1 } });
+    act(() => result.current.refresh());
+    await waitFor(() => expect(result.current.balance).toMatchObject({ user: "alice" }));
+    expect(result.current.balanceError).toBeNull();
+    expect(getBalance).toHaveBeenCalledTimes(2);
   });
 });
