@@ -13,11 +13,13 @@ const DEFAULT_API_BASE_URL =
 const DEFAULT_TIMEOUT_MS = 15000;
 
 export class ApiError extends Error {
-  constructor(message, status, payload, cause) {
+  constructor(message, status, payload, cause, { retryable = false, retryAfterMs = null } = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.payload = payload;
+    this.retryable = retryable;
+    this.retryAfterMs = retryAfterMs;
     if (cause !== undefined) this.cause = cause;
   }
 }
@@ -48,6 +50,14 @@ export function buildApiUrl(path, query = {}, baseUrl = DEFAULT_API_BASE_URL) {
   });
   const queryString = params.toString();
   return `${normalizedBase}/${normalizedPath}${queryString ? `?${queryString}` : ""}`;
+}
+
+function parseRetryAfter(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.round(seconds * 1000);
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? Math.max(0, timestamp - Date.now()) : null;
 }
 
 async function readResponse(response) {
@@ -95,7 +105,11 @@ export async function requestJson(path, options = {}) {
       const message = payload && typeof payload.error === "string"
         ? payload.error
         : `API request failed with status ${response.status}.`;
-      throw new ApiError(message, response.status, payload);
+      const retryable = response.status === 408 || response.status === 425 || response.status === 429 || response.status >= 500;
+      const retryAfterMs = parseRetryAfter(response.headers && typeof response.headers.get === "function"
+        ? response.headers.get("Retry-After")
+        : null);
+      throw new ApiError(message, response.status, payload, undefined, { retryable, retryAfterMs });
     }
     return payload;
   } catch (error) {
