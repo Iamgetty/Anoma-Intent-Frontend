@@ -29,6 +29,10 @@ const tokenLogos = {
 function App() {
   const [activeTab, setActiveTab] = useState("home");
   const [user, setUser] = useState("alice");
+  const [copyPending, setCopyPending] = useState(false);
+  const [copyError, setCopyError] = useState("");
+  const [copySuccess, setCopySuccess] = useState("");
+  const copyLock = useRef(false);
   const [faucetPending, setFaucetPending] = useState(false);
   const [faucetError, setFaucetError] = useState("");
   const [faucetSuccess, setFaucetSuccess] = useState("");
@@ -124,9 +128,24 @@ function App() {
   }
 
   // Copy user
-  function copyAddress() {
-    navigator.clipboard.writeText(user);
-    alert(`Copied account ID: ${user}`);
+  async function copyAddress() {
+    if (copyLock.current) return;
+    copyLock.current = true;
+    setCopyPending(true);
+    setCopyError("");
+    setCopySuccess("");
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+        throw new Error("Clipboard access is unavailable in this browser.");
+      }
+      await navigator.clipboard.writeText(user);
+      setCopySuccess("Account ID copied.");
+    } catch (error) {
+      setCopyError(error.message || "Unable to copy account ID.");
+    } finally {
+      copyLock.current = false;
+      setCopyPending(false);
+    }
   }
 
   // Resolve market quotes through the shared asset catalog.
@@ -146,7 +165,7 @@ function App() {
         alignItems: "center",
       }}
     >
-      <WalletHeader user={user} onUserChange={setUser} onCopy={copyAddress} />
+      <WalletHeader user={user} onUserChange={setUser} onCopy={copyAddress} copyPending={copyPending} copyError={copyError} copySuccess={copySuccess} />
       <WalletNavigation activeTab={activeTab} onTabChange={setActiveTab} />
 
       {/* Main */}
