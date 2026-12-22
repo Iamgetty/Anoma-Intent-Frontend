@@ -33,6 +33,12 @@ describe("TransferForm", () => {
     expect(amount.value).toBe("0.00000001");
   });
 
+  test("shows a USD estimate when a market quote is available", () => {
+    render(<TransferForm {...props} amount="2" prices={{ ethereum: { usd: 3000 } }} />);
+    expect(screen.getByRole("note", { name: "ETH USD estimate" }).textContent)
+      .toBe("Estimated value: ≈ $6000.00 USD");
+  });
+
   test("shows the selected transfer asset's exact available balance", () => {
     render(<TransferForm {...props} availableBalance="1.000000000000000001" balanceAsset="ETH" />);
     expect(screen.getByRole("note", { name: "ETH available balance" }).textContent)
