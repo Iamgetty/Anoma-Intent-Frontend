@@ -30,6 +30,23 @@ describe("API client", () => {
     expect(() => buildApiUrl("", {}, "https://api.example")).toThrow(TypeError);
   });
 
+  test("rejects non-HTTP protocols, relative URLs and malformed base URLs", () => {
+    expect(() => buildApiUrl("balance", {}, "javascript:alert(1)")).toThrow(/HTTP or HTTPS/);
+    expect(() => buildApiUrl("balance", {}, "/api")).toThrow(/absolute HTTP\(S\) URL/);
+    expect(() => buildApiUrl("balance", {}, "not a URL")).toThrow(/absolute HTTP\(S\) URL/);
+  });
+
+  test("rejects embedded credentials, query strings and fragments", () => {
+    expect(() => buildApiUrl("balance", {}, "https://user:pass@api.example/api")).toThrow(/embedded credentials/);
+    expect(() => buildApiUrl("balance", {}, "https://api.example/api?token=secret")).toThrow(/query string or fragment/);
+    expect(() => buildApiUrl("balance", {}, "https://api.example/api#section")).toThrow(/query string or fragment/);
+  });
+
+  test("accepts HTTP(S) API bases with path prefixes", () => {
+    expect(buildApiUrl("balance", {}, "http://localhost:3001/api/"))
+      .toBe("http://localhost:3001/api/balance");
+  });
+
   test("sends GET requests and parses JSON responses", async () => {
     global.fetch.mockResolvedValue({
       ok: true,
