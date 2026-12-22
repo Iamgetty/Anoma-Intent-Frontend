@@ -30,7 +30,7 @@ async function readResponse(response) {
   if (!text) return null;
   try {
     return JSON.parse(text);
-  } catch (error) {
+  } catch {
     throw new ApiError("The API returned invalid JSON.", response.status, text);
   }
 }
