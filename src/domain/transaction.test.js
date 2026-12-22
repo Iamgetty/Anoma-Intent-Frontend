@@ -32,4 +32,34 @@ describe("wallet form domain validation", () => {
     expect(() => validateSwapIntentInput({ maker: "alice", amount: 1, from_asset: "ETH", to_asset: "ETH" }))
       .toThrow(IntentValidationError);
   });
+
+  test("rejects transfers that exceed the available asset balance", () => {
+    expect(() => validateTransferInput({
+      from: "alice", to: "bob", token: "ETH", amount: "1.01",
+    }, { ETH: "1.00" })).toThrow("Insufficient available ETH balance.");
+  });
+
+  test("accepts a transfer exactly equal to the available balance", () => {
+    expect(validateTransferInput({
+      from: "alice", to: "bob", token: "ETH", amount: "1.00",
+    }, { ETH: "1" }).amount).toBe(1);
+  });
+
+  test("rejects swaps that exceed the available input-asset balance", () => {
+    expect(() => validateSwapIntentInput({
+      maker: "alice", amount: "3", from_asset: "ETH", to_asset: "XAN",
+    }, { ETH: "2.5" })).toThrow("Insufficient available ETH balance.");
+  });
+
+  test("does not require a local balance snapshot when none is available", () => {
+    expect(validateTransferInput({
+      from: "alice", to: "bob", token: "ETH", amount: "1",
+    })).toMatchObject({ amount: 1 });
+  });
+
+  test("rejects malformed balance snapshots instead of treating them as zero", () => {
+    expect(() => validateTransferInput({
+      from: "alice", to: "bob", token: "ETH", amount: "1",
+    }, { ETH: "unknown" })).toThrow("Available balance data is invalid.");
+  });
 });
