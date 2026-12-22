@@ -215,8 +215,7 @@ function App() {
 
       {/* Main */}
       <main style={{ padding: "20px", width: "100%", maxWidth: "420px" }}>
-        {activeTab === "home" && (
-          <div id="wallet-panel-home" role="tabpanel" aria-labelledby="wallet-tab-home" tabIndex={0}>
+        <div id="wallet-panel-home" role="tabpanel" aria-labelledby="wallet-tab-home" hidden={activeTab !== "home"} tabIndex={0}>
           <BalancePanel
             balance={balance}
             prices={prices}
@@ -230,10 +229,8 @@ function App() {
             faucetSuccess={faucetSuccess}
           />
           </div>
-        )}
 
-        {activeTab === "send" && (
-          <div id="wallet-panel-send" role="tabpanel" aria-labelledby="wallet-tab-send" tabIndex={0}>
+        <div id="wallet-panel-send" role="tabpanel" aria-labelledby="wallet-tab-send" hidden={activeTab !== "send"} tabIndex={0}>
           <TransferForm
             recipient={to}
             onRecipientChange={setTo}
@@ -250,10 +247,8 @@ function App() {
             successMessage={transferSuccess}
           />
           </div>
-        )}
 
-        {activeTab === "create-intent" && (
-          <div id="wallet-panel-create-intent" role="tabpanel" aria-labelledby="wallet-tab-create-intent" tabIndex={0}>
+        <div id="wallet-panel-create-intent" role="tabpanel" aria-labelledby="wallet-tab-create-intent" hidden={activeTab !== "create-intent"} tabIndex={0}>
           <IntentForm
             amount={intentAmount}
             onAmountChange={setIntentAmount}
@@ -269,10 +264,8 @@ function App() {
             successMessage={intentSuccess}
           />
           </div>
-        )}
 
-        {activeTab === "history" && (
-          <div id="wallet-panel-history" role="tabpanel" aria-labelledby="wallet-tab-history" tabIndex={0}>
+        <div id="wallet-panel-history" role="tabpanel" aria-labelledby="wallet-tab-history" hidden={activeTab !== "history"} tabIndex={0}>
           <ActivityHistory transactions={txs} intents={intents} transactionsError={transactionsError} intentsError={intentsError} onRetry={refresh} />
         )}
       </main>
