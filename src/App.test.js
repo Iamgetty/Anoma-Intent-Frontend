@@ -52,6 +52,29 @@ describe("wallet screen integration", () => {
     expect(await screen.findByLabelText("ETH balance")).toBeTruthy();
   });
 
+  test("clears transfer and intent drafts when switching accounts", async () => {
+    getBalance.mockImplementation(async (user) => ({ user, balances: { ETH: 2 } }));
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.any(Object)));
+
+    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
+    fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), { target: { value: "charlie" } });
+    fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1.25" } });
+
+    fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
+    fireEvent.change(screen.getByLabelText("Intent amount"), { target: { value: "2.5" } });
+
+    fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: "bob" } });
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("bob", expect.any(Object)));
+
+    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
+    expect(screen.getByPlaceholderText("Recipient (bob)").value).toBe("");
+    expect(screen.getByLabelText("Transfer amount").value).toBe("");
+
+    fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
+    expect(screen.getByLabelText("Intent amount").value).toBe("");
+  });
+
   test("rejects self-transfers before calling the API", async () => {
     render(<App />);
     await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
