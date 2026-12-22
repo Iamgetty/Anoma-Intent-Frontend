@@ -238,6 +238,8 @@ function App() {
             onTokenChange={setToken}
             amount={amount}
             onAmountChange={setAmount}
+            availableBalance={balance && balance.balances ? balance.balances[token] : null}
+            balanceAsset={token}
             tokenSymbols={Object.keys(tokenLogos)}
             onSubmit={sendTx}
             pending={transferPending}
@@ -250,6 +252,7 @@ function App() {
           <IntentForm
             amount={intentAmount}
             onAmountChange={setIntentAmount}
+            availableBalance={balance && balance.balances ? balance.balances[fromAsset] : null}
             fromAsset={fromAsset}
             onFromAssetChange={setFromAsset}
             toAsset={toAsset}
