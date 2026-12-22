@@ -4,6 +4,7 @@ import WalletNavigation from "./components/WalletNavigation";
 import BalancePanel from "./components/BalancePanel";
 import TransferForm from "./components/TransferForm";
 import IntentForm from "./components/IntentForm";
+import ActivityHistory from "./components/ActivityHistory";
 import { getAssetPrice } from "./domain/assets";
 import {
   getBalance,
@@ -199,36 +200,8 @@ function App() {
           />
         )}
 
-        {/* History */}
         {activeTab === "history" && (
-          <div>
-            <h2>Transactions & Intents</h2>
-            <h3 style={{ marginTop: "15px" }}>Sent/Received</h3>
-            {txs.length > 0 ? (
-              <ul style={{ listStyle: "none", padding: 0 }}>
-                {txs.map((tx, i) => (
-                  <li key={i} style={{ backgroundColor: "#1e293b", padding: "12px", borderRadius: "10px", marginBottom: "10px", display: "flex", justifyContent: "space-between" }}>
-                    <span>{tx.from} → {tx.to}</span>
-                    <span>{tx.amount} {tx.token}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>No transactions yet</p>
-            )}
-            <h3 style={{ marginTop: "20px" }}>Intents</h3>
-            {intents.length > 0 ? (
-              <ul style={{ listStyle: "none", padding: 0 }}>
-                {intents.map((intent, i) => (
-                  <li key={i} style={{ backgroundColor: "#1e293b", padding: "12px", borderRadius: "10px", marginBottom: "10px", borderLeft: "4px solid #f59e0b" }}>
-                    {intent.maker} wants to swap {intent.amount} {intent.from_asset} → {intent.to_asset}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>No intents yet</p>
-            )}
-          </div>
+          <ActivityHistory transactions={txs} intents={intents} />
         )}
       </main>
     </div>
