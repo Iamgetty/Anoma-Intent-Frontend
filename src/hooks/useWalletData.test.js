@@ -53,6 +53,35 @@ describe("useWalletData", () => {
     expect(result.current.balance).toMatchObject({ user: "bob", balances: { ETH: 3 } });
   });
 
+  test("does not expose the previous account's balances or activity after switching accounts", async () => {
+    getTransactions
+      .mockResolvedValueOnce([{ id: "alice-tx", from: "alice", to: "bob" }])
+      .mockImplementationOnce(() => new Promise(() => {}));
+    getIntents
+      .mockResolvedValueOnce([{ id: "alice-intent", maker: "alice" }])
+      .mockImplementationOnce(() => new Promise(() => {}));
+    getBalance
+      .mockResolvedValueOnce({ user: "alice", balances: { ETH: "5" } })
+      .mockImplementationOnce(() => new Promise(() => {}));
+
+    const { result, rerender } = renderHook(({ user }) => useWalletData(user, 0), {
+      initialProps: { user: "alice" },
+    });
+    await waitFor(() => {
+      expect(result.current.txs).toHaveLength(1);
+      expect(result.current.intents).toHaveLength(1);
+      expect(result.current.balance).toMatchObject({ user: "alice" });
+    });
+
+    rerender({ user: "bob" });
+    expect(result.current.balance).toBeNull();
+    expect(result.current.txs).toEqual([]);
+    expect(result.current.intents).toEqual([]);
+    expect(result.current.balanceError).toBeNull();
+    expect(result.current.transactionsError).toBeNull();
+    expect(result.current.intentsError).toBeNull();
+  });
+
   test("aborts requests and clears the refresh timer on unmount", async () => {
     jest.useFakeTimers();
     const { unmount } = renderHook(() => useWalletData("alice", 15000));

@@ -7,6 +7,7 @@ import {
 } from "../api/client";
 
 export default function useWalletData(user, refreshIntervalMs = 15000) {
+  const [dataUser, setDataUser] = useState(user);
   const [balance, setBalance] = useState(null);
   const [prices, setPrices] = useState({});
   const [txs, setTxs] = useState([]);
@@ -84,6 +85,16 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   }, []);
 
   useEffect(() => {
+    setDataUser(user);
+    setBalance(null);
+    setTxs([]);
+    setIntents([]);
+    setBalanceError(null);
+    setTransactionsError(null);
+    setIntentsError(null);
+  }, [user]);
+
+  useEffect(() => {
     const controller = new AbortController();
     loadData(controller.signal);
     loadPrices(controller.signal);
@@ -96,5 +107,19 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
     };
   }, [loadData, loadPrices, refreshIntervalMs, refreshKey]);
 
-  return { balance, prices, txs, intents, setBalance, setTxs, setIntents, balanceError, transactionsError, intentsError, pricesError, refresh };
+  const accountMatches = dataUser === user;
+  return {
+    balance: accountMatches ? balance : null,
+    prices,
+    txs: accountMatches ? txs : [],
+    intents: accountMatches ? intents : [],
+    setBalance,
+    setTxs,
+    setIntents,
+    balanceError: accountMatches ? balanceError : null,
+    transactionsError: accountMatches ? transactionsError : null,
+    intentsError: accountMatches ? intentsError : null,
+    pricesError,
+    refresh,
+  };
 }
