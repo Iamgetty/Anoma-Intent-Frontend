@@ -112,6 +112,7 @@ export default function ActivityHistory({
     setEndDate("");
     setTransferPage(1);
     setIntentPage(1);
+    setUnifiedPage(1);
   }, [accountId]);
   function exportVisibleActivity() {
     try {
