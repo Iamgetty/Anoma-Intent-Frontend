@@ -156,6 +156,19 @@ describe("ActivityHistory", () => {
     expect(container.querySelectorAll("time").length).toBe(2);
   });
 
+  test("shows transaction status and falls back to backend timestamp fields", () => {
+    const { container } = render(
+      <ActivityHistory
+        transactions={[{ id: "tx-fallback", from: "alice", to: "bob", amount: 1, token: "ETH", time: "invalid", created_at: "2026-12-20T10:00:00Z", status: "confirmed" }]}
+        intents={[{ id: "intent-fallback", maker: "alice", amount: 1, from_asset: "ETH", to_asset: "XAN", ts: "2026-12-20T11:00:00Z" }]}
+      />
+    );
+    expect(screen.getByText("Status: confirmed")).toBeTruthy();
+    expect(container.querySelectorAll("time")).toHaveLength(2);
+    expect(container.querySelector('time[datetime="2026-12-20T10:00:00Z"]')).toBeTruthy();
+    expect(container.querySelector('time[datetime="2026-12-20T11:00:00Z"]')).toBeTruthy();
+  });
+
   test("omits malformed timestamps and absent status fields", () => {
     const { container } = render(
       <ActivityHistory
