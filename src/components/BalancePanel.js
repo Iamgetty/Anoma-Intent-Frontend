@@ -53,7 +53,7 @@ export default function BalancePanel({ balance, getPriceUSD, tokenLogos, onReque
                   ) : null}
                   <div>
                     <p style={{ margin: 0, fontWeight: "bold" }}>{symbol}</p>
-                    <p style={{ margin: 0, color: "#94a3b8" }}>{normalizedAmount === null ? "Invalid balance" : normalizedAmount}</p>
+                    <p style={{ margin: 0, color: "#94a3b8" }}>{normalizedAmount === null ? "—" : normalizedAmount}</p>
                   </div>
                 </div>
                 {normalizedAmount === null ? (
