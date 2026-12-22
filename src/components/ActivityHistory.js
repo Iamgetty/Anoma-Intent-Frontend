@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { createActivityCsv, downloadActivityCsv } from "../domain/activityExport";
-import { buildActivityView } from "../domain/activityView";
+import { buildActivityView, collectActivityStatuses } from "../domain/activityView";
 import CopyableIdentifier from "./CopyableIdentifier";
 import { getActivityStatus, getActivityTimestamp } from "../domain/activityPresentation";
 
@@ -41,6 +41,7 @@ export default function ActivityHistory({
   const [query, setQuery] = useState("");
   const [activityType, setActivityType] = useState("all");
   const [activityOrder, setActivityOrder] = useState("newest");
+  const [activityStatus, setActivityStatus] = useState("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [exportError, setExportError] = useState("");
@@ -62,9 +63,11 @@ export default function ActivityHistory({
     [intents, normalizedQuery]
   );
 
+  const activityStatuses = useMemo(() => collectActivityStatuses(transactions, intents), [transactions, intents]);
+  const hasUnreportedStatus = [...transactions, ...intents].some((record) => !record || typeof record.status !== "string" || !record.status.trim());
   const activityView = useMemo(
-    () => buildActivityView(filteredTransactions, filteredIntents, activityType, activityOrder, startDate, endDate),
-    [filteredTransactions, filteredIntents, activityType, activityOrder, startDate, endDate]
+    () => buildActivityView(filteredTransactions, filteredIntents, activityType, activityOrder, startDate, endDate, activityStatus),
+    [filteredTransactions, filteredIntents, activityType, activityOrder, startDate, endDate, activityStatus]
   );
   const visibleTransactions = activityView.transactions;
   const visibleIntents = activityView.intents;
@@ -98,6 +101,14 @@ export default function ActivityHistory({
             <option value="all">All activity</option>
             <option value="transfers">Transfers</option>
             <option value="intents">Intents</option>
+          </select>
+        </label>
+        <label>
+          Activity status
+          <select aria-label="Activity status" value={activityStatus} onChange={(event) => setActivityStatus(event.target.value)} style={{ display: "block", marginTop: "4px", padding: "8px" }}>
+            <option value="all">All statuses</option>
+            {activityStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
+            {hasUnreportedStatus && <option value="__missing_status__">No status reported</option>}
           </select>
         </label>
         <label>

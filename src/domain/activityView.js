@@ -27,6 +27,27 @@ function sortRecords(records, direction) {
     .map(({ record }) => record);
 }
 
+function statusOf(record) {
+  if (!record || typeof record.status !== "string") return null;
+  const status = record.status.trim();
+  return status || null;
+}
+
+export function collectActivityStatuses(transactions, intents) {
+  const records = [
+    ...(Array.isArray(transactions) ? transactions : []),
+    ...(Array.isArray(intents) ? intents : []),
+  ];
+  return Array.from(new Set(records.map(statusOf).filter(Boolean)))
+    .sort((left, right) => left.localeCompare(right));
+}
+
+function matchesStatus(record, statusFilter) {
+  if (statusFilter === "all") return true;
+  const status = statusOf(record);
+  return statusFilter === "__missing_status__" ? status === null : status === statusFilter;
+}
+
 function withinDateRange(record, start, end) {
   if (start === null && end === null) return true;
   const timestamp = timestampOf(record);
@@ -44,7 +65,8 @@ export function buildActivityView(
   type = "all",
   order = "newest",
   startDate = "",
-  endDate = ""
+  endDate = "",
+  statusFilter = "all"
 ) {
   const safeTransactions = Array.isArray(transactions) ? transactions : [];
   const safeIntents = Array.isArray(intents) ? intents : [];
@@ -53,8 +75,8 @@ export function buildActivityView(
   if ((startDate && start === null) || (endDate && end === null) || (start !== null && end !== null && start > end)) {
     return { transactions: [], intents: [] };
   }
-  const inRangeTransactions = safeTransactions.filter((record) => withinDateRange(record, start, end));
-  const inRangeIntents = safeIntents.filter((record) => withinDateRange(record, start, end));
+  const inRangeTransactions = safeTransactions.filter((record) => withinDateRange(record, start, end) && matchesStatus(record, statusFilter));
+  const inRangeIntents = safeIntents.filter((record) => withinDateRange(record, start, end) && matchesStatus(record, statusFilter));
   return {
     transactions: type === "intents" ? [] : sortRecords(inRangeTransactions, order),
     intents: type === "transfers" ? [] : sortRecords(inRangeIntents, order),
