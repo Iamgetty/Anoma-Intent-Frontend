@@ -22,7 +22,7 @@ describe("createPortfolioCsv", () => {
 
   test("neutralizes formula-like asset symbols and handles empty input", () => {
     expect(createPortfolioCsv([{ symbol: "=CMD", amount: "1", priceUsd: 1, valueUsd: "1" }]))
-      .toContain('"\'=CMD","1","1","1","priced"');
+      .toContain('"\'=CMD","1","1","1","","priced"');
     expect(createPortfolioCsv([]).split("\r\n")).toHaveLength(1);
     expect(createPortfolioCsv(null).split("\r\n")).toHaveLength(1);
   });
