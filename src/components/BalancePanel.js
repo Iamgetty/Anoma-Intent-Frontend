@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { calculatePortfolio } from "../domain/portfolio";
 import { buildPortfolioAssetView } from "../domain/portfolioView";
 import { formatDecimalFixed } from "../domain/decimal";
+import { createPortfolioCsv, downloadPortfolioCsv } from "../domain/portfolioExport";
 
 function PortfolioSummary({ portfolio }) {
   if (portfolio.pricedValueUsd === null) {
@@ -43,8 +44,18 @@ export default function BalancePanel({
   const [assetQuery, setAssetQuery] = useState("");
   const [assetSort, setAssetSort] = useState("symbol");
   const [hideZeroBalances, setHideZeroBalances] = useState(false);
+  const [portfolioExportError, setPortfolioExportError] = useState("");
   const portfolio = calculatePortfolio(balance && balance.balances, prices);
   const visibleAssets = buildPortfolioAssetView(portfolio.assets, assetQuery, assetSort, hideZeroBalances);
+
+  function exportVisibleAssets() {
+    try {
+      downloadPortfolioCsv(createPortfolioCsv(visibleAssets));
+      setPortfolioExportError("");
+    } catch (exportError) {
+      setPortfolioExportError(exportError.message || "Unable to export portfolio.");
+    }
+  }
 
   return (
     <section aria-labelledby="wallet-balances-heading">
@@ -93,6 +104,10 @@ export default function BalancePanel({
               Hide zero balances
             </label>
           </div>
+          <button type="button" onClick={exportVisibleAssets} disabled={!visibleAssets.length} style={{ marginBottom: "12px" }}>
+            Export visible assets (CSV)
+          </button>
+          {portfolioExportError && <p role="alert">{portfolioExportError}</p>}
           {visibleAssets.length > 0 ? (
             <div style={{ display: "grid", gap: "15px" }}>
               {visibleAssets.map((asset) => {
