@@ -1,0 +1,71 @@
+import React from "react";
+
+const fieldStyle = {
+  width: "100%",
+  padding: "10px",
+  marginBottom: "10px",
+  borderRadius: "8px",
+  border: "none",
+};
+
+export default function TransferForm({
+  recipient,
+  onRecipientChange,
+  token,
+  onTokenChange,
+  amount,
+  onAmountChange,
+  tokenSymbols,
+  onSubmit,
+}) {
+  return (
+    <section style={{ backgroundColor: "#1e293b", padding: "20px", borderRadius: "15px" }}>
+      <h2 id="transfer-form-heading">Send Tokens</h2>
+      <form aria-labelledby="transfer-form-heading" onSubmit={onSubmit}>
+        <input
+          type="text"
+          aria-label="Recipient account ID"
+          placeholder="Recipient (bob)"
+          value={recipient}
+          onChange={(event) => onRecipientChange(event.target.value)}
+          style={fieldStyle}
+          required
+        />
+        <select
+          aria-label="Transfer asset"
+          value={token}
+          onChange={(event) => onTokenChange(event.target.value)}
+          style={fieldStyle}
+        >
+          {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}
+        </select>
+        <input
+          type="number"
+          aria-label="Transfer amount"
+          placeholder="Amount"
+          min="0"
+          step="any"
+          value={amount}
+          onChange={(event) => onAmountChange(event.target.value)}
+          style={fieldStyle}
+          required
+        />
+        <button
+          type="submit"
+          style={{
+            width: "100%",
+            padding: "12px",
+            borderRadius: "10px",
+            border: "none",
+            backgroundColor: "#3b82f6",
+            color: "white",
+            fontWeight: "bold",
+            cursor: "pointer",
+          }}
+        >
+          Send
+        </button>
+      </form>
+    </section>
+  );
+}

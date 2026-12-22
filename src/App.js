@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import WalletHeader from "./components/WalletHeader";
 import WalletNavigation from "./components/WalletNavigation";
 import BalancePanel from "./components/BalancePanel";
+import TransferForm from "./components/TransferForm";
+import IntentForm from "./components/IntentForm";
 import { getAssetPrice } from "./domain/assets";
 import {
   getBalance,
@@ -171,82 +173,30 @@ function App() {
           />
         )}
 
-        {/* Send */}
         {activeTab === "send" && (
-          <div style={{ backgroundColor: "#1e293b", padding: "20px", borderRadius: "15px" }}>
-            <h2>Send Tokens</h2>
-            <form onSubmit={sendTx}>
-              <input
-                type="text"
-                placeholder="Recipient (bob)"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                style={{ width: "100%", padding: "10px", marginBottom: "10px", borderRadius: "8px", border: "none" }}
-              />
-              <select
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                style={{ width: "100%", padding: "10px", marginBottom: "10px", borderRadius: "8px", border: "none" }}
-              >
-                {Object.keys(tokenLogos).map((sym) => (
-                  <option key={sym} value={sym}>{sym}</option>
-                ))}
-              </select>
-              <input
-                type="number"
-                placeholder="Amount"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                style={{ width: "100%", padding: "10px", marginBottom: "10px", borderRadius: "8px", border: "none" }}
-              />
-              <button
-                type="submit"
-                style={{ width: "100%", padding: "12px", borderRadius: "10px", border: "none", backgroundColor: "#3b82f6", color: "white", fontWeight: "bold", cursor: "pointer" }}
-              >
-                Send
-              </button>
-            </form>
-          </div>
+          <TransferForm
+            recipient={to}
+            onRecipientChange={setTo}
+            token={token}
+            onTokenChange={setToken}
+            amount={amount}
+            onAmountChange={setAmount}
+            tokenSymbols={Object.keys(tokenLogos)}
+            onSubmit={sendTx}
+          />
         )}
 
-        {/* Create Intent */}
         {activeTab === "create-intent" && (
-          <div style={{ backgroundColor: "#1e293b", padding: "20px", borderRadius: "15px" }}>
-            <h2>Create Intent</h2>
-            <form onSubmit={createIntent}>
-              <input
-                type="number"
-                placeholder="Amount"
-                value={intentAmount}
-                onChange={(e) => setIntentAmount(e.target.value)}
-                style={{ width: "100%", padding: "10px", marginBottom: "10px", borderRadius: "8px", border: "none" }}
-              />
-              <select
-                value={fromAsset}
-                onChange={(e) => setFromAsset(e.target.value)}
-                style={{ width: "100%", padding: "10px", marginBottom: "10px", borderRadius: "8px", border: "none" }}
-              >
-                {Object.keys(tokenLogos).map((sym) => (
-                  <option key={sym} value={sym}>{sym}</option>
-                ))}
-              </select>
-              <select
-                value={toAsset}
-                onChange={(e) => setToAsset(e.target.value)}
-                style={{ width: "100%", padding: "10px", marginBottom: "10px", borderRadius: "8px", border: "none" }}
-              >
-                {Object.keys(tokenLogos).map((sym) => (
-                  <option key={sym} value={sym}>{sym}</option>
-                ))}
-              </select>
-              <button
-                type="submit"
-                style={{ width: "100%", padding: "12px", borderRadius: "10px", border: "none", backgroundColor: "#f59e0b", color: "white", fontWeight: "bold", cursor: "pointer" }}
-              >
-                Create Intent
-              </button>
-            </form>
-          </div>
+          <IntentForm
+            amount={intentAmount}
+            onAmountChange={setIntentAmount}
+            fromAsset={fromAsset}
+            onFromAssetChange={setFromAsset}
+            toAsset={toAsset}
+            onToAssetChange={setToAsset}
+            tokenSymbols={Object.keys(tokenLogos)}
+            onSubmit={createIntent}
+          />
         )}
 
         {/* History */}
