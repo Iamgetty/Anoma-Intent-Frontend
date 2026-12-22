@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 
 // Token logos
 const tokenLogos = {
@@ -36,7 +36,7 @@ function App() {
   const [toAsset, setToAsset] = useState("XAN");
 
   // 🔄 Load balances, txs, intents
-  function loadData() {
+  const loadData = useCallback(() => {
     fetch(`${BASE_URL}/balance?user=${user}`)
       .then((res) => res.json())
       .then((data) => setBalance(data))
@@ -51,15 +51,15 @@ function App() {
       .then((res) => res.json())
       .then((data) => setIntents(data))
       .catch(() => setIntents([]));
-  }
+  }, [user, loadData, loadPrices]);
 
   // 🔄 Load token prices
-  function loadPrices() {
+  const loadPrices = useCallback(() => {
     fetch(`${BASE_URL}/prices`)
       .then((res) => res.json())
       .then((data) => setPrices(data))
       .catch(() => setPrices({}));
-  }
+  }, []);
 
   useEffect(() => {
     loadData();
