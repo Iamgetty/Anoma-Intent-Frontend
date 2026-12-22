@@ -135,6 +135,18 @@ describe("useWalletData", () => {
     expect(result.current.intents).toEqual([{ id: "intent-1" }]);
   });
 
+  test("includes retry timing and request references in market-data errors", async () => {
+    getPrices.mockRejectedValueOnce({
+      message: "Rate limit exceeded.",
+      retryable: true,
+      retryAfterMs: 1500,
+      requestId: "req-price-1",
+    });
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(result.current.pricesError).toContain("Try again in about 2 seconds."));
+    expect(result.current.pricesError).toContain("Reference: req-price-1.");
+  });
+
   test("exposes request errors and retries all resources on demand", async () => {
     getBalance.mockRejectedValueOnce(new Error("Account service offline"));
     const { result } = renderHook(() => useWalletData("alice", 0));

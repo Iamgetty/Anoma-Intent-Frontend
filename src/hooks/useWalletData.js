@@ -1,4 +1,5 @@
 import { filterAccountIntents, filterAccountTransactions } from "../domain/activity";
+import { formatApiError } from "../domain/apiErrorMessage";
 import { useCallback, useEffect, useState } from "react";
 import {
   getBalance,
@@ -35,7 +36,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
       .catch((error) => {
         if (!signal || !signal.aborted) {
           setBalance(null);
-          setBalanceError(error.message || "Unable to load balances.");
+          setBalanceError(formatApiError(error, "Unable to load balances."));
         }
       });
 
@@ -49,7 +50,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
       .catch((error) => {
         if (!signal || !signal.aborted) {
           setTxs([]);
-          setTransactionsError(error.message || "Unable to load transactions.");
+          setTransactionsError(formatApiError(error, "Unable to load transactions."));
         }
       });
 
@@ -63,7 +64,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
       .catch((error) => {
         if (!signal || !signal.aborted) {
           setIntents([]);
-          setIntentsError(error.message || "Unable to load intents.");
+          setIntentsError(formatApiError(error, "Unable to load intents."));
         }
       });
   }, [user]);
@@ -80,7 +81,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
       .catch((error) => {
         if (!signal || !signal.aborted) {
           setPrices({});
-          setPricesError(error.message || "Unable to load market prices.");
+          setPricesError(formatApiError(error, "Unable to load market prices."));
         }
       });
   }, []);
