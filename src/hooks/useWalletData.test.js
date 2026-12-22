@@ -65,4 +65,15 @@ describe("useWalletData", () => {
     act(() => result.current.setIntents([{ id: "intent-1" }]));
     expect(result.current.intents).toEqual([{ id: "intent-1" }]);
   });
+
+  test("exposes request errors and retries all resources on demand", async () => {
+    getBalance.mockRejectedValueOnce(new Error("Account service offline"));
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(result.current.balanceError).toBe("Account service offline"));
+    getBalance.mockResolvedValueOnce({ user: "alice", balances: { ETH: 1 } });
+    act(() => result.current.refresh());
+    await waitFor(() => expect(result.current.balance).toMatchObject({ user: "alice" }));
+    expect(result.current.balanceError).toBeNull();
+    expect(getBalance).toHaveBeenCalledTimes(2);
+  });
 });
