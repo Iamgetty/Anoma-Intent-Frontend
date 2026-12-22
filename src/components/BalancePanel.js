@@ -8,7 +8,7 @@ function PortfolioSummary({ balance, prices }) {
     return (
       <div aria-label="Portfolio valuation" style={{ background: "#1e293b", padding: "16px", borderRadius: "12px", marginBottom: "15px" }}>
         <p style={{ margin: 0, color: "#94a3b8" }}>Portfolio valuation unavailable</p>
-        {portfolio.invalidSymbols.length > 0 && <p role="alert">Invalid balances: {portfolio.invalidSymbols.join(", ")}</p>}
+        <p style={{ margin: 0, color: "#94a3b8" }}>No valid priced assets are available for an estimate.</p>
       </div>
     );
   }
