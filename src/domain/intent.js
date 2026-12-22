@@ -26,8 +26,23 @@ export function normalizeAssetId(value, field = "asset") {
 }
 
 export function normalizeAmount(value, field = "amount") {
-  const amount = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(amount) || amount <= 0) {
+  let amount;
+  if (typeof value === "string") {
+    let normalized;
+    try {
+      normalized = formatDecimal(parseDecimal(value));
+    } catch {
+      throw new IntentValidationError("Amount must use plain base-10 decimal notation.", field);
+    }
+    amount = Number(normalized);
+    if (!Number.isFinite(amount) || amount <= 0 ||
+        formatDecimal(parseDecimal(String(amount))) !== normalized) {
+      throw new IntentValidationError("Amount is outside the safely representable numeric range.", field);
+    }
+    return amount;
+  }
+  amount = value;
+  if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
     throw new IntentValidationError("Amount must be a finite number greater than zero.", field);
   }
   return amount;
