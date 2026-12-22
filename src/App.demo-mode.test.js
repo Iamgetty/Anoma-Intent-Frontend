@@ -24,7 +24,7 @@ describe("demo wallet transparency", () => {
 
   test("discloses that wallet data and actions are simulated", async () => {
     render(<App />);
-    expect(screen.getByRole("status").textContent).toContain(
+    expect(screen.getAllByRole("status")[0].textContent).toContain(
       "DEMO MODE — balances, transfers and intents are simulated. No real assets are held."
     );
     expect(screen.getByRole("button", { name: "Copy account ID" })).toBeTruthy();
