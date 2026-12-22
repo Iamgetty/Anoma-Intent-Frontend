@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useState } from "react";
+import useWalletData from "./hooks/useWalletData";
 import WalletHeader from "./components/WalletHeader";
 import WalletNavigation from "./components/WalletNavigation";
 import BalancePanel from "./components/BalancePanel";
@@ -31,10 +32,7 @@ const tokenLogos = {
 function App() {
   const [activeTab, setActiveTab] = useState("home");
   const [user, setUser] = useState("alice");
-  const [balance, setBalance] = useState(null);
-  const [prices, setPrices] = useState({});
-  const [txs, setTxs] = useState([]);
-  const [intents, setIntents] = useState([]);
+  const { balance, prices, txs, intents, setBalance, setTxs, setIntents } = useWalletData(user);
 
   // Send form
   const [amount, setAmount] = useState("");
@@ -45,55 +43,6 @@ function App() {
   const [intentAmount, setIntentAmount] = useState("");
   const [fromAsset, setFromAsset] = useState("ETH");
   const [toAsset, setToAsset] = useState("XAN");
-
-  // Load account data with cancellation and stale-response protection.
-  const loadData = useCallback((signal) => {
-    getBalance(user, { signal })
-      .then((data) => {
-        if (!signal || !signal.aborted) setBalance(data);
-      })
-      .catch((error) => {
-        if (!signal || !signal.aborted) setBalance(null);
-      });
-
-    getTransactions({ signal })
-      .then((data) => {
-        if (!signal || !signal.aborted) setTxs(data);
-      })
-      .catch((error) => {
-        if (!signal || !signal.aborted) setTxs([]);
-      });
-
-    getIntents({ signal })
-      .then((data) => {
-        if (!signal || !signal.aborted) setIntents(data);
-      })
-      .catch((error) => {
-        if (!signal || !signal.aborted) setIntents([]);
-      });
-  }, [user]);
-
-  // Refresh market data independently from account data.
-  const loadPrices = useCallback((signal) => {
-    getPrices({ signal })
-      .then((data) => {
-        if (!signal || !signal.aborted) setPrices(data);
-      })
-      .catch((error) => {
-        if (!signal || !signal.aborted) setPrices({});
-      });
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    loadData(controller.signal);
-    loadPrices(controller.signal);
-    const interval = setInterval(() => loadPrices(controller.signal), 15000);
-    return () => {
-      controller.abort();
-      clearInterval(interval);
-    };
-  }, [loadData, loadPrices]);
 
   // Faucet
   function requestFaucet() {
