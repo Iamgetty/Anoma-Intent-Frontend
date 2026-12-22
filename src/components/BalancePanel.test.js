@@ -1,8 +1,15 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import BalancePanel from "./BalancePanel";
+import { createPortfolioCsv, downloadPortfolioCsv } from "../domain/portfolioExport";
+
+jest.mock("../domain/portfolioExport", () => ({
+  createPortfolioCsv: jest.fn(() => "portfolio-csv"),
+  downloadPortfolioCsv: jest.fn(),
+}));
 
 describe("BalancePanel", () => {
+  beforeEach(() => jest.clearAllMocks());
   const tokenLogos = { ETH: "/eth.png" };
 
   test("renders known market estimates with an approximation marker", () => {
@@ -28,6 +35,24 @@ describe("BalancePanel", () => {
       />
     );
     expect(screen.getByText("Price unavailable")).toBeTruthy();
+  });
+
+  test("exports only the currently visible portfolio rows", () => {
+    createPortfolioCsv.mockReturnValueOnce("portfolio-csv");
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "2", XAN: "5" } }}
+        prices={{ ethereum: { usd: 3000 } }}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "eth" } });
+    fireEvent.click(screen.getByRole("button", { name: "Export visible assets (CSV)" }));
+    expect(createPortfolioCsv).toHaveBeenCalledWith([
+      expect.objectContaining({ symbol: "ETH", amount: "2" }),
+    ]);
+    expect(downloadPortfolioCsv).toHaveBeenCalledWith("portfolio-csv");
   });
 
   test("delegates the demo-funds action", () => {
