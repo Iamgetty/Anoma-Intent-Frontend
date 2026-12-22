@@ -29,7 +29,7 @@ describe("wallet action forms", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Transfer asset" }), {
       target: { value: "XAN" },
     });
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Transfer amount" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Transfer amount" }), {
       target: { value: "2.5" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
