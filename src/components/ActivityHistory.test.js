@@ -144,6 +144,31 @@ describe("ActivityHistory", () => {
     expect(screen.getAllByRole("button", { name: "Copy ID" })).toHaveLength(2);
   });
 
+  test("shows transfers and intents together in chronological unified timeline", () => {
+    render(
+      <ActivityHistory
+        transactions={[
+          { id: "tx-old", from: "alice", to: "bob", amount: 1, token: "ETH", time: "2026-01-01T00:00:00Z" },
+          { id: "tx-new", from: "carol", to: "dave", amount: 2, token: "ETH", time: "2026-02-01T00:00:00Z" },
+        ]}
+        intents={[
+          { id: "intent-newest", maker: "erin", amount: 3, from_asset: "ETH", to_asset: "XAN", created_at: "2026-03-01T00:00:00Z" },
+        ]}
+      />
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "timeline" } });
+    const list = screen.getByRole("list", { name: "Unified activity" });
+    const rows = Array.from(list.querySelectorAll("li")).map((item) => item.textContent);
+    expect(rows[0]).toContain("erin wants to swap 3 ETH → XAN");
+    expect(rows[1]).toContain("carol → dave");
+    expect(rows[2]).toContain("alice → bob");
+    expect(screen.queryByRole("list", { name: "Transfers" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Intents" })).toBeNull();
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity sort order" }), { target: { value: "oldest" } });
+    expect(list.querySelector("li").textContent).toContain("alice → bob");
+  });
+
   test("resets activity filters and pagination when the selected account changes", () => {
     const { rerender } = render(
       <ActivityHistory
