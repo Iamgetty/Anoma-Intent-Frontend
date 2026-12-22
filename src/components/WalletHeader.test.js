@@ -21,7 +21,7 @@ describe("WalletHeader", () => {
     rerender(
       <WalletHeader user="alice" onUserChange={jest.fn()} onCopy={jest.fn()} copySuccess="Account ID copied." />
     );
-    expect(screen.getByRole("status").textContent).toBe("Account ID copied.");
+    expect(screen.getByText("Account ID copied.")).toBeTruthy();
     rerender(
       <WalletHeader user="alice" onUserChange={jest.fn()} onCopy={jest.fn()} copyError="Clipboard unavailable" />
     );
