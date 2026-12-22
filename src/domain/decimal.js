@@ -1,3 +1,4 @@
+/* global BigInt */
 /**
  * Exact base-10 arithmetic for display and validation boundaries.
  * Values are represented as decimal strings; no binary floating-point math is used.
