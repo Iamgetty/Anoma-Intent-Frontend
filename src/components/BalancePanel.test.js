@@ -43,4 +43,16 @@ describe("BalancePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Request demo funds" }));
     expect(onRequestDemoFunds).toHaveBeenCalledTimes(1);
   });
+
+  test("rounds market estimates with exact base-10 arithmetic", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "1.005" } }}
+        getPriceUSD={() => 1}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    expect(screen.getByText("≈ $1.01")).toBeTruthy();
+  });
 });
