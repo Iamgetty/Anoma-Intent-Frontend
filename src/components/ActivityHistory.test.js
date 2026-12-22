@@ -132,6 +132,18 @@ describe("ActivityHistory", () => {
     expect(screen.getByText("alice → bob")).toBeTruthy();
   });
 
+  test("shows copyable identifiers for transfers and intents", () => {
+    render(
+      <ActivityHistory
+        transactions={[{ id: "tx-copy-1", from: "alice", to: "bob", amount: 1, token: "ETH" }]}
+        intents={[{ intent_id: "intent-copy-1", maker: "alice", amount: 2, from_asset: "ETH", to_asset: "XAN" }]}
+      />
+    );
+    expect(screen.getByLabelText("Transaction ID")).toHaveTextContent("tx-copy-1");
+    expect(screen.getByLabelText("Intent ID")).toHaveTextContent("intent-copy-1");
+    expect(screen.getAllByRole("button", { name: "Copy ID" })).toHaveLength(2);
+  });
+
   test("renders backend-provided intent status and valid timestamps", () => {
     const { container } = render(
       <ActivityHistory
