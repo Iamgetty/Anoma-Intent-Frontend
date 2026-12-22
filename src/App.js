@@ -51,7 +51,7 @@ function App() {
       .then((res) => res.json())
       .then((data) => setIntents(data))
       .catch(() => setIntents([]));
-  }, [user, loadData, loadPrices]);
+  }, [user]);
 
   // 🔄 Load token prices
   const loadPrices = useCallback(() => {
@@ -66,7 +66,7 @@ function App() {
     loadPrices();
     const interval = setInterval(() => loadPrices(), 15000); // refresh every 15s
     return () => clearInterval(interval);
-  }, [user]);
+  }, [loadData, loadPrices]);
 
   // Faucet
   function requestFaucet() {
