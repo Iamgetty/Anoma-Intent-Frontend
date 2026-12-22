@@ -55,4 +55,21 @@ describe("BalancePanel", () => {
     );
     expect(screen.getByText("≈ $1.01")).toBeTruthy();
   });
+
+  test("shows a recoverable error state when balances fail", () => {
+    const onRetry = jest.fn();
+    render(
+      <BalancePanel
+        balance={null}
+        getPriceUSD={() => null}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+        error="Network unavailable"
+        onRetry={onRetry}
+      />
+    );
+    expect(screen.getByRole("alert").textContent).toContain("Network unavailable");
+    fireEvent.click(screen.getByRole("button", { name: "Retry balance loading" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 });
