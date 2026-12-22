@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 
 function transactionKey(transaction, index) {
   const stableId = transaction.id || transaction.hash || transaction.tx_hash;
@@ -12,19 +12,66 @@ function intentKey(intent, index) {
   return stableId || `${timestamp}-${index}`;
 }
 
-export default function ActivityHistory({ transactions = [], intents = [], transactionsError, intentsError, onRetry }) {
+function searchableText(record) {
+  return Object.values(record || {})
+    .filter((value) => value !== null && value !== undefined)
+    .map((value) => typeof value === "object" ? JSON.stringify(value) : String(value))
+    .join(" ")
+    .toLocaleLowerCase();
+}
+
+export default function ActivityHistory({
+  transactions = [],
+  intents = [],
+  transactionsError,
+  intentsError,
+  onRetry,
+}) {
+  const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const filteredTransactions = useMemo(
+    () => transactions.filter((item) => searchableText(item).includes(normalizedQuery)),
+    [transactions, normalizedQuery]
+  );
+  const filteredIntents = useMemo(
+    () => intents.filter((item) => searchableText(item).includes(normalizedQuery)),
+    [intents, normalizedQuery]
+  );
+
   return (
     <section aria-labelledby="activity-history-heading">
       <h2 id="activity-history-heading">Transactions &amp; Intents</h2>
+      <label htmlFor="activity-history-search" style={{ display: "block", margin: "14px 0 8px" }}>
+        Search activity
+      </label>
+      <input
+        id="activity-history-search"
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Search addresses, assets, IDs…"
+        style={{
+          width: "100%",
+          boxSizing: "border-box",
+          padding: "11px",
+          borderRadius: "8px",
+          border: "1px solid #475569",
+          backgroundColor: "#0f172a",
+          color: "white",
+        }}
+      />
+      <p role="status" aria-live="polite">
+        Showing {filteredTransactions.length} of {transactions.length} transfers and {filteredIntents.length} of {intents.length} intents
+      </p>
       <h3 style={{ marginTop: "15px" }}>Sent/Received</h3>
       {transactionsError ? (
         <div role="alert">
           <p>{transactionsError}</p>
           <button type="button" onClick={onRetry}>Retry activity loading</button>
         </div>
-      ) : transactions.length > 0 ? (
+      ) : filteredTransactions.length > 0 ? (
         <ul aria-label="Transfers" style={{ listStyle: "none", padding: 0 }}>
-          {transactions.map((transaction, index) => (
+          {filteredTransactions.map((transaction, index) => (
             <li
               key={transactionKey(transaction, index)}
               style={{
@@ -42,7 +89,7 @@ export default function ActivityHistory({ transactions = [], intents = [], trans
           ))}
         </ul>
       ) : (
-        <p>No transactions yet</p>
+        <p>{transactions.length ? "No transfers match your search" : "No transactions yet"}</p>
       )}
       <h3 style={{ marginTop: "20px" }}>Intents</h3>
       {intentsError ? (
@@ -50,9 +97,9 @@ export default function ActivityHistory({ transactions = [], intents = [], trans
           <p>{intentsError}</p>
           <button type="button" onClick={onRetry}>Retry activity loading</button>
         </div>
-      ) : intents.length > 0 ? (
+      ) : filteredIntents.length > 0 ? (
         <ul aria-label="Intents" style={{ listStyle: "none", padding: 0 }}>
-          {intents.map((intent, index) => (
+          {filteredIntents.map((intent, index) => (
             <li
               key={intentKey(intent, index)}
               style={{
@@ -68,7 +115,7 @@ export default function ActivityHistory({ transactions = [], intents = [], trans
           ))}
         </ul>
       ) : (
-        <p>No intents yet</p>
+        <p>{intents.length ? "No intents match your search" : "No intents yet"}</p>
       )}
     </section>
   );
