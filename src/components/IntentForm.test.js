@@ -31,6 +31,11 @@ describe("IntentForm", () => {
     expect(onAmountChange).toHaveBeenCalledWith("2.000000000000000001");
   });
 
+  test("shows the input asset's available balance", () => {
+    render(<IntentForm {...props} availableBalance="2.5" />);
+    expect(screen.getByRole("note", { name: "ETH available balance" }).textContent).toBe("Available: 2.5 ETH");
+  });
+
   test("disables submission while an intent is pending", () => {
     render(<IntentForm {...props} pending />);
     expect(screen.getByRole("button", { name: "Creating…" }).disabled).toBe(true);
