@@ -13,6 +13,16 @@ describe("wallet activity CSV export", () => {
     expect(rows[2]).toContain('"intent","intent-1","","","alice","2","ETH -> XAN","pending"');
   });
 
+  test("exports the first valid timestamp field for both activity types", () => {
+    const csv = createActivityCsv(
+      [{ id: "tx-time", time: "invalid", ts: "2026-12-22T10:00:00Z" }],
+      [{ id: "intent-time", time: "", created_at: "2026-12-22T11:00:00Z" }]
+    );
+    expect(csv).toContain('"2026-12-22T10:00:00Z"');
+    expect(csv).toContain('"2026-12-22T11:00:00Z"');
+    expect(csv).not.toContain('"invalid"');
+  });
+
   test("escapes quotes, commas and newlines in untrusted fields", () => {
     const csv = createActivityCsv([{ id: 'tx,"1', from: "alice,inc", to: "line\nbreak", amount: 1 }]);
     expect(csv).toContain('"tx,""1"');
