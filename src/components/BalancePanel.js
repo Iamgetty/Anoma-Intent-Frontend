@@ -1,6 +1,5 @@
 import React from "react";
 import { calculatePortfolio } from "../domain/portfolio";
-import { formatDecimalFixed } from "../domain/decimal";
 import { compareDecimals, formatDecimal, formatDecimalFixed, multiplyDecimals } from "../domain/decimal";
 
 function PortfolioSummary({ balance, prices }) {
