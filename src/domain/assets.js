@@ -1,5 +1,9 @@
 import { compareDecimals, formatDecimal } from "./decimal";
 
+/**
+ * Frontend asset references used for display and market-price lookup.
+ * This registry is not a chain-token allowlist and does not assert contract addresses.
+ */
 export const ASSET_CATALOG = Object.freeze({
   BTC: Object.freeze({ symbol: "BTC", name: "Bitcoin", priceId: "bitcoin" }),
   ETH: Object.freeze({ symbol: "ETH", name: "Ethereum", priceId: "ethereum" }),
@@ -18,21 +22,7 @@ export function getAsset(symbol) {
   return ASSET_CATALOG[symbol.trim().toUpperCase()] || null;
 }
 
-export function getAssetPrice(prices, symbol) {
-  const asset = getAsset(symbol);
-  if (!asset || !asset.priceId || !prices || typeof prices !== "object" || Array.isArray(prices)) return null;
-  const quote = prices[asset.priceId];
-  if (!quote || typeof quote !== "object" || Array.isArray(quote)) return null;
-  const rawValue = quote.usd;
-  if (
-    (typeof rawValue !== "number" && typeof rawValue !== "string") ||
-    (typeof rawValue === "string" && rawValue.trim() === "")
-  ) return null;
-  const value = typeof rawValue === "number" ? rawValue : Number(rawValue);
-  return Number.isFinite(value) && value >= 0 ? value : null;
-}
-
-
+/** Return a validated, canonical decimal quote without converting through Number. */
 export function getAssetPriceDecimal(prices, symbol) {
   const asset = getAsset(symbol);
   if (!asset || !asset.priceId || !prices || typeof prices !== "object" || Array.isArray(prices)) return null;
@@ -51,6 +41,7 @@ export function getAssetPriceDecimal(prices, symbol) {
   }
 }
 
+/** Legacy numeric quote accessor for non-financial display consumers. */
 export function getAssetPrice(prices, symbol) {
   const value = getAssetPriceDecimal(prices, symbol);
   if (value === null) return null;
