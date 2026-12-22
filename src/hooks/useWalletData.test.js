@@ -82,6 +82,38 @@ describe("useWalletData", () => {
     expect(result.current.intentsError).toBeNull();
   });
 
+  test("scopes backend-wide transfer and intent feeds to the selected account", async () => {
+    getTransactions.mockResolvedValue([
+      { id: "alice-sent", from: "alice", to: "bob" },
+      { id: "alice-received", from: "bob", to: "alice" },
+      { id: "bob-only", from: "bob", to: "carol" },
+      { id: "unattributed" },
+    ]);
+    getIntents.mockResolvedValue([
+      { id: "alice-intent", maker: "alice" },
+      { id: "bob-intent", maker: "bob" },
+      { id: "unknown-intent" },
+    ]);
+
+    const { result, rerender } = renderHook(({ user }) => useWalletData(user, 0), {
+      initialProps: { user: "alice" },
+    });
+    await waitFor(() => {
+      expect(result.current.txs).toHaveLength(2);
+      expect(result.current.intents).toHaveLength(1);
+    });
+    expect(result.current.txs.map((item) => item.id)).toEqual(["alice-sent", "alice-received"]);
+    expect(result.current.intents[0].id).toBe("alice-intent");
+
+    rerender({ user: "bob" });
+    await waitFor(() => {
+      expect(result.current.txs).toHaveLength(2);
+      expect(result.current.intents).toHaveLength(1);
+    });
+    expect(result.current.txs.map((item) => item.id)).toEqual(["alice-sent", "alice-received"]);
+    expect(result.current.intents[0].id).toBe("bob-intent");
+  });
+
   test("aborts requests and clears the refresh timer on unmount", async () => {
     jest.useFakeTimers();
     const { unmount } = renderHook(() => useWalletData("alice", 15000));
