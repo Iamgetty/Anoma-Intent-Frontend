@@ -169,6 +169,31 @@ describe("ActivityHistory", () => {
     expect(list.querySelector("li").textContent).toContain("alice → bob");
   });
 
+  test("paginates the unified timeline as one combined collection", () => {
+    const transactions = Array.from({ length: 6 }, (_, index) => ({
+      id: `tx-${index + 1}`,
+      from: `sender-${index + 1}`,
+      to: "receiver",
+      amount: 1,
+      token: "ETH",
+      time: `2026-01-${String(index + 1).padStart(2, "0")}T00:00:00Z`,
+    }));
+    const intents = Array.from({ length: 6 }, (_, index) => ({
+      id: `intent-${index + 1}`,
+      maker: `maker-${index + 1}`,
+      amount: 1,
+      from_asset: "ETH",
+      to_asset: "XAN",
+      time: `2026-02-${String(index + 1).padStart(2, "0")}T00:00:00Z`,
+    }));
+    render(<ActivityHistory transactions={transactions} intents={intents} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "timeline" } });
+    const list = screen.getByRole("list", { name: "Unified activity" });
+    expect(list.querySelectorAll("li")).toHaveLength(10);
+    fireEvent.click(screen.getByRole("button", { name: "Next activity page" }));
+    expect(list.querySelectorAll("li")).toHaveLength(2);
+  });
+
   test("resets activity filters and pagination when the selected account changes", () => {
     const { rerender } = render(
       <ActivityHistory
