@@ -16,7 +16,7 @@ const props = {
 describe("TransferForm", () => {
   test("disables submission while a transfer is pending", () => {
     render(<TransferForm {...props} pending />);
-    expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sending…" }).disabled).toBe(true);
   });
 
   test("announces errors and successful submission accessibly", () => {
