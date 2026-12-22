@@ -135,4 +135,14 @@ describe("wallet screen integration", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Permission denied");
     expect(window.alert).not.toHaveBeenCalled();
   });
+
+  test("rejects swap intents that exceed the loaded input-asset balance", async () => {
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "CREATE-INTENT" }));
+    fireEvent.change(screen.getByPlaceholderText("Amount"), { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
+    expect(submitIntent).not.toHaveBeenCalled();
+    expect((await screen.findByRole("alert")).textContent).toContain("Insufficient ETH balance. Available: 2 ETH.");
+  });
 });
