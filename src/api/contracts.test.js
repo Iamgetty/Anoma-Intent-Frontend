@@ -20,9 +20,12 @@ describe("API response contracts", () => {
   });
 
   test("requires arrays for transaction and intent collections", () => {
-    expect(parseCollectionResponse("transactions", [])).toEqual([]);
+    expect(parseCollectionResponse("transactions", [{ id: "tx-1" }])).toEqual([{ id: "tx-1" }]);
     expect(() => parseCollectionResponse("transactions", {})).toThrow("expected an array");
     expect(() => parseCollectionResponse("intents", { error: "Unavailable" })).toThrow("Unavailable");
+    expect(() => parseCollectionResponse("transactions", [null])).toThrow("item at index 0 must be an object");
+    expect(() => parseCollectionResponse("intents", [{ id: "intent-1" }, []])).toThrow("item at index 1 must be an object");
+    expect(() => parseCollectionResponse("transactions", ["unexpected"])).toThrow("item at index 0 must be an object");
   });
 
   test("accepts object-shaped price maps and rejects malformed values", () => {
