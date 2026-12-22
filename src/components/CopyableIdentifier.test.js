@@ -30,6 +30,15 @@ describe("CopyableIdentifier", () => {
     expect((await screen.findByRole("status")).textContent).toBe("Permission denied");
   });
 
+  test("renders numeric identifiers as copyable strings", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    render(<CopyableIdentifier value={12345} label="Transaction ID" />);
+    expect(screen.getByLabelText("Transaction ID").textContent).toBe("12345");
+    fireEvent.click(screen.getByRole("button", { name: "Copy ID" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("12345"));
+  });
+
   test("does not render when an identifier is missing", () => {
     const { container } = render(<CopyableIdentifier value="" />);
     expect(container.firstChild).toBeNull();
