@@ -13,6 +13,28 @@ export class DecimalValidationError extends Error {
   }
 }
 
+
+function expandNumberExponent(value) {
+  const raw = String(value).toLowerCase();
+  if (!raw.includes("e")) return raw;
+  const [mantissa, exponentText] = raw.split("e");
+  const exponent = Number(exponentText);
+  const negative = mantissa.startsWith("-");
+  const unsigned = negative ? mantissa.slice(1) : mantissa;
+  const [integerPart, fractionPart = ""] = unsigned.split(".");
+  const digits = integerPart + fractionPart;
+  const decimalPosition = integerPart.length + exponent;
+  let expanded;
+  if (decimalPosition <= 0) {
+    expanded = `0.${"0".repeat(-decimalPosition)}${digits}`;
+  } else if (decimalPosition >= digits.length) {
+    expanded = digits + "0".repeat(decimalPosition - digits.length);
+  } else {
+    expanded = `${digits.slice(0, decimalPosition)}.${digits.slice(decimalPosition)}`;
+  }
+  return negative ? `-${expanded}` : expanded;
+}
+
 export function parseDecimal(value) {
   if (typeof value !== "string" && typeof value !== "number") {
     throw new DecimalValidationError("Decimal value must be a string or finite number.", value);
@@ -20,7 +42,7 @@ export function parseDecimal(value) {
   if (typeof value === "number" && !Number.isFinite(value)) {
     throw new DecimalValidationError("Decimal value must be finite.", value);
   }
-  const raw = String(value).trim();
+  const raw = typeof value === "number" ? expandNumberExponent(value) : value.trim();
   const match = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(raw);
   if (!match) {
     throw new DecimalValidationError("Use a plain base-10 decimal without separators or exponent notation.", value);
