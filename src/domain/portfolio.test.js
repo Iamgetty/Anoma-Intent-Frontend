@@ -1,29 +1,31 @@
-import { calculatePortfolio } from "./portfolio";
+import { calculatePortfolioValuation } from "./portfolio";
 
 describe("portfolio valuation", () => {
-  test("calculates available USD values from supplied quotes", () => {
-    const result = calculatePortfolio({ ETH: "2", USDT: 10 }, {
-      ethereum: { usd: 3000 }, tether: { usd: 1 },
-    });
-    expect(result.pricedValueUsd).toBe(6010);
-    expect(result.isComplete).toBe(true);
-    expect(result.assets[0].valueUsd).toBe(6000);
+  test("calculates exact values and complete totals", () => {
+    const result = calculatePortfolioValuation({ ETH: "0.1", BTC: "2" }, (s) => ({ ETH: "3000.25", BTC: "50000.10" })[s]);
+    expect(result.assets.map((a) => a.valueUsd)).toEqual(["300.025", "100000.2"]);
+    expect(result.totalUsd).toBe("100300.225");
+    expect(result.totalFormatted).toBe("100300.23");
+    expect(result.complete).toBe(true);
   });
-  test("keeps unpriced assets visible and marks valuation incomplete", () => {
-    const result = calculatePortfolio({ ETH: 1, XAN: 50 }, { ethereum: { usd: 2500 } });
-    expect(result.pricedValueUsd).toBe(2500);
-    expect(result.isComplete).toBe(false);
-    expect(result.unpricedSymbols).toEqual(["XAN"]);
-    expect(result.assets[1].valueUsd).toBeNull();
+  test("keeps partial subtotal distinct from total", () => {
+    const result = calculatePortfolioValuation({ ETH: "1", XAN: "500" }, (s) => s === "ETH" ? 3000 : null);
+    expect(result.knownSubtotalUsd).toBe("3000");
+    expect(result.totalUsd).toBeNull();
+    expect(result.unavailableSymbols).toEqual(["XAN"]);
   });
-  test("does not fabricate values for invalid portfolio inputs", () => {
-    expect(calculatePortfolio(null, {})).toMatchObject({ assets: [], pricedValueUsd: null, isComplete: false });
-    expect(calculatePortfolio({ ETH: "NaN", BTC: -1 }, {})).toMatchObject({
-      assets: [], pricedValueUsd: 0, isComplete: false,
-    });
+  test("marks invalid amounts unavailable", () => {
+    const result = calculatePortfolioValuation({ ETH: "1.2", BAD: "invalid" }, () => 10);
+    expect(result.assets[1].unavailableReason).toBe("Invalid balance amount");
+    expect(result.complete).toBe(false);
   });
-  test("returns zero for an actual zero balance with a known quote", () => {
-    expect(calculatePortfolio({ ETH: 0 }, { ethereum: { usd: 3000 } }))
-      .toMatchObject({ pricedValueUsd: 0, isComplete: true });
+  test("supports an empty portfolio", () => {
+    const result = calculatePortfolioValuation({}, () => null);
+    expect(result.totalUsd).toBe("0");
+    expect(result.totalFormatted).toBe("0.00");
+  });
+  test("rejects malformed inputs", () => {
+    expect(() => calculatePortfolioValuation([], () => 1)).toThrow(TypeError);
+    expect(() => calculatePortfolioValuation({}, null)).toThrow(TypeError);
   });
 });
