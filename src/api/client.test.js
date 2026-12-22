@@ -1,5 +1,7 @@
 import {
   ApiError,
+  ApiNetworkError,
+  ApiTimeoutError,
   buildApiUrl,
   getBalance,
   requestJson,
@@ -97,5 +99,51 @@ describe("API client", () => {
   test("supports empty successful responses", async () => {
     global.fetch.mockResolvedValue({ ok: true, status: 204, text: async () => "" });
     await expect(requestJson("health", { baseUrl: "https://api.example/api" })).resolves.toBeNull();
+  });
+
+  test("normalizes network failures without inventing an HTTP status", async () => {
+    global.fetch.mockRejectedValue(new Error("offline"));
+    await expect(requestJson("balance", { baseUrl: "https://api.example/api" }))
+      .rejects.toMatchObject({ name: "ApiNetworkError", status: null });
+  });
+
+  test("forwards caller cancellation signals", async () => {
+    const controller = new AbortController();
+    global.fetch.mockResolvedValue({ ok: true, status: 200, text: async () => JSON.stringify({ ok: true }) });
+    await requestJson("health", {
+      baseUrl: "https://api.example/api", signal: controller.signal, timeoutMs: 0,
+    });
+    expect(global.fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  test("aborts requests that exceed their timeout", async () => {
+    jest.useFakeTimers();
+    global.fetch.mockImplementation((url, options) => new Promise((resolve, reject) => {
+      options.signal.addEventListener("abort", () => {
+        const error = new Error("aborted");
+        error.name = "AbortError";
+        reject(error);
+      });
+    }));
+    const request = requestJson("slow", { baseUrl: "https://api.example/api", timeoutMs: 25 });
+    jest.advanceTimersByTime(25);
+    await expect(request).rejects.toBeInstanceOf(ApiTimeoutError);
+    jest.useRealTimers();
+  });
+
+  test("preserves caller cancellation instead of labeling it a timeout", async () => {
+    const controller = new AbortController();
+    global.fetch.mockImplementation((url, options) => new Promise((resolve, reject) => {
+      options.signal.addEventListener("abort", () => {
+        const error = new Error("aborted");
+        error.name = "AbortError";
+        reject(error);
+      });
+    }));
+    const request = requestJson("slow", {
+      baseUrl: "https://api.example/api", signal: controller.signal, timeoutMs: 0,
+    });
+    controller.abort();
+    await expect(request).rejects.toMatchObject({ name: "AbortError" });
   });
 });

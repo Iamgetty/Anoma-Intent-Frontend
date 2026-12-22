@@ -2,22 +2,38 @@ const DEFAULT_API_BASE_URL =
   process.env.REACT_APP_API_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
   "https://anoma-intent-backend-production.up.railway.app/api";
+const DEFAULT_TIMEOUT_MS = 15000;
 
 export class ApiError extends Error {
-  constructor(message, status, payload) {
+  constructor(message, status, payload, cause) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.payload = payload;
+    if (cause !== undefined) this.cause = cause;
+  }
+}
+
+export class ApiNetworkError extends ApiError {
+  constructor(cause) {
+    super("Unable to reach the API. Check your connection and try again.", null, null, cause);
+    this.name = "ApiNetworkError";
+  }
+}
+
+export class ApiTimeoutError extends ApiNetworkError {
+  constructor(timeoutMs, cause) {
+    super(cause);
+    this.name = "ApiTimeoutError";
+    this.timeoutMs = timeoutMs;
+    this.message = `The API request timed out after ${timeoutMs} ms.`;
   }
 }
 
 export function buildApiUrl(path, query = {}, baseUrl = DEFAULT_API_BASE_URL) {
   const normalizedBase = String(baseUrl || "").replace(/\/+$/, "");
   const normalizedPath = String(path || "").replace(/^\/+/, "");
-  if (!normalizedBase || !normalizedPath) {
-    throw new TypeError("API base URL and endpoint path are required.");
-  }
+  if (!normalizedBase || !normalizedPath) throw new TypeError("API base URL and endpoint path are required.");
   const params = new URLSearchParams();
   Object.entries(query).forEach(([key, value]) => {
     if (value !== undefined && value !== null) params.set(key, String(value));
@@ -37,56 +53,66 @@ async function readResponse(response) {
 }
 
 export async function requestJson(path, options = {}) {
-  const { query, baseUrl, headers, ...requestOptions } = options;
-  const response = await fetch(buildApiUrl(path, query, baseUrl), {
-    ...requestOptions,
-    headers: {
-      ...(requestOptions.body ? { "Content-Type": "application/json" } : {}),
-      ...headers,
-    },
-  });
-  const payload = await readResponse(response);
-  if (!response.ok) {
-    const message = payload && typeof payload.error === "string"
-      ? payload.error
-      : `API request failed with status ${response.status}.`;
-    throw new ApiError(message, response.status, payload);
+  const {
+    query, baseUrl, headers, signal: externalSignal,
+    timeoutMs = DEFAULT_TIMEOUT_MS, ...requestOptions
+  } = options;
+  const controller = new AbortController();
+  let timedOut = false;
+  let timeoutId;
+  const abortFromCaller = () => controller.abort(externalSignal.reason);
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort(externalSignal.reason);
+    else externalSignal.addEventListener("abort", abortFromCaller, { once: true });
   }
-  return payload;
+  if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+  }
+
+  try {
+    const response = await fetch(buildApiUrl(path, query, baseUrl), {
+      ...requestOptions,
+      signal: controller.signal,
+      headers: {
+        ...(requestOptions.body ? { "Content-Type": "application/json" } : {}),
+        ...headers,
+      },
+    });
+    const payload = await readResponse(response);
+    if (!response.ok) {
+      const message = payload && typeof payload.error === "string"
+        ? payload.error
+        : `API request failed with status ${response.status}.`;
+      throw new ApiError(message, response.status, payload);
+    }
+    return payload;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (timedOut) throw new ApiTimeoutError(timeoutMs, error);
+    if (externalSignal && externalSignal.aborted) throw error;
+    if (error && error.name === "AbortError") throw error;
+    throw new ApiNetworkError(error);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+    if (externalSignal) externalSignal.removeEventListener("abort", abortFromCaller);
+  }
 }
 
 export function getBalance(user, options = {}) {
   return requestJson("balance", { ...options, query: { user } });
 }
-
-export function getTransactions(options = {}) {
-  return requestJson("txs", options);
-}
-
-export function getIntents(options = {}) {
-  return requestJson("intents", options);
-}
-
-export function getPrices(options = {}) {
-  return requestJson("prices", options);
-}
-
+export function getTransactions(options = {}) { return requestJson("txs", options); }
+export function getIntents(options = {}) { return requestJson("intents", options); }
+export function getPrices(options = {}) { return requestJson("prices", options); }
 export function requestFaucet(user, options = {}) {
   return requestJson("faucet", { ...options, query: { user } });
 }
-
 export function sendTransaction(transaction, options = {}) {
-  return requestJson("send", {
-    ...options,
-    method: "POST",
-    body: JSON.stringify(transaction),
-  });
+  return requestJson("send", { ...options, method: "POST", body: JSON.stringify(transaction) });
 }
-
 export function submitIntent(intent, options = {}) {
-  return requestJson("intent", {
-    ...options,
-    method: "POST",
-    body: JSON.stringify(intent),
-  });
+  return requestJson("intent", { ...options, method: "POST", body: JSON.stringify(intent) });
 }
