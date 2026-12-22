@@ -45,4 +45,40 @@ describe("ActivityHistory", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Retry activity loading" })[0]);
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+
+  test("searches transfer and intent records case-insensitively", () => {
+    render(
+      <ActivityHistory
+        transactions={[
+          { id: "tx-1", from: "alice", to: "bob", amount: 2, token: "ETH" },
+          { id: "tx-2", from: "carol", to: "dave", amount: 5, token: "USDC" },
+        ]}
+        intents={[
+          { id: "intent-1", maker: "alice", amount: 1, from_asset: "ETH", to_asset: "XAN" },
+          { id: "intent-2", maker: "carol", amount: 3, from_asset: "BTC", to_asset: "USDC" },
+        ]}
+      />
+    );
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search activity" }), {
+      target: { value: "alice" },
+    });
+    expect(screen.getByText("alice → bob")).toBeTruthy();
+    expect(screen.getByText("alice wants to swap 1 ETH → XAN")).toBeTruthy();
+    expect(screen.queryByText("carol → dave")).toBeNull();
+    expect(screen.queryByText("carol wants to swap 3 BTC → USDC")).toBeNull();
+  });
+
+  test("shows a clear no-match state and restores records when cleared", () => {
+    render(
+      <ActivityHistory
+        transactions={[{ id: "tx-1", from: "alice", to: "bob", amount: 2, token: "ETH" }]}
+        intents={[]}
+      />
+    );
+    const search = screen.getByRole("searchbox", { name: "Search activity" });
+    fireEvent.change(search, { target: { value: "not-present" } });
+    expect(screen.getByText("No transfers match your search")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "" } });
+    expect(screen.getByText("alice → bob")).toBeTruthy();
+  });
 });
