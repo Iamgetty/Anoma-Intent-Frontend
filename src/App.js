@@ -8,6 +8,7 @@ import {
   sendTransaction,
   submitIntent,
 } from "./api/client";
+import { validateSwapIntentInput, validateTransferInput } from "./domain/transaction";
 
 // Token logos
 const tokenLogos = {
@@ -78,32 +79,31 @@ function App() {
   // Send tx
   function sendTx(e) {
     e.preventDefault();
-    sendTransaction({ from: user, to, token, amount: Number(amount) })
+    sendTransaction(validateTransferInput({ from: user, to, token, amount }))
       .then((data) => {
         if (data.error) return alert(data.error);
         setBalance({ user, balances: data.senderBalance.balances });
         setTxs((prev) => [...prev, data.tx]);
         setAmount("");
       })
-      .catch(() => alert("Transaction failed"));
+      .catch((error) => alert(error.message || "Transaction failed"));
   }
 
   // Create intent
   function createIntent(e) {
     e.preventDefault();
-    submitIntent({
+    submitIntent(validateSwapIntentInput({
       maker: user,
-      action: "swap",
-      amount: Number(intentAmount),
+      amount: intentAmount,
       from_asset: fromAsset,
       to_asset: toAsset,
-    })
+    }))
       .then((data) => {
         if (data.error) return alert(data.error);
         setIntents((prev) => [...prev, data.intent]);
         setIntentAmount("");
       })
-      .catch(() => alert("Creating intent failed"));
+      .catch((error) => alert(error.message || "Creating intent failed"));
   }
 
   // Copy user
