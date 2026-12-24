@@ -29,7 +29,6 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   const refreshPrices = useCallback(() => setPricesRefreshKey((value) => value + 1), []);
 
   const loadBalance = useCallback((signal) => {
-    setBalanceError(null);
     getBalance(user, { signal })
       .then((data) => {
         if (!signal || !signal.aborted) {
@@ -43,8 +42,6 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   }, [user]);
 
   const loadActivity = useCallback((signal) => {
-    setTransactionsError(null);
-    setIntentsError(null);
     getTransactions({ signal })
       .then((data) => {
         if (!signal || !signal.aborted) {
