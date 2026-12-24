@@ -81,6 +81,16 @@ export default function BalancePanel({
                 style={{ display: "block", width: "100%", boxSizing: "border-box", padding: "9px", marginTop: "4px" }}
               />
             </label>
+            {assetQuery && (
+              <button
+                type="button"
+                onClick={() => setAssetQuery("")}
+                aria-label="Clear portfolio search"
+                style={{ alignSelf: "end", marginBottom: "4px" }}
+              >
+                Clear search
+              </button>
+            )}
             <label>
               Sort assets
               <select
