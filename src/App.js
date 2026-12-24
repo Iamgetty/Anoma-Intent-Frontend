@@ -163,7 +163,10 @@ function App() {
       if (requestGeneration !== accountGenerationRef.current) return;
       setIntents((prev) => [...prev, data.intent]);
       setIntentAmount("");
-      setIntentSuccess("Intent recorded as pending. No solver quote or swap execution was produced.");
+      const returnedStatus = typeof data.intent.status === "string" && data.intent.status.trim()
+        ? data.intent.status.trim()
+        : "not reported";
+      setIntentSuccess(`Intent recorded. Backend status: ${returnedStatus}. No solver quote or swap execution was produced.`);
     } catch (error) {
       if (requestGeneration === accountGenerationRef.current) {
         setIntentError(formatApiError(error, "Creating intent failed."));

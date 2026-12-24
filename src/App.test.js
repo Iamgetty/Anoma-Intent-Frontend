@@ -152,7 +152,21 @@ describe("wallet screen integration", () => {
       to_asset: "XAN",
     }));
     expect(await screen.findByText(
-      "Intent recorded as pending. No solver quote or swap execution was produced."
+      "Intent recorded. Backend status: not reported. No solver quote or swap execution was produced."
+    )).toBeTruthy();
+  });
+
+  test("reports the backend status returned for a newly recorded intent", async () => {
+    submitIntent.mockResolvedValueOnce({
+      intent: { id: "intent-pending", maker: "alice", action: "swap", amount: 1, from_asset: "ETH", to_asset: "XAN", status: "pending" },
+    });
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
+    fireEvent.change(screen.getByLabelText("Intent amount"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
+    expect(await screen.findByText(
+      "Intent recorded. Backend status: pending. No solver quote or swap execution was produced."
     )).toBeTruthy();
   });
 
