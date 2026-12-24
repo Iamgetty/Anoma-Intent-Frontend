@@ -50,6 +50,13 @@ describe("IntentForm", () => {
     expect(screen.getByRole("combobox", { name: "Output asset" }).disabled).toBe(true);
   });
 
+  test("offers a balance refresh action when no refresh error is present", () => {
+    const onRetryBalance = jest.fn();
+    render(<IntentForm {...props} onRetryBalance={onRetryBalance} />);
+    fireEvent.click(screen.getByRole("button", { name: "Refresh balance" }));
+    expect(onRetryBalance).toHaveBeenCalledTimes(1);
+  });
+
   test("blocks intent creation and offers a balance retry when the balance is stale", () => {
     const onRetryBalance = jest.fn();
     render(<IntentForm {...props} balanceError="Balance service offline" onRetryBalance={onRetryBalance} />);
