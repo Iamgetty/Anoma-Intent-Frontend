@@ -113,7 +113,6 @@ function App() {
   // Send tx
   async function sendTx(e) {
     e.preventDefault();
-    const requestGeneration = accountGenerationRef.current;
     const requestUser = user;
     if (transferLocksRef.current.has(requestUser)) return;
     transferLocksRef.current.add(requestUser);
@@ -142,7 +141,6 @@ function App() {
   // Create intent
   async function createIntent(e) {
     e.preventDefault();
-    const requestGeneration = accountGenerationRef.current;
     const requestUser = user;
     if (intentLocksRef.current.has(requestUser)) return;
     intentLocksRef.current.add(requestUser);
