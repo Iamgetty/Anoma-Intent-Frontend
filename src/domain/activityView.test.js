@@ -151,7 +151,7 @@ describe("buildActivityView", () => {
       { status: "__proto__" },
     ], [])).toEqual({
       all: 4,
-      byStatus: { "__proto__": 2, constructor: 1, toString: 1 },
+      byStatus: Object.fromEntries([["__proto__", 2], ["constructor", 1], ["toString", 1]]),
       missing: 0,
     });
   });
