@@ -109,7 +109,7 @@ describe("BalancePanel", () => {
       />
     );
     const search = screen.getByRole("searchbox", { name: "Search portfolio assets" });
-    fireEvent.change(search, { target: { value: "ethereum" } });
+    fireEvent.change(search, { target: { value: "eth" } });
     expect(screen.getByLabelText("ETH balance")).toBeTruthy();
     expect(screen.queryByLabelText("BTC balance")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Clear portfolio search" }));
