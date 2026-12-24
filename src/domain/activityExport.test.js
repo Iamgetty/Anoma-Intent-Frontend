@@ -7,7 +7,7 @@ describe("wallet activity CSV export", () => {
       [{ id: "intent-1", maker: "alice", amount: "2", from_asset: "ETH", to_asset: "XAN", status: "pending" }]
     );
     const rows = csv.split("\r\n");
-    expect(rows[0]).toBe('"record_type","record_id","from","to","maker","amount","asset","status","timestamp"');
+    expect(rows[0]).toBe('"record_type","record_id","from","to","maker","amount","asset","status","transfer_type","timestamp"');
     expect(rows[1]).toContain('"transfer","tx-1","alice","bob"');
     expect(rows[1]).toContain('"1.25","ETH"');
     expect(rows[2]).toContain('"intent","intent-1","","","alice","2","ETH -> XAN","pending"');
@@ -56,5 +56,15 @@ describe("wallet activity CSV export", () => {
     expect(createActivityCsv()).toBe(createActivityCsv([], []));
     expect(createActivityCsv([null, "invalid"], [undefined])).toContain('"record_type"');
     expect(createActivityCsv([], []).split("\r\n")).toHaveLength(1);
+  });
+
+  test("keeps backend transfer type separate from transaction status", () => {
+    const csv = createActivityCsv([
+      { id: "tx-send", type: "send", amount: "1", token: "ETH" },
+      { id: "tx-confirmed", type: "send", status: "confirmed", amount: "2", token: "ETH" },
+    ], []);
+    const rows = csv.split("\r\n");
+    expect(rows[1]).toContain('"1","ETH","","send"');
+    expect(rows[2]).toContain('"2","ETH","confirmed","send"');
   });
 });
