@@ -1,3 +1,5 @@
+import { compareDecimals } from "../domain/decimal";
+
 /**
  * Runtime guards for the response shapes currently consumed by the wallet UI.
  * These checks are based on existing frontend usage, not a versioned backend schema.
@@ -63,6 +65,28 @@ export function parseTransferResponse(value) {
   const senderBalance = requireObject("send.senderBalance", response.senderBalance);
   requireObject("send.senderBalance.balances", senderBalance.balances);
   requireObject("send.tx", response.tx);
+  return response;
+}
+
+export function parseTransferSubmissionResponse(expectedTransfer, value) {
+  const response = parseTransferResponse(value);
+  const tx = response.tx;
+  let amountMatches = false;
+  try {
+    amountMatches = Boolean(expectedTransfer)
+      && compareDecimals(tx.amount, expectedTransfer.amount) === 0;
+  } catch {
+    amountMatches = false;
+  }
+  if (
+    !expectedTransfer
+    || tx.from !== expectedTransfer.from
+    || tx.to !== expectedTransfer.to
+    || tx.token !== expectedTransfer.token
+    || !amountMatches
+  ) {
+    throw new ApiContractError("send", "returned transaction does not match the submitted transfer.", response);
+  }
   return response;
 }
 

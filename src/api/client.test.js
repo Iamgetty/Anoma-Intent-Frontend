@@ -86,9 +86,9 @@ describe("API client", () => {
     global.fetch.mockResolvedValue({
       ok: true,
       status: 201,
-      text: async () => JSON.stringify({ senderBalance: { balances: { ETH: 1 } }, tx: { id: "tx-1" } }),
+      text: async () => JSON.stringify({ senderBalance: { balances: { ETH: 1 } }, tx: { id: "tx-1", from: "alice", to: "bob", token: "ETH", amount: 1 } }),
     });
-    const payload = { from: "alice", to: "bob", amount: 1 };
+    const payload = { from: "alice", to: "bob", token: "ETH", amount: 1 };
     await sendTransaction(payload, { baseUrl: "https://api.example/api" });
     expect(global.fetch).toHaveBeenCalledWith(
       "https://api.example/api/send",
@@ -98,6 +98,21 @@ describe("API client", () => {
         body: JSON.stringify(payload),
       })
     );
+  });
+
+  test("rejects a transfer response that changes the submitted transfer details", async () => {
+    global.fetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({
+        senderBalance: { balances: { ETH: "1" } },
+        tx: { id: "tx-1", from: "mallory", to: "bob", token: "ETH", amount: 1 },
+      }),
+    });
+    await expect(sendTransaction(
+      { from: "alice", to: "bob", token: "ETH", amount: 1 },
+      { baseUrl: "https://api.example/api" }
+    )).rejects.toThrow("returned transaction does not match the submitted transfer");
   });
 
   test("supports intent submission through the shared request pipeline", async () => {
