@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
 import { getBalance, getIntents, getPrices, getTransactions, sendTransaction, submitIntent } from "./api/client";
 
