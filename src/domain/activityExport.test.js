@@ -63,7 +63,7 @@ describe("wallet activity CSV export", () => {
       { id: "tx-send", type: "send", amount: "1", token: "ETH" },
       { id: "tx-confirmed", type: "send", status: "confirmed", amount: "2", token: "ETH" },
     ], []);
-    const rows = csv.split("\\r\\n");
+    const rows = csv.split("\r\n");
     expect(rows[1]).toContain('"1","ETH","","send"');
     expect(rows[2]).toContain('"2","ETH","confirmed","send"');
   });
