@@ -9,6 +9,13 @@ describe("EstimatedUsdHint", () => {
       .toBe("Estimated value: ≈ $7500.00 USD");
   });
 
+  test("announces estimate changes politely to assistive technology", () => {
+    render(<EstimatedUsdHint amount="1" asset="ETH" prices={{ ethereum: { usd: 10 } }} />);
+    const hint = screen.getByRole("note", { name: "ETH USD estimate" });
+    expect(hint.getAttribute("aria-live")).toBe("polite");
+    expect(hint.getAttribute("aria-atomic")).toBe("true");
+  });
+
   test("does not invent an estimate when the quote is unavailable", () => {
     render(<EstimatedUsdHint amount="1" asset="XAN" prices={{}} />);
     expect(screen.getByRole("note").textContent).toBe("USD estimate unavailable");
