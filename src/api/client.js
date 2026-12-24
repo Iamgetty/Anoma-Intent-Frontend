@@ -3,7 +3,7 @@ import {
   parseCollectionResponse,
   parseIntentSubmissionResponse,
   parsePricesResponse,
-  parseTransferResponse,
+  parseTransferSubmissionResponse,
 } from "./contracts";
 
 const DEFAULT_API_BASE_URL =
@@ -150,7 +150,8 @@ export function requestFaucet(user, options = {}) {
   return requestJson("faucet", { ...options, query: { user } }).then((data) => parseAccountBalanceResponse(user, data));
 }
 export function sendTransaction(transaction, options = {}) {
-  return requestJson("send", { ...options, method: "POST", body: JSON.stringify(transaction) }).then(parseTransferResponse);
+  return requestJson("send", { ...options, method: "POST", body: JSON.stringify(transaction) })
+    .then((data) => parseTransferSubmissionResponse(transaction, data));
 }
 export function submitIntent(intent, options = {}) {
   return requestJson("intent", { ...options, method: "POST", body: JSON.stringify(intent) }).then(parseIntentSubmissionResponse);
