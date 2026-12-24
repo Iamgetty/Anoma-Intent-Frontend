@@ -75,6 +75,14 @@ function withinDateRange(record, start, end) {
   return (start === null || timestamp >= start) && (end === null || timestamp <= end);
 }
 
+function matchesDirection(record, directionFilter, accountId) {
+  if (directionFilter === "all") return true;
+  if (typeof accountId !== "string" || !accountId) return false;
+  if (directionFilter === "sent") return record && record.from === accountId;
+  if (directionFilter === "received") return record && record.to === accountId;
+  return false;
+}
+
 /**
  * Apply activity type, date range and chronological controls without mutating API data.
  * Date bounds are inclusive. Undated records remain visible only when no date bound is set.
@@ -86,7 +94,9 @@ export function buildActivityView(
   order = "newest",
   startDate = "",
   endDate = "",
-  statusFilter = "all"
+  statusFilter = "all",
+  directionFilter = "all",
+  accountId = null
 ) {
   const safeTransactions = Array.isArray(transactions) ? transactions : [];
   const safeIntents = Array.isArray(intents) ? intents : [];
@@ -95,8 +105,10 @@ export function buildActivityView(
   if ((startDate && start === null) || (endDate && end === null) || (start !== null && end !== null && start > end)) {
     return { transactions: [], intents: [] };
   }
-  const inRangeTransactions = safeTransactions.filter((record) => withinDateRange(record, start, end) && matchesStatus(record, statusFilter));
-  const inRangeIntents = safeIntents.filter((record) => withinDateRange(record, start, end) && matchesStatus(record, statusFilter));
+  const inRangeTransactions = safeTransactions.filter((record) => withinDateRange(record, start, end) && matchesStatus(record, statusFilter) && matchesDirection(record, directionFilter, accountId));
+  const inRangeIntents = directionFilter === "all"
+    ? safeIntents.filter((record) => withinDateRange(record, start, end) && matchesStatus(record, statusFilter))
+    : [];
   return {
     transactions: type === "intents" ? [] : sortRecords(inRangeTransactions, order),
     intents: type === "transfers" ? [] : sortRecords(inRangeIntents, order),
