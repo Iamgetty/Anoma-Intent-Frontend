@@ -99,6 +99,29 @@ describe("BalancePanel", () => {
     expect(screen.queryByLabelText("ETH balance")).toBeNull();
   });
 
+  test("resets search, sorting, zero hiding and valuation filters together", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "2", BTC: "1", XAN: "5", USDT: "0" } }}
+        prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "eth" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort portfolio assets" }), { target: { value: "value" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hide zero balances" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter by valuation status" }), { target: { value: "priced" } });
+    expect(screen.getByRole("button", { name: "Reset portfolio filters" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reset portfolio filters" }));
+    expect(screen.getByRole("searchbox", { name: "Search portfolio assets" }).value).toBe("");
+    expect(screen.getByRole("combobox", { name: "Sort portfolio assets" }).value).toBe("symbol");
+    expect(screen.getByRole("checkbox", { name: "Hide zero balances" }).checked).toBe(false);
+    expect(screen.getByRole("combobox", { name: "Filter by valuation status" }).value).toBe("all");
+    expect(screen.getByText("Showing 4 of 4 holdings")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Reset portfolio filters" })).toBeNull();
+  });
+
   test("announces the number of visible holdings after filters are applied", () => {
     render(
       <BalancePanel
