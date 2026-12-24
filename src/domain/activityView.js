@@ -42,6 +42,26 @@ export function collectActivityStatuses(transactions, intents) {
     .sort((left, right) => left.localeCompare(right));
 }
 
+
+/** Count backend-reported statuses across both activity feeds. */
+export function getActivityStatusCounts(transactions, intents) {
+  const records = [
+    ...(Array.isArray(transactions) ? transactions : []),
+    ...(Array.isArray(intents) ? intents : []),
+  ];
+  const byStatus = {};
+  let missing = 0;
+  records.forEach((record) => {
+    const status = statusOf(record);
+    if (status === null) {
+      missing += 1;
+      return;
+    }
+    byStatus[status] = (byStatus[status] || 0) + 1;
+  });
+  return { all: records.length, byStatus, missing };
+}
+
 function matchesStatus(record, statusFilter) {
   if (statusFilter === "all") return true;
   const status = statusOf(record);
