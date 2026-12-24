@@ -362,4 +362,38 @@ describe("ActivityHistory", () => {
     expect(container.querySelectorAll("time").length).toBe(0);
     expect(screen.queryByText(/Status:/)).toBeNull();
   });
+
+  test("shows live counts for each status and missing-status records", () => {
+    const { rerender } = render(
+      <ActivityHistory
+        transactions={[
+          { id: "tx-confirmed", from: "alice", to: "bob", amount: 1, token: "ETH", status: "confirmed" },
+          { id: "tx-pending", from: "carol", to: "dave", amount: 2, token: "ETH", status: "pending" },
+          { id: "tx-missing", from: "erin", to: "frank", amount: 3, token: "ETH" },
+        ]}
+        intents={[
+          { id: "intent-confirmed", maker: "alice", amount: 1, from_asset: "ETH", to_asset: "XAN", status: "confirmed" },
+          { id: "intent-missing", maker: "bob", amount: 1, from_asset: "ETH", to_asset: "XAN", status: "" },
+        ]}
+      />
+    );
+    const statusFilter = screen.getByRole("combobox", { name: "Activity status" });
+    expect(Array.from(statusFilter.options).map((option) => option.textContent)).toEqual([
+      "All statuses (5)",
+      "confirmed (2)",
+      "pending (1)",
+      "No status reported (2)",
+    ]);
+
+    rerender(
+      <ActivityHistory
+        transactions={[{ id: "tx-new", from: "alice", to: "bob", amount: 1, token: "ETH", status: "settled" }]}
+        intents={[]}
+      />
+    );
+    expect(Array.from(statusFilter.options).map((option) => option.textContent)).toEqual([
+      "All statuses (1)",
+      "settled (1)",
+    ]);
+  });
 });

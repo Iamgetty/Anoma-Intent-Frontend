@@ -1,4 +1,4 @@
-import { buildActivityView, collectActivityStatuses } from "./activityView";
+import { buildActivityView, collectActivityStatuses, getActivityStatusCounts } from "./activityView";
 
 describe("buildActivityView", () => {
   const transfers = [
@@ -111,5 +111,24 @@ describe("buildActivityView", () => {
   test("preserves stable ordering for equal timestamps", () => {
     const equal = [{ id: "first", time: "2026-01-01T00:00:00Z" }, { id: "second", time: "2026-01-01T00:00:00Z" }];
     expect(buildActivityView(equal, []).transactions.map((item) => item.id)).toEqual(["first", "second"]);
+  });
+
+  test("counts each reported status and records with missing or invalid status across both feeds", () => {
+    expect(getActivityStatusCounts(
+      [{ status: "pending" }, { status: "confirmed" }, { status: "pending" }, {}],
+      [{ status: " confirmed " }, { status: "" }, { status: 4 }]
+    )).toEqual({
+      all: 7,
+      byStatus: { pending: 2, confirmed: 2 },
+      missing: 3,
+    });
+  });
+
+  test("returns zeroed status counts for unavailable collections", () => {
+    expect(getActivityStatusCounts(null, undefined)).toEqual({
+      all: 0,
+      byStatus: {},
+      missing: 0,
+    });
   });
 });
