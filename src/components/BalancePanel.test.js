@@ -81,6 +81,24 @@ describe("BalancePanel", () => {
     expect(screen.getByText("≈ $1.01")).toBeTruthy();
   });
 
+  test("searches registered asset names in addition to symbols", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "2", BTC: "1", XAN: "100" } }}
+        prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    const search = screen.getByRole("searchbox", { name: "Search portfolio assets" });
+    fireEvent.change(search, { target: { value: "ethereum" } });
+    expect(screen.getByLabelText("ETH balance")).toBeTruthy();
+    expect(screen.queryByLabelText("BTC balance")).toBeNull();
+    fireEvent.change(search, { target: { value: "anoma" } });
+    expect(screen.queryByLabelText("XAN balance")).toBeTruthy();
+    expect(screen.queryByLabelText("ETH balance")).toBeNull();
+  });
+
   test("filters portfolio assets by symbol without hiding unpriced holdings permanently", () => {
     render(
       <BalancePanel
