@@ -32,7 +32,8 @@ describe("wallet request lifecycle", () => {
       getPrices.mock.calls[0][0].signal,
     ];
     signals.forEach((signal) => expect(signal).toBeInstanceOf(AbortSignal));
-    expect(new Set(signals).size).toBe(4);
+    expect(signals[1]).toBe(signals[2]);
+    expect(new Set(signals).size).toBe(3);
   });
 
   test("aborts prior account requests when the selected account changes", async () => {
