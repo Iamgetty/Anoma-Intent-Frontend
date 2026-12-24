@@ -38,7 +38,7 @@ function App() {
   const [faucetError, setFaucetError] = useState("");
   const [faucetSuccess, setFaucetSuccess] = useState("");
   const faucetLock = useRef(false);
-  const { balance, prices, txs, intents, setBalance, setTxs, setIntents, balanceError, transactionsError, intentsError, pricesError, refresh } = useWalletData(user);
+  const { balance, prices, txs, intents, setBalance, setTxs, setIntents, balanceError, transactionsError, intentsError, pricesError, refreshBalance, refreshActivity, refreshPrices } = useWalletData(user);
 
   // Send form
   const [amount, setAmount] = useState("");
@@ -228,7 +228,8 @@ function App() {
             tokenLogos={tokenLogos}
             onRequestDemoFunds={requestFaucet}
             error={balanceError}
-            onRetry={refresh}
+            onRetry={refreshBalance}
+            onRetryPrices={refreshPrices}
             faucetPending={faucetPending}
             faucetError={faucetError}
             faucetSuccess={faucetSuccess}
@@ -273,7 +274,7 @@ function App() {
           </div>
 
         <div id="wallet-panel-history" role="tabpanel" aria-labelledby="wallet-tab-history" hidden={activeTab !== "history"} tabIndex={0}>
-          <ActivityHistory transactions={txs} intents={intents} transactionsError={transactionsError} intentsError={intentsError} onRetry={refresh} accountId={user} />
+          <ActivityHistory transactions={txs} intents={intents} transactionsError={transactionsError} intentsError={intentsError} onRetry={refreshActivity} accountId={user} />
         </div>
       </main>
     </div>
