@@ -32,6 +32,14 @@ export function parseBalanceResponse(value) {
   return response;
 }
 
+export function parseAccountBalanceResponse(expectedUser, value) {
+  const response = parseBalanceResponse(value);
+  if (typeof expectedUser !== "string" || !expectedUser || response.user !== expectedUser) {
+    throw new ApiContractError("balance", "response account does not match the requested account.", response);
+  }
+  return response;
+}
+
 export function parseCollectionResponse(endpoint, value) {
   rejectErrorEnvelope(endpoint, value);
   if (!Array.isArray(value)) {
