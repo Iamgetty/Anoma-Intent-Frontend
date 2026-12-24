@@ -50,6 +50,7 @@ export default function IntentForm({
           value={toAsset}
           onChange={(event) => onToAssetChange(event.target.value)}
           style={fieldStyle}
+          disabled={pending}
         >
           {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}
         </select>
