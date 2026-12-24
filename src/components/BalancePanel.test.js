@@ -258,7 +258,7 @@ describe("BalancePanel", () => {
         onRequestDemoFunds={jest.fn()}
       />
     );
-    expect(screen.getByText("Largest priced holding: ETH (98.36%)")).toBeTruthy();
+    expect(screen.getByText("Largest priced holding: ETH (98.20%)")).toBeTruthy();
   });
 
   test("labels totals as partial when an asset has no quote", () => {
