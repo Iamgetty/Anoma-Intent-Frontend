@@ -15,6 +15,8 @@ export default function IntentForm({
   amount,
   onAmountChange,
   availableBalance,
+  balanceError = "",
+  onRetryBalance,
   prices,
   fromAsset,
   onFromAssetChange,
@@ -35,6 +37,12 @@ export default function IntentForm({
       <form aria-labelledby="intent-form-heading" aria-describedby="intent-backend-limit" onSubmit={onSubmit}>
         <DecimalAmountInput label="Intent amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={pending} />
         <AvailableBalanceHint asset={fromAsset} amount={availableBalance} />
+        {balanceError && (
+          <div role="alert">
+            <p>Balance refresh failed: {balanceError}. The last balance may be stale.</p>
+            <button type="button" onClick={onRetryBalance}>Retry balance loading</button>
+          </div>
+        )}
         <EstimatedUsdHint amount={amount} asset={fromAsset} prices={prices} />
         <select
           aria-label="Input asset"
@@ -58,7 +66,7 @@ export default function IntentForm({
         {successMessage && <p role="status">{successMessage}</p>}
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || Boolean(balanceError)}
           style={{
             width: "100%",
             padding: "12px",
