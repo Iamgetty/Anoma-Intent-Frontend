@@ -307,7 +307,7 @@ describe("useWalletData", () => {
     expect(result.current.balanceError).toBeNull();
     expect(getBalance).toHaveBeenCalledTimes(2);
   });
-  
+
   test("records local fetch time for successful prices and preserves it after refresh failure", async () => {
     const nowSpy = jest.spyOn(Date, "now").mockReturnValue(1760000000000);
     getPrices
