@@ -72,8 +72,23 @@ describe("API response contracts", () => {
   });
 
   test("validates intent submission response fields", () => {
-    const response = { intent: { id: "intent-1" } };
-    expect(parseIntentSubmissionResponse(response)).toBe(response);
-    expect(() => parseIntentSubmissionResponse({})).toThrow("intent.intent");
+    const expected = { maker: "alice", action: "swap", amount: "1.25", from_asset: "ETH", to_asset: "XAN" };
+    const matchingResponse = {
+      intent: { id: "intent-1", maker: "alice", action: "swap", amount: 1.25, from_asset: "ETH", to_asset: "XAN", status: "pending" },
+    };
+    expect(parseIntentSubmissionResponse(expected, matchingResponse)).toBe(matchingResponse);
+    expect(() => parseIntentSubmissionResponse(expected, {})).toThrow("intent.intent");
+    expect(() => parseIntentSubmissionResponse(expected, {
+      intent: { ...matchingResponse.intent, maker: "mallory" },
+    })).toThrow("returned intent does not match the submitted intent");
+    expect(() => parseIntentSubmissionResponse(expected, {
+      intent: { ...matchingResponse.intent, from_asset: "BTC" },
+    })).toThrow("returned intent does not match the submitted intent");
+    expect(() => parseIntentSubmissionResponse(expected, {
+      intent: { ...matchingResponse.intent, to_asset: "USDC" },
+    })).toThrow("returned intent does not match the submitted intent");
+    expect(() => parseIntentSubmissionResponse(expected, {
+      intent: { ...matchingResponse.intent, amount: "10" },
+    })).toThrow("returned intent does not match the submitted intent");
   });
 });

@@ -90,8 +90,25 @@ export function parseTransferSubmissionResponse(expectedTransfer, value) {
   return response;
 }
 
-export function parseIntentSubmissionResponse(value) {
+export function parseIntentSubmissionResponse(expectedIntent, value) {
   const response = rejectErrorEnvelope("intent", requireObject("intent", value));
-  requireObject("intent.intent", response.intent);
+  const returnedIntent = requireObject("intent.intent", response.intent);
+  let amountMatches = false;
+  try {
+    amountMatches = Boolean(expectedIntent)
+      && compareDecimals(returnedIntent.amount, expectedIntent.amount) === 0;
+  } catch {
+    amountMatches = false;
+  }
+  if (
+    !expectedIntent
+    || returnedIntent.maker !== expectedIntent.maker
+    || returnedIntent.action !== expectedIntent.action
+    || returnedIntent.from_asset !== expectedIntent.from_asset
+    || returnedIntent.to_asset !== expectedIntent.to_asset
+    || !amountMatches
+  ) {
+    throw new ApiContractError("intent", "returned intent does not match the submitted intent.", response);
+  }
   return response;
 }
