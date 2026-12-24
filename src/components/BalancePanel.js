@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { calculatePortfolio } from "../domain/portfolio";
-import { buildPortfolioAssetView } from "../domain/portfolioView";
+import { buildPortfolioAssetView, getPortfolioStatusCounts } from "../domain/portfolioView";
 import { formatDecimalFixed } from "../domain/decimal";
 import { createPortfolioCsv, downloadPortfolioCsv } from "../domain/portfolioExport";
 
@@ -53,6 +53,7 @@ export default function BalancePanel({
   const [portfolioExportError, setPortfolioExportError] = useState("");
   const portfolio = calculatePortfolio(balance && balance.balances, prices);
   const visibleAssets = buildPortfolioAssetView(portfolio.assets, assetQuery, assetSort, hideZeroBalances, valuationFilter);
+  const valuationCounts = getPortfolioStatusCounts(portfolio.assets);
 
   function exportVisibleAssets() {
     try {
@@ -119,10 +120,10 @@ export default function BalancePanel({
                 onChange={(event) => setValuationFilter(event.target.value)}
                 style={{ display: "block", padding: "9px", marginTop: "4px" }}
               >
-                <option value="all">All holdings</option>
-                <option value="priced">Priced only</option>
-                <option value="unpriced">Unpriced only</option>
-                <option value="invalid">Invalid balances only</option>
+                <option value="all">All holdings ({valuationCounts.all})</option>
+                <option value="priced">Priced only ({valuationCounts.priced})</option>
+                <option value="unpriced">Unpriced only ({valuationCounts.unpriced})</option>
+                <option value="invalid">Invalid balances only ({valuationCounts.invalid})</option>
               </select>
             </label>
             <label style={{ display: "flex", alignItems: "center", gap: "6px", paddingTop: "18px" }}>
