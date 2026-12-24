@@ -6,6 +6,7 @@ import {
   parseIntentSubmissionResponse,
   parsePricesResponse,
   parseTransferResponse,
+  parseTransferSubmissionResponse,
 } from "./contracts";
 
 describe("API response contracts", () => {
@@ -47,6 +48,27 @@ describe("API response contracts", () => {
     const response = { senderBalance: { balances: { ETH: "1" } }, tx: { id: "tx-1" } };
     expect(parseTransferResponse(response)).toBe(response);
     expect(() => parseTransferResponse({ tx: {} })).toThrow("send.senderBalance");
+  });
+
+  test("validates that the returned transfer matches the submitted sender, recipient, asset and amount", () => {
+    const expected = { from: "alice", to: "bob", token: "ETH", amount: "1.25" };
+    const response = {
+      senderBalance: { balances: { ETH: "3.75" } },
+      tx: { id: "tx-1", from: "alice", to: "bob", token: "ETH", amount: 1.25 },
+    };
+    expect(parseTransferSubmissionResponse(expected, response)).toBe(response);
+    expect(() => parseTransferSubmissionResponse(expected, {
+      ...response, tx: { ...response.tx, from: "mallory" },
+    })).toThrow("returned transaction does not match the submitted transfer");
+    expect(() => parseTransferSubmissionResponse(expected, {
+      ...response, tx: { ...response.tx, to: "carol" },
+    })).toThrow("returned transaction does not match the submitted transfer");
+    expect(() => parseTransferSubmissionResponse(expected, {
+      ...response, tx: { ...response.tx, token: "BTC" },
+    })).toThrow("returned transaction does not match the submitted transfer");
+    expect(() => parseTransferSubmissionResponse(expected, {
+      ...response, tx: { ...response.tx, amount: "9" },
+    })).toThrow("returned transaction does not match the submitted transfer");
   });
 
   test("validates intent submission response fields", () => {
