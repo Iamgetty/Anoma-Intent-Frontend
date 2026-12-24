@@ -38,7 +38,7 @@ function App() {
   const [faucetPending, setFaucetPending] = useState(false);
   const [faucetError, setFaucetError] = useState("");
   const [faucetSuccess, setFaucetSuccess] = useState("");
-  const faucetLock = useRef(false);
+  const faucetLocksRef = useRef(new Set());
   const { balance, prices, txs, intents, setBalance, setTxs, setIntents, balanceError, transactionsError, intentsError, pricesError, refreshBalance, refreshActivity, refreshPrices } = useWalletData(user);
 
   // Send form
@@ -63,12 +63,11 @@ function App() {
     if (nextUser === user) return;
     accountGenerationRef.current += 1;
     copyLock.current = false;
-    faucetLock.current = false;
     activeUserRef.current = nextUser;
     setCopyPending(false);
     setCopyError("");
     setCopySuccess("");
-    setFaucetPending(false);
+    setFaucetPending(faucetLocksRef.current.has(nextUser));
     setFaucetError("");
     setFaucetSuccess("");
     setTransferPending(transferLocksRef.current.has(nextUser));
@@ -86,27 +85,24 @@ function App() {
 
   // Faucet
   async function requestFaucet() {
-    const requestGeneration = accountGenerationRef.current;
     const requestUser = user;
-    if (faucetLock.current) return;
-    faucetLock.current = true;
+    if (faucetLocksRef.current.has(requestUser)) return;
+    faucetLocksRef.current.add(requestUser);
     setFaucetPending(true);
     setFaucetError("");
     setFaucetSuccess("");
     try {
       const data = await requestFaucetApi(requestUser);
-      if (requestGeneration !== accountGenerationRef.current) return;
+      if (activeUserRef.current !== requestUser) return;
       setBalance(data);
       setFaucetSuccess("Demo funds updated.");
     } catch (error) {
-      if (requestGeneration === accountGenerationRef.current) {
+      if (activeUserRef.current === requestUser) {
         setFaucetError(formatApiError(error, "Unable to request demo funds."));
       }
     } finally {
-      if (requestGeneration === accountGenerationRef.current) {
-        faucetLock.current = false;
-        setFaucetPending(false);
-      }
+      faucetLocksRef.current.delete(requestUser);
+      if (activeUserRef.current === requestUser) setFaucetPending(false);
     }
   }
 

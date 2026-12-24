@@ -1,7 +1,7 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
-import { getBalance, getIntents, getPrices, getTransactions, sendTransaction, submitIntent } from "./api/client";
+import { getBalance, getIntents, getPrices, getTransactions, requestFaucet, sendTransaction, submitIntent } from "./api/client";
 
 jest.mock("./api/client", () => ({
   getBalance: jest.fn(),
@@ -130,6 +130,39 @@ describe("wallet request lifecycle", () => {
       intent: { id: "bob-intent", maker: "bob", action: "swap", amount: 1, from_asset: "ETH", to_asset: "XAN", status: "pending" },
     }));
     expect(screen.getByText(/Backend status: pending/)).toBeTruthy();
+  });
+
+
+  test("keeps faucet requests locked per account while allowing another account to request funds", async () => {
+    let resolveAlice;
+    let resolveBob;
+    getBalance.mockImplementation(async (user) => ({ user, balances: {} }));
+    requestFaucet
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveAlice = resolve; }))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveBob = resolve; }));
+
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "Request demo funds" }));
+    await waitFor(() => expect(requestFaucet).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: "bob" } });
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("button", { name: "Request demo funds" }));
+    await waitFor(() => expect(requestFaucet).toHaveBeenCalledTimes(2));
+
+    fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: "alice" } });
+    await waitFor(() => expect(screen.getByLabelText("Account ID").value).toBe("alice"));
+    expect(screen.getByRole("button", { name: "Requesting…" }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Requesting…" }));
+    expect(requestFaucet).toHaveBeenCalledTimes(2);
+
+    await act(async () => resolveAlice({ user: "alice", balances: { ETH: "5" } }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Request demo funds" }).disabled).toBe(false));
+    expect(screen.getByText("Demo funds updated.")).toBeTruthy();
+
+    await act(async () => resolveBob({ user: "bob", balances: { ETH: "5" } }));
+    expect(screen.getByText("Demo funds updated.")).toBeTruthy();
   });
 
   test("does not keep the market refresh interval after unmount", async () => {
