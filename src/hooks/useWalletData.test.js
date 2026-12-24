@@ -18,13 +18,18 @@ describe("useWalletData", () => {
     getTransactions.mockResolvedValue([]);
   });
 
-  test("loads account and market data with one cancellation signal", async () => {
+  test("loads account and market data with independent cancellation signals", async () => {
     const { result } = renderHook(() => useWalletData("alice", 0));
     await waitFor(() => expect(result.current.balance).toMatchObject({ user: "alice" }));
-    const signal = getBalance.mock.calls[0][1].signal;
-    expect(getTransactions.mock.calls[0][0].signal).toBe(signal);
-    expect(getIntents.mock.calls[0][0].signal).toBe(signal);
-    expect(getPrices.mock.calls[0][0].signal).toBe(signal);
+    const signals = [
+      getBalance.mock.calls[0][1].signal,
+      getTransactions.mock.calls[0][0].signal,
+      getIntents.mock.calls[0][0].signal,
+      getPrices.mock.calls[0][0].signal,
+    ];
+    signals.forEach((signal) => expect(signal).toBeInstanceOf(AbortSignal));
+    expect(signals[1]).toBe(signals[2]);
+    expect(new Set(signals).size).toBe(3);
     expect(result.current.prices.ethereum.usd).toBe(3000);
   });
 
@@ -126,6 +131,33 @@ describe("useWalletData", () => {
     act(() => jest.advanceTimersByTime(30000));
     expect(getPrices).toHaveBeenCalledTimes(1);
     jest.useRealTimers();
+  });
+
+  test("retries only the selected wallet resource", async () => {
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
+    expect(getTransactions).toHaveBeenCalledTimes(1);
+    expect(getIntents).toHaveBeenCalledTimes(1);
+    expect(getPrices).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.refreshBalance());
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(2));
+    expect(getTransactions).toHaveBeenCalledTimes(1);
+    expect(getIntents).toHaveBeenCalledTimes(1);
+    expect(getPrices).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.refreshActivity());
+    await waitFor(() => {
+      expect(getTransactions).toHaveBeenCalledTimes(2);
+      expect(getIntents).toHaveBeenCalledTimes(2);
+    });
+    expect(getBalance).toHaveBeenCalledTimes(2);
+    expect(getPrices).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.refreshPrices());
+    await waitFor(() => expect(getPrices).toHaveBeenCalledTimes(2));
+    expect(getBalance).toHaveBeenCalledTimes(2);
+    expect(getTransactions).toHaveBeenCalledTimes(2);
   });
 
   test("allows callers to update returned wallet data state", async () => {
