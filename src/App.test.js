@@ -90,6 +90,19 @@ describe("wallet screen integration", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Sender and recipient must be different.");
   });
 
+  test("blocks transfers when the last successful balance is stale", async () => {
+    getBalance.mockResolvedValueOnce({ user: "alice", balances: { ETH: "5" } })
+      .mockRejectedValueOnce(new Error("Balance refresh failed"));
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh balance" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Balance refresh failed"));
+    expect(screen.getByRole("button", { name: "Send" }).disabled).toBe(true);
+    fireEvent.submit(screen.getByRole("form", { name: "Send Tokens" }));
+    expect(sendTransaction).not.toHaveBeenCalled();
+  });
+
   test("blocks transfers while the selected account balance is unavailable", async () => {
     getBalance.mockRejectedValueOnce(new Error("Balance service offline"));
     render(<App />);
@@ -99,7 +112,7 @@ describe("wallet screen integration", () => {
     fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(sendTransaction).not.toHaveBeenCalled();
-    expect((await screen.findByRole("alert")).textContent).toContain("Current balance cannot be verified. Refresh before sending.");
+    expect((await screen.findByRole("alert")).textContent).toContain("Balance service offline");
   });
 
   test("submits normalized transfer data", async () => {
