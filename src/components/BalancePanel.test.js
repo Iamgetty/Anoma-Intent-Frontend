@@ -433,7 +433,7 @@ describe("BalancePanel", () => {
         pricesError="Price provider offline"
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
-        onRetry={onRetry}
+        onRetryPrices={onRetry}
       />
     );
     expect(screen.getByRole("alert").textContent).toContain("Price provider offline");
