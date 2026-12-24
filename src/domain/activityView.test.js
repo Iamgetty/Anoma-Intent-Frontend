@@ -124,6 +124,25 @@ describe("buildActivityView", () => {
     });
   });
 
+  test("filters transfers sent by and received by the selected account", () => {
+    const records = [
+      { id: "sent", from: "alice", to: "bob" },
+      { id: "received", from: "carol", to: "alice" },
+      { id: "other", from: "bob", to: "carol" },
+    ];
+    expect(buildActivityView(records, [{ id: "intent", maker: "alice" }], "all", "newest", "", "", "all", "sent", "alice"))
+      .toMatchObject({ transactions: [{ id: "sent" }], intents: [] });
+    expect(buildActivityView(records, [], "all", "newest", "", "", "all", "received", "alice").transactions)
+      .toEqual([{ id: "received", from: "carol", to: "alice" }]);
+  });
+
+  test("fails closed for direction filters without a selected account or known direction", () => {
+    expect(buildActivityView([{ from: "alice", to: "bob" }], [], "all", "newest", "", "", "all", "sent").transactions)
+      .toEqual([]);
+    expect(buildActivityView([{ from: "alice", to: "bob" }], [], "all", "newest", "", "", "all", "unknown", "alice").transactions)
+      .toEqual([]);
+  });
+
   test("returns zeroed status counts for unavailable collections", () => {
     expect(getActivityStatusCounts(null, undefined)).toEqual({
       all: 0,
