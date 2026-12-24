@@ -102,18 +102,18 @@ describe("BalancePanel", () => {
   test("announces the number of visible holdings after filters are applied", () => {
     render(
       <BalancePanel
-        balance={{ balances: { ETH: "2", BTC: "1", XAN: "5" } }}
+        balance={{ balances: { ETH: "2", BTC: "1", XAN: "5", USDT: "0" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
       />
     );
-    expect(screen.getByText("Showing 3 of 3 holdings")).toBeTruthy();
+    expect(screen.getByText("Showing 4 of 4 holdings")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "eth" } });
-    expect(screen.getByText("Showing 1 of 3 holdings")).toBeTruthy();
+    expect(screen.getByText("Showing 1 of 4 holdings")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "Hide zero balances" }));
-    expect(screen.getByText("Showing 3 of 3 holdings")).toBeTruthy();
+    expect(screen.getByText("Showing 3 of 4 holdings")).toBeTruthy();
   });
 
   test("filters portfolio assets by symbol without hiding unpriced holdings permanently", () => {
