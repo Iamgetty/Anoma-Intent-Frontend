@@ -47,7 +47,7 @@ describe("BalancePanel", () => {
         onRequestDemoFunds={jest.fn()}
       />
     );
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "eth" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "ethereum" } });
     fireEvent.click(screen.getByRole("button", { name: "Export visible assets (CSV)" }));
     expect(createPortfolioCsv).toHaveBeenCalledWith([
       expect.objectContaining({ symbol: "ETH", amount: "2" }),
