@@ -22,6 +22,15 @@ describe("TransferForm", () => {
     expect(screen.getByRole("textbox", { name: "Transfer amount" }).disabled).toBe(true);
   });
 
+  test("blocks sending and offers a balance retry when the balance is stale", () => {
+    const onRetryBalance = jest.fn();
+    render(<TransferForm {...props} balanceError="Balance service offline" onRetryBalance={onRetryBalance} />);
+    expect(screen.getByRole("button", { name: "Send" }).disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toContain("The last balance may be stale.");
+    fireEvent.click(screen.getByRole("button", { name: "Retry balance loading" }));
+    expect(onRetryBalance).toHaveBeenCalledTimes(1);
+  });
+
   test("announces errors and successful submission accessibly", () => {
     render(<TransferForm {...props} error="Transfer rejected" successMessage="Transfer submitted successfully." />);
     expect(screen.getByRole("alert").textContent).toBe("Transfer rejected");
