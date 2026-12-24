@@ -37,6 +37,7 @@ export default function IntentForm({
       <form aria-labelledby="intent-form-heading" aria-describedby="intent-backend-limit" onSubmit={onSubmit}>
         <DecimalAmountInput label="Intent amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={pending} />
         <AvailableBalanceHint asset={fromAsset} amount={availableBalance} />
+        {!balanceError && onRetryBalance && <button type="button" onClick={onRetryBalance} disabled={pending}>Refresh balance</button>}
         {balanceError && (
           <div role="alert">
             <p>Balance refresh failed: {balanceError}. The last balance may be stale.</p>
