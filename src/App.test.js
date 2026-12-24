@@ -140,7 +140,7 @@ describe("wallet screen integration", () => {
       to_asset: "XAN",
     }));
     expect(await screen.findByText(
-      "Intent recorded as pending. No solver quote or swap execution was produced."
+      "Intent recorded. Backend status: not reported. No solver quote or swap execution was produced."
     )).toBeTruthy();
   });
 
