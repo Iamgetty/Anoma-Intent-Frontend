@@ -19,6 +19,11 @@ function PortfolioSummary({ portfolio }) {
         {portfolio.isComplete ? "Estimated portfolio value" : "Estimated value of priced assets"}
       </p>
       <p style={{ margin: "6px 0", fontSize: "24px", fontWeight: "bold" }}>${formatDecimalFixed(portfolio.pricedValueUsd, 2)} USD</p>
+      {portfolio.topHoldingSymbol && (
+        <p style={{ margin: "8px 0 0", color: "#cbd5e1", fontSize: "12px" }}>
+          Largest priced holding: {portfolio.topHoldingSymbol} ({formatDecimalFixed(portfolio.topHoldingAllocationPercent, 2)}%)
+        </p>
+      )}
       {!portfolio.isComplete && (
         <p style={{ margin: 0, color: "#fbbf24", fontSize: "12px" }}>
           Partial estimate. Unpriced: {portfolio.unpricedSymbols.join(", ") || "none"}.

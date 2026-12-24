@@ -3,7 +3,7 @@ import { getAssetPriceDecimal } from "./assets";
 
 export function calculatePortfolio(balances, prices) {
   if (!balances || typeof balances !== "object" || Array.isArray(balances)) {
-    return Object.freeze({ assets: Object.freeze([]), pricedValueUsd: null, isComplete: false, unpricedSymbols: Object.freeze([]), invalidSymbols: Object.freeze([]) });
+    return Object.freeze({ assets: Object.freeze([]), pricedValueUsd: null, isComplete: false, unpricedSymbols: Object.freeze([]), invalidSymbols: Object.freeze([]), topHoldingSymbol: null, topHoldingAllocationPercent: null });
   }
   const assets = [];
   const unpricedSymbols = [];
@@ -37,8 +37,15 @@ export function calculatePortfolio(balances, prices) {
       : null;
     return Object.freeze({ ...asset, allocationPercent });
   });
+  const topHolding = valuedAssets.reduce((current, asset) => {
+    if (asset.allocationPercent === null) return current;
+    if (current === null || compareDecimals(asset.allocationPercent, current.allocationPercent) > 0) return asset;
+    return current;
+  }, null);
   return Object.freeze({
     assets: Object.freeze(valuedAssets),
+    topHoldingSymbol: topHolding ? topHolding.symbol : null,
+    topHoldingAllocationPercent: topHolding ? topHolding.allocationPercent : null,
     pricedValueUsd,
     isComplete: assets.length > 0 && unpricedSymbols.length === 0 && invalidSymbols.length === 0,
     unpricedSymbols: Object.freeze(unpricedSymbols),
