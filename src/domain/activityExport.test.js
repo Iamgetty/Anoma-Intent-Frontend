@@ -23,7 +23,7 @@ describe("wallet activity CSV export", () => {
       status: "pending",
       created_at: "2026-12-24T10:00:00Z",
     }]);
-    expect(csv.split("\\r\\n")[1]).toBe(
+    expect(csv.split("\r\n")[1]).toBe(
       '"intent","intent-time","","","alice","2","ETH -> XAN","pending","","2026-12-24T10:00:00Z"'
     );
   });
