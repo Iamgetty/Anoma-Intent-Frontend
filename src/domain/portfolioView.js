@@ -13,7 +13,7 @@ function compareNullableDecimals(left, right, direction = "asc") {
  * Filter and sort the calculated portfolio rows without mutating the source array.
  * Assets without a valid amount/value remain visible and sort after valid rows.
  */
-export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", hideZeroBalances = false) {
+export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", hideZeroBalances = false, valuationFilter = "all") {
   const safeAssets = Array.isArray(assets) ? assets : [];
   const normalizedQuery = typeof query === "string" ? query.trim().toLowerCase() : "";
   const filtered = safeAssets.filter((asset) => {
@@ -22,6 +22,12 @@ export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", h
     const searchableText = `${asset.symbol} ${assetName}`.toLowerCase();
     if (!searchableText.includes(normalizedQuery)) return false;
     if (hideZeroBalances && asset.amount !== null && compareDecimals(asset.amount, "0") === 0) return false;
+    const valuationStatus = asset.amount === null
+      ? "invalid"
+      : asset.priceUsd === null || asset.valueUsd === null
+        ? "unpriced"
+        : "priced";
+    if (valuationFilter !== "all" && valuationStatus !== valuationFilter) return false;
     return true;
   });
   return filtered
