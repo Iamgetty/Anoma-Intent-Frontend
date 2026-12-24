@@ -90,6 +90,18 @@ describe("wallet screen integration", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Sender and recipient must be different.");
   });
 
+  test("blocks transfers while the selected account balance is unavailable", async () => {
+    getBalance.mockRejectedValueOnce(new Error("Balance service offline"));
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.any(Object)));
+    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
+    fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), { target: { value: "bob" } });
+    fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(sendTransaction).not.toHaveBeenCalled();
+    expect((await screen.findByRole("alert")).textContent).toContain("Current balance cannot be verified. Refresh before sending.");
+  });
+
   test("submits normalized transfer data", async () => {
     render(<App />);
     await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
