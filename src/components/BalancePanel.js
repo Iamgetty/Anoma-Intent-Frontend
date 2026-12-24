@@ -141,6 +141,9 @@ export default function BalancePanel({
             Export visible assets (CSV)
           </button>
           {portfolioExportError && <p role="alert">{portfolioExportError}</p>}
+          <p role="status" aria-live="polite" style={{ margin: "0 0 10px", color: "#94a3b8", fontSize: "12px" }}>
+            Showing {visibleAssets.length} of {portfolio.assets.length} holdings
+          </p>
           {visibleAssets.length > 0 ? (
             <div style={{ display: "grid", gap: "15px" }}>
               {visibleAssets.map((asset) => {
