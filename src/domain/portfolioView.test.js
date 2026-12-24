@@ -1,4 +1,4 @@
-import { buildPortfolioAssetView } from "./portfolioView";
+import { buildPortfolioAssetView, getPortfolioStatusCounts } from "./portfolioView";
 
 describe("buildPortfolioAssetView", () => {
   const assets = [
@@ -50,6 +50,15 @@ describe("buildPortfolioAssetView", () => {
     expect(buildPortfolioAssetView(equal, "", "allocation").map((asset) => asset.symbol))
       .toEqual(["ETH", "BTC", "XAN"]);
     expect(equal.map((asset) => asset.symbol)).toEqual(["ETH", "BTC", "XAN"]);
+  });
+
+  test("counts all, priced, unpriced and invalid portfolio rows", () => {
+    expect(getPortfolioStatusCounts([
+      { symbol: "ETH", amount: "1", priceUsd: "10", valueUsd: "10" },
+      { symbol: "XAN", amount: "2", priceUsd: null, valueUsd: null },
+      { symbol: "BAD", amount: null, priceUsd: null, valueUsd: null },
+    ])).toEqual({ all: 3, priced: 1, unpriced: 1, invalid: 1 });
+    expect(getPortfolioStatusCounts(null)).toEqual({ all: 0, priced: 0, unpriced: 0, invalid: 0 });
   });
 
   test("filters holdings by priced, unpriced and invalid valuation status", () => {
