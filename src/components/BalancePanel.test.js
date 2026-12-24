@@ -117,6 +117,19 @@ describe("BalancePanel", () => {
     expect(screen.getByLabelText("XAN balance")).toBeTruthy();
   });
 
+  test("explains when the selected valuation filter has no matching holdings", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { XAN: "5" } }}
+        prices={{}}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter by valuation status" }), { target: { value: "priced" } });
+    expect(screen.getByRole("status").textContent).toBe("No holdings match the selected filters.");
+  });
+
   test("filters portfolio holdings by valuation status and exports only those rows", () => {
     render(
       <BalancePanel
