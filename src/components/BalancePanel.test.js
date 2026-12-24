@@ -99,6 +99,27 @@ describe("BalancePanel", () => {
     expect(screen.getByLabelText("XAN balance")).toBeTruthy();
   });
 
+  test("clears portfolio search and restores all matching holdings", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "2", BTC: "1", XAN: "100" } }}
+        prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    const search = screen.getByRole("searchbox", { name: "Search portfolio assets" });
+    fireEvent.change(search, { target: { value: "ethereum" } });
+    expect(screen.getByLabelText("ETH balance")).toBeTruthy();
+    expect(screen.queryByLabelText("BTC balance")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear portfolio search" }));
+    expect(search.value).toBe("");
+    expect(screen.getByLabelText("ETH balance")).toBeTruthy();
+    expect(screen.getByLabelText("BTC balance")).toBeTruthy();
+    expect(screen.getByLabelText("XAN balance")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Clear portfolio search" })).toBeNull();
+  });
+
   test("sorts assets by exact USD value while keeping unpriced assets last", () => {
     const { container } = render(
       <BalancePanel
