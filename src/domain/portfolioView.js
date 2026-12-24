@@ -1,4 +1,5 @@
 import { compareDecimals } from "./decimal";
+import { getAsset } from "./assets";
 
 function compareNullableDecimals(left, right, direction = "asc") {
   if (left === null && right !== null) return 1;
@@ -16,7 +17,10 @@ export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", h
   const safeAssets = Array.isArray(assets) ? assets : [];
   const normalizedQuery = typeof query === "string" ? query.trim().toLowerCase() : "";
   const filtered = safeAssets.filter((asset) => {
-    if (!asset || typeof asset.symbol !== "string" || !asset.symbol.toLowerCase().includes(normalizedQuery)) return false;
+    if (!asset || typeof asset.symbol !== "string") return false;
+    const assetName = getAsset(asset.symbol)?.name || "";
+    const searchableText = `${asset.symbol} ${assetName}`.toLowerCase();
+    if (!searchableText.includes(normalizedQuery)) return false;
     if (hideZeroBalances && asset.amount !== null && compareDecimals(asset.amount, "0") === 0) return false;
     return true;
   });
