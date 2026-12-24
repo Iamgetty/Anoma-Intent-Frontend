@@ -1,4 +1,4 @@
-import { buildPortfolioAssetView } from "./portfolioView";
+import { buildPortfolioAssetView, getPortfolioStatusCounts } from "./portfolioView";
 
 describe("buildPortfolioAssetView", () => {
   const assets = [
@@ -55,6 +55,41 @@ describe("buildPortfolioAssetView", () => {
     expect(buildPortfolioAssetView(equal, "", "allocation").map((asset) => asset.symbol))
       .toEqual(["ETH", "BTC", "XAN"]);
     expect(equal.map((asset) => asset.symbol)).toEqual(["ETH", "BTC", "XAN"]);
+  });
+
+  test("counts all, priced, unpriced and invalid portfolio rows", () => {
+    expect(getPortfolioStatusCounts([
+      { symbol: "ETH", amount: "1", priceUsd: "10", valueUsd: "10" },
+      { symbol: "XAN", amount: "2", priceUsd: null, valueUsd: null },
+      { symbol: "BAD", amount: null, priceUsd: null, valueUsd: null },
+    ])).toEqual({ all: 3, priced: 1, unpriced: 1, invalid: 1 });
+    expect(getPortfolioStatusCounts(null)).toEqual({ all: 0, priced: 0, unpriced: 0, invalid: 0 });
+  });
+
+  test("filters holdings by priced, unpriced and invalid valuation status", () => {
+    const mixed = [
+      { symbol: "ETH", amount: "1", priceUsd: "10", valueUsd: "10" },
+      { symbol: "XAN", amount: "2", priceUsd: null, valueUsd: null },
+      { symbol: "BAD", amount: null, priceUsd: null, valueUsd: null },
+    ];
+    expect(buildPortfolioAssetView(mixed, "", "symbol", false, "priced").map((asset) => asset.symbol))
+      .toEqual(["ETH"]);
+    expect(buildPortfolioAssetView(mixed, "", "symbol", false, "unpriced").map((asset) => asset.symbol))
+      .toEqual(["XAN"]);
+    expect(buildPortfolioAssetView(mixed, "", "symbol", false, "invalid").map((asset) => asset.symbol))
+      .toEqual(["BAD"]);
+    expect(buildPortfolioAssetView(mixed).map((asset) => asset.symbol))
+      .toEqual(["BAD", "ETH", "XAN"]);
+  });
+
+  test("combines valuation filtering with search, sorting and zero hiding", () => {
+    const mixed = [
+      { symbol: "ETH", amount: "0", priceUsd: "10", valueUsd: "0" },
+      { symbol: "BTC", amount: "1", priceUsd: "100", valueUsd: "100" },
+      { symbol: "XAN", amount: "2", priceUsd: null, valueUsd: null },
+    ];
+    expect(buildPortfolioAssetView(mixed, "b", "value", true, "priced").map((asset) => asset.symbol))
+      .toEqual(["BTC"]);
   });
 
   test("hides exact zero balances while preserving non-zero and invalid rows", () => {

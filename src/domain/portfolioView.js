@@ -13,7 +13,7 @@ function compareNullableDecimals(left, right, direction = "asc") {
  * Filter and sort the calculated portfolio rows without mutating the source array.
  * Assets without a valid amount/value remain visible and sort after valid rows.
  */
-export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", hideZeroBalances = false) {
+export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", hideZeroBalances = false, valuationFilter = "all") {
   const safeAssets = Array.isArray(assets) ? assets : [];
   const normalizedQuery = typeof query === "string" ? query.trim().toLowerCase() : "";
   const filtered = safeAssets.filter((asset) => {
@@ -22,6 +22,12 @@ export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", h
     const searchableText = `${asset.symbol} ${assetName}`.toLowerCase();
     if (!searchableText.includes(normalizedQuery)) return false;
     if (hideZeroBalances && asset.amount !== null && compareDecimals(asset.amount, "0") === 0) return false;
+    const valuationStatus = asset.amount === null
+      ? "invalid"
+      : asset.priceUsd === null || asset.valueUsd === null
+        ? "unpriced"
+        : "priced";
+    if (valuationFilter !== "all" && valuationStatus !== valuationFilter) return false;
     return true;
   });
   return filtered
@@ -44,4 +50,21 @@ export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", h
       return comparison || left.index - right.index;
     })
     .map(({ asset }) => asset);
+}
+
+/** Count each valuation state for a portfolio without changing the supplied rows. */
+export function getPortfolioStatusCounts(assets) {
+  const counts = { all: 0, priced: 0, unpriced: 0, invalid: 0 };
+  (Array.isArray(assets) ? assets : []).forEach((asset) => {
+    if (!asset || typeof asset !== "object") return;
+    counts.all += 1;
+    if (asset.amount === null) {
+      counts.invalid += 1;
+    } else if (asset.priceUsd === null || asset.valueUsd === null) {
+      counts.unpriced += 1;
+    } else {
+      counts.priced += 1;
+    }
+  });
+  return Object.freeze(counts);
 }

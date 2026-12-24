@@ -117,6 +117,49 @@ describe("BalancePanel", () => {
     expect(screen.getByLabelText("XAN balance")).toBeTruthy();
   });
 
+  test("explains when the selected valuation filter has no matching holdings", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { XAN: "5" } }}
+        prices={{}}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter by valuation status" }), { target: { value: "priced" } });
+    expect(screen.getByRole("status").textContent).toBe("No holdings match the selected filters.");
+  });
+
+  test("filters portfolio holdings by valuation status and exports only those rows", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "1", XAN: "5", BTC: "-1" } }}
+        prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    const filter = screen.getByRole("combobox", { name: "Filter by valuation status" });
+    expect(screen.getByRole("option", { name: "All holdings (3)" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Priced only (1)" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Unpriced only (1)" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Invalid balances only (1)" })).toBeTruthy();
+    fireEvent.change(filter, { target: { value: "priced" } });
+    expect(screen.getByLabelText("ETH balance")).toBeTruthy();
+    expect(screen.queryByLabelText("XAN balance")).toBeNull();
+    expect(screen.queryByLabelText("BTC balance")).toBeNull();
+    fireEvent.change(filter, { target: { value: "unpriced" } });
+    expect(screen.getByLabelText("XAN balance")).toBeTruthy();
+    expect(screen.queryByLabelText("ETH balance")).toBeNull();
+    fireEvent.change(filter, { target: { value: "invalid" } });
+    expect(screen.getByLabelText("BTC balance")).toBeTruthy();
+    expect(screen.queryByLabelText("XAN balance")).toBeNull();
+    fireEvent.change(filter, { target: { value: "all" } });
+    expect(screen.getByLabelText("ETH balance")).toBeTruthy();
+    expect(screen.getByLabelText("XAN balance")).toBeTruthy();
+    expect(screen.getByLabelText("BTC balance")).toBeTruthy();
+  });
+
   test("clears portfolio search and restores all matching holdings", () => {
     render(
       <BalancePanel
