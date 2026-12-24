@@ -85,7 +85,6 @@ function App() {
 
   // Faucet
   async function requestFaucet() {
-    const requestGeneration = accountGenerationRef.current;
     const requestUser = user;
     if (faucetLocksRef.current.has(requestUser)) return;
     faucetLocksRef.current.add(requestUser);
