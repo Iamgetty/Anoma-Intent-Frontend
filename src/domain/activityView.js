@@ -49,7 +49,7 @@ export function getActivityStatusCounts(transactions, intents) {
     ...(Array.isArray(transactions) ? transactions : []),
     ...(Array.isArray(intents) ? intents : []),
   ];
-  const byStatus = {};
+  const statusCounts = new Map();
   let missing = 0;
   records.forEach((record) => {
     const status = statusOf(record);
@@ -57,9 +57,9 @@ export function getActivityStatusCounts(transactions, intents) {
       missing += 1;
       return;
     }
-    byStatus[status] = (byStatus[status] || 0) + 1;
+    statusCounts.set(status, (statusCounts.get(status) || 0) + 1);
   });
-  return { all: records.length, byStatus, missing };
+  return { all: records.length, byStatus: Object.fromEntries(statusCounts), missing };
 }
 
 function matchesStatus(record, statusFilter) {
