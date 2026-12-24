@@ -1,5 +1,5 @@
 import {
-  parseBalanceResponse,
+  parseAccountBalanceResponse,
   parseCollectionResponse,
   parseIntentSubmissionResponse,
   parsePricesResponse,
@@ -141,13 +141,13 @@ export async function requestJson(path, options = {}) {
 }
 
 export function getBalance(user, options = {}) {
-  return requestJson("balance", { ...options, query: { user } }).then(parseBalanceResponse);
+  return requestJson("balance", { ...options, query: { user } }).then((data) => parseAccountBalanceResponse(user, data));
 }
 export function getTransactions(options = {}) { return requestJson("txs", options).then((data) => parseCollectionResponse("transactions", data)); }
 export function getIntents(options = {}) { return requestJson("intents", options).then((data) => parseCollectionResponse("intents", data)); }
 export function getPrices(options = {}) { return requestJson("prices", options).then(parsePricesResponse); }
 export function requestFaucet(user, options = {}) {
-  return requestJson("faucet", { ...options, query: { user } }).then(parseBalanceResponse);
+  return requestJson("faucet", { ...options, query: { user } }).then((data) => parseAccountBalanceResponse(user, data));
 }
 export function sendTransaction(transaction, options = {}) {
   return requestJson("send", { ...options, method: "POST", body: JSON.stringify(transaction) }).then(parseTransferResponse);
