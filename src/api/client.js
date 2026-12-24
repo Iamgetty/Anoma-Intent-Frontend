@@ -116,7 +116,17 @@ export async function requestJson(path, options = {}) {
         ...headers,
       },
     });
+    if (controller.signal.aborted) {
+      const abortError = new Error("The operation was aborted.");
+      abortError.name = "AbortError";
+      throw abortError;
+    }
     const payload = await readResponse(response);
+    if (controller.signal.aborted) {
+      const abortError = new Error("The operation was aborted.");
+      abortError.name = "AbortError";
+      throw abortError;
+    }
     if (!response.ok) {
       const message = payload && typeof payload.error === "string"
         ? payload.error
