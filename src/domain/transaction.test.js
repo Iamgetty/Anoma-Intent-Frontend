@@ -45,6 +45,14 @@ describe("wallet form domain validation", () => {
       .toThrow("Insufficient ETH balance. Available: 0 ETH.");
   });
 
+  test("blocks wallet actions when the last balance refresh failed", () => {
+    expect(() => validateSufficientBalance(
+      { token: "ETH", amount: 1 },
+      { balances: { ETH: "5" } },
+      "Balance service offline"
+    )).toThrow("Current balance cannot be verified. Refresh before sending.");
+  });
+
   test("blocks wallet actions when the current balance has not loaded", () => {
     expect(() => validateSufficientBalance({ token: "ETH", amount: 1 }, null))
       .toThrow("Current balance cannot be verified. Refresh before sending.");
