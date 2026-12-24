@@ -35,7 +35,17 @@ describe("portfolio valuation", () => {
     expect(result.topHoldingAllocationPercent).toBe("98.2");
   });
 
-  test("keeps the first asset when priced allocations are tied", () => {
+  test("selects the true largest holding when displayed allocations round to the same percentage", () => {
+    const result = calculatePortfolio(
+      { BTC: "1", ETH: "1.0001" },
+      { bitcoin: { usd: 1 }, ethereum: { usd: 1 } }
+    );
+    expect(result.assets[0].allocationPercent).toBe("50");
+    expect(result.assets[1].allocationPercent).toBe("50");
+    expect(result.topHoldingSymbol).toBe("ETH");
+  });
+
+  test("keeps the first asset when priced values are exactly tied", () => {
     const result = calculatePortfolio(
       { ETH: "1", BTC: "1" },
       { ethereum: { usd: 100 }, bitcoin: { usd: 100 } }
