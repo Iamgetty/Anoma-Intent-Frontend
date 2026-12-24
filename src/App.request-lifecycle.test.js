@@ -22,14 +22,17 @@ describe("wallet request lifecycle", () => {
     getTransactions.mockResolvedValue([]);
   });
 
-  test("passes a shared AbortSignal to wallet data requests", async () => {
+  test("passes independent AbortSignals to wallet data requests", async () => {
     render(<App />);
     await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
-    const signal = getBalance.mock.calls[0][1].signal;
-    expect(signal).toBeInstanceOf(AbortSignal);
-    expect(getTransactions.mock.calls[0][0].signal).toBe(signal);
-    expect(getIntents.mock.calls[0][0].signal).toBe(signal);
-    expect(getPrices.mock.calls[0][0].signal).toBe(signal);
+    const signals = [
+      getBalance.mock.calls[0][1].signal,
+      getTransactions.mock.calls[0][0].signal,
+      getIntents.mock.calls[0][0].signal,
+      getPrices.mock.calls[0][0].signal,
+    ];
+    signals.forEach((signal) => expect(signal).toBeInstanceOf(AbortSignal));
+    expect(new Set(signals).size).toBe(4);
   });
 
   test("aborts prior account requests when the selected account changes", async () => {
