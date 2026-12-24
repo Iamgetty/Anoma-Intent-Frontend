@@ -25,6 +25,22 @@ describe("BalancePanel", () => {
     expect(screen.getByLabelText("ETH balance")).toBeTruthy();
   });
 
+  test("keeps loaded balances visible and labels them after a refresh error", () => {
+    render(
+      <BalancePanel
+        balance={{ user: "alice", balances: { ETH: "2" } }}
+        prices={{ ethereum: { usd: 3000 } }}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+        error="Balance service unavailable"
+        onRetry={jest.fn()}
+      />
+    );
+    expect(screen.getByLabelText("ETH balance")).toBeTruthy();
+    expect(screen.getByText("Showing the last successfully loaded balances.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry balance loading" })).toBeTruthy();
+  });
+
   test("does not invent a valuation when the quote is unavailable", () => {
     render(
       <BalancePanel

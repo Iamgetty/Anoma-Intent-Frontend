@@ -23,7 +23,6 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   const refresh = useCallback(() => setRefreshKey((value) => value + 1), []);
 
   const loadData = useCallback((signal) => {
-    setBalance(null);
     setBalanceError(null);
     setTransactionsError(null);
     setIntentsError(null);
@@ -36,7 +35,6 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
       })
       .catch((error) => {
         if (!signal || !signal.aborted) {
-          setBalance(null);
           setBalanceError(formatApiError(error, "Unable to load balances."));
         }
       });
@@ -50,7 +48,6 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
       })
       .catch((error) => {
         if (!signal || !signal.aborted) {
-          setTxs([]);
           setTransactionsError(formatApiError(error, "Unable to load transactions."));
         }
       });
@@ -64,7 +61,6 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
       })
       .catch((error) => {
         if (!signal || !signal.aborted) {
-          setIntents([]);
           setIntentsError(formatApiError(error, "Unable to load intents."));
         }
       });

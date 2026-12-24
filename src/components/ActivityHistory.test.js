@@ -17,6 +17,20 @@ describe("ActivityHistory", () => {
     expect(screen.getByRole("list", { name: "Intents" })).toBeTruthy();
   });
 
+  test("keeps the last loaded intents visible when a refresh error occurs", () => {
+    render(
+      <ActivityHistory
+        transactions={[]}
+        intents={[{ id: "intent-stale", maker: "alice", amount: 1, from_asset: "ETH", to_asset: "XAN" }]}
+        intentsError="Intent service unavailable"
+        onRetry={jest.fn()}
+      />
+    );
+    expect(screen.getByText("Intent service unavailable")).toBeTruthy();
+    expect(screen.getByText("Showing the last successfully loaded intents.")).toBeTruthy();
+    expect(screen.getByText("alice wants to swap 1 ETH → XAN")).toBeTruthy();
+  });
+
   test("renders empty states without inventing history", () => {
     render(<ActivityHistory transactions={[]} intents={[]} />);
     expect(screen.getByText("No transactions yet")).toBeTruthy();
@@ -44,6 +58,20 @@ describe("ActivityHistory", () => {
     expect(screen.getByText("Intent feed unavailable")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Retry activity loading" })[0]);
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  test("keeps the last loaded transfers visible when a refresh error occurs", () => {
+    render(
+      <ActivityHistory
+        transactions={[{ id: "tx-stale", from: "alice", to: "bob", amount: 2, token: "ETH" }]}
+        intents={[]}
+        transactionsError="Transaction service unavailable"
+        onRetry={jest.fn()}
+      />
+    );
+    expect(screen.getByText("Transaction service unavailable")).toBeTruthy();
+    expect(screen.getByText("Showing the last successfully loaded transfers.")).toBeTruthy();
+    expect(screen.getByText("alice → bob")).toBeTruthy();
   });
 
   test("searches transfer and intent records case-insensitively", () => {
