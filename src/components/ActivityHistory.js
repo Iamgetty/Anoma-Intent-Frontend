@@ -91,6 +91,7 @@ export default function ActivityHistory({
   const [activityType, setActivityType] = useState("all");
   const [activityOrder, setActivityOrder] = useState("newest");
   const [activityStatus, setActivityStatus] = useState("all");
+  const [activityDirection, setActivityDirection] = useState("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [pageSize, setPageSize] = useState(10);
@@ -102,11 +103,12 @@ export default function ActivityHistory({
     setTransferPage(1);
     setIntentPage(1);
     setUnifiedPage(1);
-  }, [query, activityType, activityStatus, activityOrder, startDate, endDate, pageSize]);
+  }, [query, activityType, activityStatus, activityDirection, activityOrder, startDate, endDate, pageSize]);
   useEffect(() => {
     setQuery("");
     setActivityType("all");
     setActivityStatus("all");
+    setActivityDirection("all");
     setActivityOrder("newest");
     setStartDate("");
     setEndDate("");
@@ -137,19 +139,20 @@ export default function ActivityHistory({
   const activityStatuses = useMemo(() => collectActivityStatuses(transactions, intents), [transactions, intents]);
   const activityStatusCounts = useMemo(() => getActivityStatusCounts(transactions, intents), [transactions, intents]);
   const activityView = useMemo(
-    () => buildActivityView(filteredTransactions, filteredIntents, activityType, activityOrder, startDate, endDate, activityStatus),
-    [filteredTransactions, filteredIntents, activityType, activityOrder, startDate, endDate, activityStatus]
+    () => buildActivityView(filteredTransactions, filteredIntents, activityType, activityOrder, startDate, endDate, activityStatus, activityDirection, accountId),
+    [filteredTransactions, filteredIntents, activityType, activityOrder, startDate, endDate, activityStatus, activityDirection, accountId]
   );
   const visibleTransactions = activityView.transactions;
   const visibleIntents = activityView.intents;
   const hasActiveFilters = Boolean(
-    query || activityType !== "all" || activityStatus !== "all" || activityOrder !== "newest" || startDate || endDate
+    query || activityType !== "all" || activityStatus !== "all" || activityDirection !== "all" || activityOrder !== "newest" || startDate || endDate
   );
 
   function resetFilters() {
     setQuery("");
     setActivityType("all");
     setActivityStatus("all");
+    setActivityDirection("all");
     setActivityOrder("newest");
     setStartDate("");
     setEndDate("");
@@ -200,6 +203,14 @@ export default function ActivityHistory({
             <option value="all">All statuses ({activityStatusCounts.all})</option>
             {activityStatuses.map((status) => <option key={status} value={status}>{status} ({activityStatusCounts.byStatus[status]})</option>)}
             {activityStatusCounts.missing > 0 && <option value="__missing_status__">No status reported ({activityStatusCounts.missing})</option>}
+          </select>
+        </label>
+        <label>
+          Transfer direction
+          <select aria-label="Transfer direction" value={activityDirection} onChange={(event) => setActivityDirection(event.target.value)} style={{ display: "block", marginTop: "4px", padding: "8px" }}>
+            <option value="all">All directions</option>
+            <option value="sent">Sent by this account</option>
+            <option value="received">Received by this account</option>
           </select>
         </label>
         <label>

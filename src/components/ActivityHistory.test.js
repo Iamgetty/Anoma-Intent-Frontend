@@ -97,6 +97,36 @@ describe("ActivityHistory", () => {
     expect(screen.getByText("alice wants to swap 2 ETH → XAN")).toBeTruthy();
   });
 
+  test("filters sent and received transfers relative to the selected account", () => {
+    render(
+      <ActivityHistory
+        accountId="alice"
+        transactions={[
+          { id: "sent", from: "alice", to: "bob", amount: 1, token: "ETH" },
+          { id: "received", from: "carol", to: "alice", amount: 2, token: "ETH" },
+          { id: "other", from: "bob", to: "carol", amount: 3, token: "ETH" },
+        ]}
+        intents={[{ id: "intent", maker: "alice", amount: 1, from_asset: "ETH", to_asset: "XAN" }]}
+      />
+    );
+    const direction = screen.getByRole("combobox", { name: "Transfer direction" });
+    fireEvent.change(direction, { target: { value: "sent" } });
+    expect(screen.getByText("alice → bob")).toBeTruthy();
+    expect(screen.queryByText("carol → alice")).toBeNull();
+    expect(screen.queryByText("alice wants to swap 1 ETH → XAN")).toBeNull();
+
+    fireEvent.change(direction, { target: { value: "received" } });
+    expect(screen.getByText("carol → alice")).toBeTruthy();
+    expect(screen.queryByText("alice → bob")).toBeNull();
+    expect(screen.queryByText("bob → carol")).toBeNull();
+  });
+
+  test("does not expose direction filtering without a selected account", () => {
+    render(<ActivityHistory transactions={[{ id: "tx", from: "alice", to: "bob", amount: 1, token: "ETH" }]} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Transfer direction" }), { target: { value: "sent" } });
+    expect(screen.queryByText("alice → bob")).toBeNull();
+  });
+
   test("sorts transfers chronologically and restores newest-first order", () => {
     const { container } = render(
       <ActivityHistory
@@ -219,6 +249,7 @@ describe("ActivityHistory", () => {
     expect(screen.getByRole("searchbox").value).toBe("");
     expect(screen.getByRole("combobox", { name: "Activity type" }).value).toBe("all");
     expect(screen.getByRole("combobox", { name: "Activity status" }).value).toBe("all");
+    expect(screen.getByRole("combobox", { name: "Transfer direction" }).value).toBe("all");
     expect(screen.getByText("bob → alice")).toBeTruthy();
   });
 
@@ -232,6 +263,7 @@ describe("ActivityHistory", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "alice" } });
     fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "transfers" } });
     fireEvent.change(screen.getByRole("combobox", { name: "Activity status" }), { target: { value: "confirmed" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Transfer direction" }), { target: { value: "sent" } });
     fireEvent.change(screen.getByRole("combobox", { name: "Activity sort order" }), { target: { value: "oldest" } });
     fireEvent.change(screen.getByLabelText("Activity start date"), { target: { value: "2026-01-01" } });
     expect(screen.getByRole("button", { name: "Clear all filters" })).toBeTruthy();
