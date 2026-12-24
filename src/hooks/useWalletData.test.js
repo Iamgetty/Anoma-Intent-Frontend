@@ -208,6 +208,52 @@ describe("useWalletData", () => {
     expect(result.current.prices.ethereum.usd).toBe(3200);
   });
 
+  test("keeps balance and activity errors visible until their retries succeed", async () => {
+    let resolveBalance;
+    let resolveTransactions;
+    let resolveIntents;
+    getBalance
+      .mockRejectedValueOnce(new Error("Balance service offline"))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveBalance = resolve; }));
+    getTransactions
+      .mockRejectedValueOnce(new Error("Transaction service offline"))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveTransactions = resolve; }));
+    getIntents
+      .mockRejectedValueOnce(new Error("Intent service offline"))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveIntents = resolve; }));
+
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => {
+      expect(result.current.balanceError).toBe("Balance service offline");
+      expect(result.current.transactionsError).toBe("Transaction service offline");
+      expect(result.current.intentsError).toBe("Intent service offline");
+    });
+
+    act(() => {
+      result.current.refreshBalance();
+      result.current.refreshActivity();
+    });
+    await waitFor(() => {
+      expect(getBalance).toHaveBeenCalledTimes(2);
+      expect(getTransactions).toHaveBeenCalledTimes(2);
+      expect(getIntents).toHaveBeenCalledTimes(2);
+    });
+    expect(result.current.balanceError).toBe("Balance service offline");
+    expect(result.current.transactionsError).toBe("Transaction service offline");
+    expect(result.current.intentsError).toBe("Intent service offline");
+
+    await act(async () => {
+      resolveBalance({ user: "alice", balances: { ETH: "2" } });
+      resolveTransactions([{ id: "tx-1", from: "alice", to: "bob" }]);
+      resolveIntents([{ id: "intent-1", maker: "alice" }]);
+    });
+    await waitFor(() => {
+      expect(result.current.balanceError).toBeNull();
+      expect(result.current.transactionsError).toBeNull();
+      expect(result.current.intentsError).toBeNull();
+    });
+  });
+
   test("ignores an older market-price response after a newer refresh completes", async () => {
     let resolveFirst;
     getPrices
