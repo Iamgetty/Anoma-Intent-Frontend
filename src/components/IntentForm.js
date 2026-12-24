@@ -33,7 +33,7 @@ export default function IntentForm({
         Demo backend only: creating an intent records a pending request. It does not return a solver quote, match liquidity, or execute a swap.
       </p>
       <form aria-labelledby="intent-form-heading" aria-describedby="intent-backend-limit" onSubmit={onSubmit}>
-        <DecimalAmountInput label="Intent amount" value={amount} onChange={onAmountChange} style={fieldStyle} />
+        <DecimalAmountInput label="Intent amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={pending} />
         <AvailableBalanceHint asset={fromAsset} amount={availableBalance} />
         <EstimatedUsdHint amount={amount} asset={fromAsset} prices={prices} />
         <select
@@ -41,6 +41,7 @@ export default function IntentForm({
           value={fromAsset}
           onChange={(event) => onFromAssetChange(event.target.value)}
           style={fieldStyle}
+          disabled={pending}
         >
           {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}
         </select>
@@ -49,6 +50,7 @@ export default function IntentForm({
           value={toAsset}
           onChange={(event) => onToAssetChange(event.target.value)}
           style={fieldStyle}
+          disabled={pending}
         >
           {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}
         </select>

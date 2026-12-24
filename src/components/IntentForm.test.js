@@ -45,6 +45,9 @@ describe("IntentForm", () => {
   test("disables submission while an intent is pending", () => {
     render(<IntentForm {...props} pending />);
     expect(screen.getByRole("button", { name: "Creating…" }).disabled).toBe(true);
+    expect(screen.getByRole("textbox", { name: "Intent amount" }).disabled).toBe(true);
+    expect(screen.getByRole("combobox", { name: "Input asset" }).disabled).toBe(true);
+    expect(screen.getByRole("combobox", { name: "Output asset" }).disabled).toBe(true);
   });
 
   test("announces errors and successful submission accessibly", () => {

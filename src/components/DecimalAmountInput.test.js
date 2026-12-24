@@ -14,6 +14,11 @@ describe("DecimalAmountInput", () => {
     expect(onChange).toHaveBeenCalledWith("1.000000000000000001");
   });
 
+  test("supports disabling the field while a wallet action is pending", () => {
+    render(<DecimalAmountInput label="Locked amount" value="1" onChange={() => {}} disabled />);
+    expect(screen.getByRole("textbox", { name: "Locked amount" }).disabled).toBe(true);
+  });
+
   test("supports optional fields when the caller explicitly opts out", () => {
     render(<DecimalAmountInput label="Optional amount" value="" onChange={() => {}} required={false} />);
     expect(screen.getByRole("textbox", { name: "Optional amount" }).required).toBe(false);

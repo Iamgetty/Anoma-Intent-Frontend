@@ -7,6 +7,7 @@ export default function DecimalAmountInput({
   placeholder = "Amount",
   style,
   required = true,
+  disabled = false,
 }) {
   return (
     <input
@@ -20,6 +21,7 @@ export default function DecimalAmountInput({
       onChange={(event) => onChange(event.target.value)}
       style={style}
       required={required}
+      disabled={disabled}
     />
   );
 }
