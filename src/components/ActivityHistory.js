@@ -258,12 +258,14 @@ export default function ActivityHistory({
         <PaginationControls label="Activity" pageInfo={unifiedPagination} onPageChange={setUnifiedPage} />
       </>}
       {activityType !== "intents" && activityType !== "timeline" && <><h3 style={{ marginTop: "15px" }}>Sent/Received</h3>
-      {transactionsError ? (
+      {transactionsError && (
         <div role="alert">
           <p>{transactionsError}</p>
+          {visibleTransactions.length > 0 && <p>Showing the last successfully loaded transfers.</p>}
           <button type="button" onClick={onRetry}>Retry activity loading</button>
         </div>
-      ) : visibleTransactions.length > 0 ? (
+      )}
+      {visibleTransactions.length > 0 ? (
         <ul aria-label="Transfers" style={{ listStyle: "none", padding: 0 }}>
           {transferPagination.items.map((transaction, index) => (
             <li
@@ -292,18 +294,20 @@ export default function ActivityHistory({
             </li>
           ))}
         </ul>
-      ) : (
+      ) : !transactionsError ? (
         <p>{transactions.length ? "No transfers match your filters" : "No transactions yet"}</p>
-      )}
-      {!transactionsError && <PaginationControls label="Transfers" pageInfo={transferPagination} onPageChange={setTransferPage} />}
+      ) : null}
+      {visibleTransactions.length > 0 && <PaginationControls label="Transfers" pageInfo={transferPagination} onPageChange={setTransferPage} />}
       </>}
       {activityType !== "transfers" && activityType !== "timeline" && <><h3 style={{ marginTop: "20px" }}>Intents</h3>
-      {intentsError ? (
+      {intentsError && (
         <div role="alert">
           <p>{intentsError}</p>
+          {visibleIntents.length > 0 && <p>Showing the last successfully loaded intents.</p>}
           <button type="button" onClick={onRetry}>Retry activity loading</button>
         </div>
-      ) : visibleIntents.length > 0 ? (
+      )}
+      {visibleIntents.length > 0 ? (
         <ul aria-label="Intents" style={{ listStyle: "none", padding: 0 }}>
           {intentPagination.items.map((intent, index) => (
             <li
@@ -329,10 +333,10 @@ export default function ActivityHistory({
             </li>
           ))}
         </ul>
-      ) : (
+      ) : !intentsError ? (
         <p>{intents.length ? "No intents match your filters" : "No intents yet"}</p>
-      )}
-      {!intentsError && <PaginationControls label="Intents" pageInfo={intentPagination} onPageChange={setIntentPage} />}
+      ) : null}
+      {visibleIntents.length > 0 && <PaginationControls label="Intents" pageInfo={intentPagination} onPageChange={setIntentPage} />}
       </>}
     </section>
   );
