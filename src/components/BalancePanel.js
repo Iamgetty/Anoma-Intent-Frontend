@@ -203,7 +203,7 @@ export default function BalancePanel({
               })}
             </div>
           ) : (
-            <p role="status">No assets match your search.</p>
+            <p role="status">No holdings match the selected filters.</p>
           )}
         </>
       ) : error ? (
