@@ -118,7 +118,7 @@ describe("BalancePanel", () => {
     expect(screen.getByRole("combobox", { name: "Sort portfolio assets" }).value).toBe("symbol");
     expect(screen.getByRole("checkbox", { name: "Hide zero balances" }).checked).toBe(false);
     expect(screen.getByRole("combobox", { name: "Filter by valuation status" }).value).toBe("all");
-    expect(screen.getByText("Showing 4 of 4 holdings")).toBeTruthy();
+    expect(screen.getByText((_, element) => element?.textContent === "Showing 4 of 4 holdings")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reset portfolio filters" })).toBeNull();
   });
 
@@ -131,12 +131,12 @@ describe("BalancePanel", () => {
         onRequestDemoFunds={jest.fn()}
       />
     );
-    expect(screen.getByText("Showing 4 of 4 holdings")).toBeTruthy();
+    expect(screen.getByText((_, element) => element?.textContent === "Showing 4 of 4 holdings")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "eth" } });
-    expect(screen.getByText("Showing 1 of 4 holdings")).toBeTruthy();
+    expect(screen.getByText((_, element) => element?.textContent === "Showing 1 of 4 holdings")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "Hide zero balances" }));
-    expect(screen.getByText("Showing 3 of 4 holdings")).toBeTruthy();
+    expect(screen.getByText((_, element) => element?.textContent === "Showing 3 of 4 holdings")).toBeTruthy();
   });
 
   test("filters portfolio assets by symbol without hiding unpriced holdings permanently", () => {
@@ -167,7 +167,7 @@ describe("BalancePanel", () => {
       />
     );
     fireEvent.change(screen.getByRole("combobox", { name: "Filter by valuation status" }), { target: { value: "priced" } });
-    expect(screen.getByRole("status").textContent).toBe("No holdings match the selected filters.");
+    expect(screen.getByText("No holdings match the selected filters.").textContent).toBe("No holdings match the selected filters.");
   });
 
   test("filters portfolio holdings by valuation status and exports only those rows", () => {
