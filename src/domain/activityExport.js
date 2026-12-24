@@ -4,7 +4,7 @@ import { buildUnifiedActivity } from "./unifiedActivity";
 
 const CSV_COLUMNS = [
   "record_type", "record_id", "from", "to", "maker",
-  "amount", "asset", "status", "timestamp",
+  "amount", "asset", "status", "transfer_type", "timestamp",
 ];
 
 function recordId(record) {
@@ -14,7 +14,7 @@ function recordId(record) {
 function transferRow(transaction) {
   return [
     "transfer", recordId(transaction), transaction.from, transaction.to, "",
-    transaction.amount, transaction.token, transaction.status || transaction.type,
+    transaction.amount, transaction.token, transaction.status, transaction.type,
     getActivityTimestamp(transaction),
   ];
 }
