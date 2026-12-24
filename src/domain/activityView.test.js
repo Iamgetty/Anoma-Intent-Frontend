@@ -54,7 +54,23 @@ describe("buildActivityView", () => {
     expect(view.intents.map((item) => item.id)).toEqual(["intent-new"]);
   });
 
+  test("uses the first valid timestamp field consistently with activity display", () => {
+    const records = [
+      { id: "fallback-ts", time: "not-a-date", ts: "2026-02-01T12:00:00Z" },
+      { id: "fallback-created", time: "", created_at: "2026-02-02T12:00:00Z" },
+      { id: "undated", time: "not-a-date" },
+    ];
+    expect(buildActivityView(records, []).transactions.map((item) => item.id))
+      .toEqual(["fallback-created", "fallback-ts", "undated"]);
+    expect(buildActivityView(records, [], "all", "newest", "2026-02-01", "2026-02-02").transactions.map((item) => item.id))
+      .toEqual(["fallback-created", "fallback-ts"]);
+  });
+
   test("returns an empty view for invalid or reversed date ranges", () => {
+    expect(buildActivityView(transfers, intents, "all", "newest", "2026-02-31", "")).toEqual({
+      transactions: [],
+      intents: [],
+    });
     expect(buildActivityView(transfers, intents, "all", "newest", "not-a-date", "")).toEqual({
       transactions: [],
       intents: [],
