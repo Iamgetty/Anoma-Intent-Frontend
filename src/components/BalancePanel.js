@@ -137,9 +137,25 @@ export default function BalancePanel({
               Hide zero balances
             </label>
           </div>
-          <button type="button" onClick={exportVisibleAssets} disabled={!visibleAssets.length} style={{ marginBottom: "12px" }}>
-            Export visible assets (CSV)
-          </button>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "12px" }}>
+            <button type="button" onClick={exportVisibleAssets} disabled={!visibleAssets.length}>
+              Export visible assets (CSV)
+            </button>
+            {(assetQuery || assetSort !== "symbol" || hideZeroBalances || valuationFilter !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAssetQuery("");
+                  setAssetSort("symbol");
+                  setHideZeroBalances(false);
+                  setValuationFilter("all");
+                }}
+                aria-label="Reset portfolio filters"
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
           {portfolioExportError && <p role="alert">{portfolioExportError}</p>}
           <p role="status" aria-live="polite" style={{ margin: "0 0 10px", color: "#94a3b8", fontSize: "12px" }}>
             Showing {visibleAssets.length} of {portfolio.assets.length} holdings
