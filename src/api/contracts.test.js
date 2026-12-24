@@ -72,7 +72,6 @@ describe("API response contracts", () => {
   });
 
   test("validates intent submission response fields", () => {
-    const response = { intent: { id: "intent-1" } };
     const expected = { maker: "alice", action: "swap", amount: "1.25", from_asset: "ETH", to_asset: "XAN" };
     const matchingResponse = {
       intent: { id: "intent-1", maker: "alice", action: "swap", amount: 1.25, from_asset: "ETH", to_asset: "XAN", status: "pending" },
