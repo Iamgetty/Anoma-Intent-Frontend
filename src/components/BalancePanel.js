@@ -72,7 +72,8 @@ export default function BalancePanel({
           <PortfolioSummary portfolio={portfolio} />
           {pricesError && (
             <div role="alert" style={{ marginBottom: "12px", color: "#fca5a5" }}>
-              <p>Market data unavailable: {pricesError}</p>
+              <p>Market data refresh failed: {pricesError}</p>
+              {Object.keys(prices || {}).length > 0 && <p>Showing the last successful prices; estimates may be out of date.</p>}
               <button type="button" onClick={onRetry}>Retry market data</button>
             </div>
           )}

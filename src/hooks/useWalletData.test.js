@@ -147,6 +147,32 @@ describe("useWalletData", () => {
     expect(result.current.pricesError).toContain("Reference: req-price-1.");
   });
 
+  test("preserves the last successful prices when a later refresh fails", async () => {
+    getPrices
+      .mockResolvedValueOnce({ ethereum: { usd: 3000 } })
+      .mockRejectedValueOnce(new Error("Price provider temporarily unavailable"));
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(result.current.prices.ethereum.usd).toBe(3000));
+
+    act(() => result.current.refresh());
+    await waitFor(() => expect(result.current.pricesError).toBe("Price provider temporarily unavailable"));
+    expect(result.current.prices).toEqual({ ethereum: { usd: 3000 } });
+  });
+
+  test("ignores an older market-price response after a newer refresh completes", async () => {
+    let resolveFirst;
+    getPrices
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }))
+      .mockResolvedValueOnce({ ethereum: { usd: 3500 } });
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(getPrices).toHaveBeenCalledTimes(1));
+
+    act(() => result.current.refresh());
+    await waitFor(() => expect(result.current.prices.ethereum.usd).toBe(3500));
+    await act(async () => resolveFirst({ ethereum: { usd: 1000 } }));
+    expect(result.current.prices.ethereum.usd).toBe(3500);
+  });
+
   test("exposes request errors and retries all resources on demand", async () => {
     getBalance.mockRejectedValueOnce(new Error("Account service offline"));
     const { result } = renderHook(() => useWalletData("alice", 0));

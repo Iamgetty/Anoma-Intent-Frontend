@@ -1,6 +1,6 @@
 import { filterAccountIntents, filterAccountTransactions } from "../domain/activity";
 import { formatApiError } from "../domain/apiErrorMessage";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getBalance,
   getIntents,
@@ -19,6 +19,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   const [intentsError, setIntentsError] = useState(null);
   const [pricesError, setPricesError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const priceRequestIdRef = useRef(0);
   const refresh = useCallback(() => setRefreshKey((value) => value + 1), []);
 
   const loadData = useCallback((signal) => {
@@ -70,18 +71,20 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   }, [user]);
 
   const loadPrices = useCallback((signal) => {
+    const requestId = ++priceRequestIdRef.current;
     setPricesError(null);
     getPrices({ signal })
       .then((data) => {
-        if (!signal || !signal.aborted) {
+        if ((!signal || !signal.aborted) && requestId === priceRequestIdRef.current) {
           setPrices(data);
           setPricesError(null);
         }
       })
       .catch((error) => {
-        if (!signal || !signal.aborted) {
-          setPrices({});
-          setPricesError(formatApiError(error, "Unable to load market prices."));
+        if ((!signal || !signal.aborted) && requestId === priceRequestIdRef.current) {
+          // Keep the last successful quote set visible; a failed refresh must not
+          // turn previously priced holdings into apparently unpriced assets.
+          setPricesError(formatApiError(error, "Unable to refresh market prices."));
         }
       });
   }, []);
