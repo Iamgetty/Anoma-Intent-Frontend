@@ -1,7 +1,9 @@
 import { downloadCsv, serializeCsvRows } from "./csv";
+import { getAsset } from "./assets";
 
 const PORTFOLIO_COLUMNS = [
   "asset",
+  "asset_name",
   "balance",
   "price_usd",
   "value_usd",
@@ -22,6 +24,7 @@ export function createPortfolioCsv(assets = []) {
     const valueAvailable = asset.valueUsd !== null && asset.valueUsd !== undefined;
     rows.push([
       asset.symbol,
+      getAsset(asset.symbol)?.name || "",
       amountValid ? asset.amount : "",
       priceAvailable ? asset.priceUsd : "",
       valueAvailable ? asset.valueUsd : "",
