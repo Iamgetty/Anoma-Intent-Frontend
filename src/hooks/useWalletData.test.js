@@ -191,6 +191,23 @@ describe("useWalletData", () => {
     expect(result.current.prices).toEqual({ ethereum: { usd: 3000 } });
   });
 
+  test("keeps the previous price warning visible until a retry succeeds", async () => {
+    let resolveRetry;
+    getPrices
+      .mockRejectedValueOnce(new Error("Price provider offline"))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveRetry = resolve; }));
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(result.current.pricesError).toBe("Price provider offline"));
+
+    act(() => result.current.refreshPrices());
+    await waitFor(() => expect(getPrices).toHaveBeenCalledTimes(2));
+    expect(result.current.pricesError).toBe("Price provider offline");
+
+    await act(async () => resolveRetry({ ethereum: { usd: 3200 } }));
+    await waitFor(() => expect(result.current.pricesError).toBeNull());
+    expect(result.current.prices.ethereum.usd).toBe(3200);
+  });
+
   test("ignores an older market-price response after a newer refresh completes", async () => {
     let resolveFirst;
     getPrices
