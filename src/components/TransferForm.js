@@ -54,6 +54,7 @@ export default function TransferForm({
         </select>
         <DecimalAmountInput label="Transfer amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={pending} />
         <AvailableBalanceHint asset={balanceAsset || token} amount={availableBalance} />
+        {!balanceError && onRetryBalance && <button type="button" onClick={onRetryBalance} disabled={pending}>Refresh balance</button>}
         {balanceError && (
           <div role="alert">
             <p>Balance refresh failed: {balanceError}. The last balance may be stale.</p>
