@@ -18,6 +18,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   const [transactionsError, setTransactionsError] = useState(null);
   const [intentsError, setIntentsError] = useState(null);
   const [pricesError, setPricesError] = useState(null);
+  const [pricesFetchedAt, setPricesFetchedAt] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [balanceRefreshKey, setBalanceRefreshKey] = useState(0);
   const [activityRefreshKey, setActivityRefreshKey] = useState(0);
@@ -70,6 +71,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
       .then((data) => {
         if ((!signal || !signal.aborted) && requestId === priceRequestIdRef.current) {
           setPrices(data);
+          setPricesFetchedAt(Date.now());
           setPricesError(null);
         }
       })
@@ -129,6 +131,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
     transactionsError: accountMatches ? transactionsError : null,
     intentsError: accountMatches ? intentsError : null,
     pricesError,
+    pricesFetchedAt,
     refresh,
     refreshBalance,
     refreshActivity,
