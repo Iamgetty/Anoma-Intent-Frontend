@@ -92,6 +92,7 @@ export default function BalancePanel({
                 <option value="symbol">Symbol A–Z</option>
                 <option value="balance">Largest balance</option>
                 <option value="value">Highest USD value</option>
+                <option value="allocation">Largest portfolio allocation</option>
               </select>
             </label>
             <label style={{ display: "flex", alignItems: "center", gap: "6px", paddingTop: "18px" }}>

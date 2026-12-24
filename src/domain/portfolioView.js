@@ -28,6 +28,8 @@ export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", h
         comparison = compareNullableDecimals(left.asset.amount, right.asset.amount, "desc");
       } else if (sortBy === "value") {
         comparison = compareNullableDecimals(left.asset.valueUsd, right.asset.valueUsd, "desc");
+      } else if (sortBy === "allocation") {
+        comparison = compareNullableDecimals(left.asset.allocationPercent ?? null, right.asset.allocationPercent ?? null, "desc");
       } else {
         comparison = left.asset.symbol.localeCompare(right.asset.symbol);
       }

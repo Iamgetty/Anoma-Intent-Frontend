@@ -114,6 +114,20 @@ describe("BalancePanel", () => {
     expect(symbols).toEqual(["BTC balance", "ETH balance", "XAN balance"]);
   });
 
+  test("sorts priced assets by largest exact portfolio allocation", () => {
+    const { container } = render(
+      <BalancePanel
+        balance={{ balances: { ETH: "2", USDT: "10", BTC: "1" } }}
+        prices={{ ethereum: { usd: 3000 }, tether: { usd: 1 }, bitcoin: { usd: 100 } }}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort portfolio assets" }), { target: { value: "allocation" } });
+    const symbols = Array.from(container.querySelectorAll('[aria-label$=" balance"]')).map((node) => node.getAttribute("aria-label"));
+    expect(symbols).toEqual(["ETH balance", "BTC balance", "USDT balance"]);
+  });
+
   test("hides exact zero balances only when the user enables the toggle", () => {
     render(
       <BalancePanel
