@@ -143,6 +143,19 @@ describe("buildActivityView", () => {
       .toEqual([]);
   });
 
+  test("counts prototype-shaped backend status strings as ordinary statuses", () => {
+    expect(getActivityStatusCounts([
+      { status: "__proto__" },
+      { status: "constructor" },
+      { status: "toString" },
+      { status: "__proto__" },
+    ], [])).toEqual({
+      all: 4,
+      byStatus: { "__proto__": 2, constructor: 1, toString: 1 },
+      missing: 0,
+    });
+  });
+
   test("returns zeroed status counts for unavailable collections", () => {
     expect(getActivityStatusCounts(null, undefined)).toEqual({
       all: 0,
