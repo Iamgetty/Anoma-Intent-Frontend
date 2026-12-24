@@ -69,6 +69,13 @@ export default function BalancePanel({
       <h2 id="wallet-balances-heading" style={{ marginBottom: "15px" }}>Balances</h2>
       {balance ? (
         <>
+          {error && (
+            <div role="alert" style={{ marginBottom: "12px", color: "#fca5a5" }}>
+              <p>Balance refresh failed: {error}</p>
+              <p>Showing the last successfully loaded balances.</p>
+              <button type="button" onClick={onRetry}>Retry balance loading</button>
+            </div>
+          )}
           <PortfolioSummary portfolio={portfolio} />
           {pricesError && (
             <div role="alert" style={{ marginBottom: "12px", color: "#fca5a5" }}>
