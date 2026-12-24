@@ -26,6 +26,29 @@ describe("portfolio valuation", () => {
     expect(result.assets[1].allocationPercent).toBe("0.17");
   });
 
+  test("identifies the largest priced holding and its exact allocation", () => {
+    const result = calculatePortfolio(
+      { ETH: "2", BTC: "1", USDT: "10" },
+      { ethereum: { usd: 3000 }, bitcoin: { usd: 100 }, tether: { usd: 1 } }
+    );
+    expect(result.topHoldingSymbol).toBe("ETH");
+    expect(result.topHoldingAllocationPercent).toBe("98.36");
+  });
+
+  test("keeps the first asset when priced allocations are tied", () => {
+    const result = calculatePortfolio(
+      { ETH: "1", BTC: "1" },
+      { ethereum: { usd: 100 }, bitcoin: { usd: 100 } }
+    );
+    expect(result.topHoldingSymbol).toBe("ETH");
+    expect(result.topHoldingAllocationPercent).toBe("50");
+  });
+
+  test("returns no top holding when no priced allocation exists", () => {
+    expect(calculatePortfolio({ XAN: "5" }, {}).topHoldingSymbol).toBeNull();
+    expect(calculatePortfolio({ ETH: "0" }, { ethereum: { usd: 1 } }).topHoldingSymbol).toBeNull();
+  });
+
   test("keeps unpriced assets visible and marks valuation incomplete", () => {
     const result = calculatePortfolio({ ETH: "1", XAN: "50" }, { ethereum: { usd: 2500 } });
     expect(result.pricedValueUsd).toBe("2500");
