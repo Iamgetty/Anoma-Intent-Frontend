@@ -22,6 +22,13 @@ describe("TransferForm", () => {
     expect(screen.getByRole("textbox", { name: "Transfer amount" }).disabled).toBe(true);
   });
 
+  test("offers a balance refresh action when no refresh error is present", () => {
+    const onRetryBalance = jest.fn();
+    render(<TransferForm {...props} onRetryBalance={onRetryBalance} />);
+    fireEvent.click(screen.getByRole("button", { name: "Refresh balance" }));
+    expect(onRetryBalance).toHaveBeenCalledTimes(1);
+  });
+
   test("blocks sending and offers a balance retry when the balance is stale", () => {
     const onRetryBalance = jest.fn();
     render(<TransferForm {...props} balanceError="Balance service offline" onRetryBalance={onRetryBalance} />);
