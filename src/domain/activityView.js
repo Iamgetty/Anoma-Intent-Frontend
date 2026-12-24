@@ -1,12 +1,16 @@
+import { getActivityTimestamp } from "./activityPresentation";
+
 function timestampOf(record) {
-  const value = record && (record.time || record.ts || record.created_at);
-  if (typeof value !== "string" || !value.trim()) return null;
+  const value = getActivityTimestamp(record);
+  if (!value) return null;
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp) ? timestamp : null;
 }
 
 function dateBoundary(value, endOfDay = false) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const dateOnly = new Date(`${value}T00:00:00Z`);
+  if (!Number.isFinite(dateOnly.getTime()) || dateOnly.toISOString().slice(0, 10) !== value) return null;
   const timestamp = Date.parse(value + (endOfDay ? "T23:59:59.999" : "T00:00:00"));
   return Number.isFinite(timestamp) ? timestamp : null;
 }
