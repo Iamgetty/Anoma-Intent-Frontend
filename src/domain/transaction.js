@@ -27,7 +27,9 @@ export function validateSwapIntentInput(input) {
  * reservations, fees and concurrent balance changes.
  */
 export function validateSufficientBalance(transfer, walletBalance) {
-  if (!walletBalance) return true;
+  if (!walletBalance) {
+    throw new IntentValidationError("Current balance cannot be verified. Refresh before sending.", "balance");
+  }
   if (!walletBalance.balances || typeof walletBalance.balances !== "object" || Array.isArray(walletBalance.balances)) {
     throw new IntentValidationError("Current balance cannot be verified. Refresh before sending.", "balance");
   }
