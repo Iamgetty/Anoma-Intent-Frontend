@@ -31,6 +31,12 @@ describe("IntentForm", () => {
     expect(onAmountChange).toHaveBeenCalledWith("2.000000000000000001");
   });
 
+  test("shows a USD estimate for the selected input asset", () => {
+    render(<IntentForm {...props} amount="1.5" prices={{ ethereum: { usd: 2000 } }} />);
+    expect(screen.getByRole("note", { name: "ETH USD estimate" }).textContent)
+      .toBe("Estimated value: ≈ $3000.00 USD");
+  });
+
   test("shows the input asset's available balance", () => {
     render(<IntentForm {...props} availableBalance="2.5" />);
     expect(screen.getByRole("note", { name: "ETH available balance" }).textContent).toBe("Available: 2.5 ETH");

@@ -1,3 +1,5 @@
+import { compareDecimals, formatDecimal } from "./decimal";
+
 /**
  * Frontend asset references used for display and market-price lookup.
  * This registry is not a chain-token allowlist and does not assert contract addresses.
@@ -20,7 +22,8 @@ export function getAsset(symbol) {
   return ASSET_CATALOG[symbol.trim().toUpperCase()] || null;
 }
 
-export function getAssetPrice(prices, symbol) {
+/** Return a validated, canonical decimal quote without converting through Number. */
+export function getAssetPriceDecimal(prices, symbol) {
   const asset = getAsset(symbol);
   if (!asset || !asset.priceId || !prices || typeof prices !== "object" || Array.isArray(prices)) return null;
   const quote = prices[asset.priceId];
@@ -30,6 +33,18 @@ export function getAssetPrice(prices, symbol) {
     (typeof rawValue !== "number" && typeof rawValue !== "string") ||
     (typeof rawValue === "string" && rawValue.trim() === "")
   ) return null;
-  const value = typeof rawValue === "number" ? rawValue : Number(rawValue);
-  return Number.isFinite(value) && value >= 0 ? value : null;
+  try {
+    const value = formatDecimal(String(rawValue));
+    return compareDecimals(value, "0") >= 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Legacy numeric quote accessor for non-financial display consumers. */
+export function getAssetPrice(prices, symbol) {
+  const value = getAssetPriceDecimal(prices, symbol);
+  if (value === null) return null;
+  const numericValue = Number(value);
+  return Number.isFinite(numericValue) ? numericValue : null;
 }

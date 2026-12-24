@@ -7,6 +7,16 @@ describe("portfolio valuation", () => {
     expect(result.isComplete).toBe(true);
     expect(result.assets[0].valueUsd).toBe("6000");
   });
+  test("preserves high-precision price quotes through portfolio valuation", () => {
+    const result = calculatePortfolio(
+      { ETH: "2" },
+      { ethereum: { usd: "0.123456789012345678" } }
+    );
+    expect(result.assets[0].priceUsd).toBe("0.123456789012345678");
+    expect(result.assets[0].valueUsd).toBe("0.246913578024691356");
+    expect(result.pricedValueUsd).toBe("0.246913578024691356");
+  });
+
   test("calculates exact allocation percentages from priced portfolio value", () => {
     const result = calculatePortfolio(
       { ETH: "2", USDT: "10" },

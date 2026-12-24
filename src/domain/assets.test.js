@@ -1,4 +1,4 @@
-import { ASSET_SYMBOLS, getAsset, getAssetPrice } from "./assets";
+import { ASSET_SYMBOLS, getAsset, getAssetPrice, getAssetPriceDecimal } from "./assets";
 
 describe("asset catalog", () => {
   test("exposes the wallet's current asset symbols", () => {
@@ -19,6 +19,14 @@ describe("asset catalog", () => {
     expect(getAssetPrice(prices, "XAN")).toBeNull();
     expect(getAssetPrice(prices, "UNKNOWN")).toBeNull();
   });
+  test("preserves high-precision market quotes as decimal strings", () => {
+    expect(getAssetPriceDecimal(
+      { ethereum: { usd: "3000.123456789012345678" } },
+      "ETH"
+    )).toBe("3000.123456789012345678");
+    expect(getAssetPriceDecimal({ ethereum: { usd: "-1" } }, "ETH")).toBeNull();
+  });
+
   test("does not treat missing or malformed prices as zero", () => {
     expect(getAssetPrice({}, "ETH")).toBeNull();
     expect(getAssetPrice({ ethereum: { usd: -1 } }, "ETH")).toBeNull();

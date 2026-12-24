@@ -1,6 +1,7 @@
 import React from "react";
 import DecimalAmountInput from "./DecimalAmountInput";
 import AvailableBalanceHint from "./AvailableBalanceHint";
+import EstimatedUsdHint from "./EstimatedUsdHint";
 
 const fieldStyle = {
   width: "100%",
@@ -14,6 +15,7 @@ export default function IntentForm({
   amount,
   onAmountChange,
   availableBalance,
+  prices,
   fromAsset,
   onFromAssetChange,
   toAsset,
@@ -33,6 +35,7 @@ export default function IntentForm({
       <form aria-labelledby="intent-form-heading" aria-describedby="intent-backend-limit" onSubmit={onSubmit}>
         <DecimalAmountInput label="Intent amount" value={amount} onChange={onAmountChange} style={fieldStyle} />
         <AvailableBalanceHint asset={fromAsset} amount={availableBalance} />
+        <EstimatedUsdHint amount={amount} asset={fromAsset} prices={prices} />
         <select
           aria-label="Input asset"
           value={fromAsset}
