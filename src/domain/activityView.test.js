@@ -67,7 +67,10 @@ describe("buildActivityView", () => {
   });
 
   test("returns an empty view for invalid or reversed date ranges", () => {
-    expect(buildActivityView(transfers, intents, "all", "newest", "2026-02-31", "")).toEqual({\n      transactions: [],\n      intents: [],\n    });\n    expect(buildActivityView(transfers, intents, "all", "newest", "not-a-date", "")).toEqual({
+    expect(buildActivityView(transfers, intents, "all", "newest", "2026-02-31", "")).toEqual({
+      transactions: [],
+      intents: [],
+    });\n    expect(buildActivityView(transfers, intents, "all", "newest", "not-a-date", "")).toEqual({
       transactions: [],
       intents: [],
     });
