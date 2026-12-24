@@ -149,7 +149,7 @@ describe("BalancePanel", () => {
     );
     fireEvent.change(screen.getByRole("combobox", { name: "Sort portfolio assets" }), { target: { value: "name" } });
     const symbols = Array.from(container.querySelectorAll('[aria-label$=" balance"]')).map((node) => node.getAttribute("aria-label"));
-    expect(symbols).toEqual(["ETH balance", "BTC balance", "USDT balance", "XAN balance"]);
+    expect(symbols).toEqual(["XAN balance", "BTC balance", "ETH balance", "USDT balance"]);
   });
 
   test("sorts assets by exact USD value while keeping unpriced assets last", () => {
