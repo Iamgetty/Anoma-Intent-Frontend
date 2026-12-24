@@ -1,6 +1,7 @@
 import {
   ApiContractError,
   parseBalanceResponse,
+  parseAccountBalanceResponse,
   parseCollectionResponse,
   parseIntentSubmissionResponse,
   parsePricesResponse,
@@ -11,6 +12,14 @@ describe("API response contracts", () => {
   test("accepts the wallet balance shape", () => {
     const payload = { user: "alice", balances: { ETH: "2.5" } };
     expect(parseBalanceResponse(payload)).toBe(payload);
+  });
+
+  test("requires balance responses to identify the exact requested account", () => {
+    const payload = { user: "alice", balances: { ETH: "2" } };
+    expect(parseAccountBalanceResponse("alice", payload)).toBe(payload);
+    expect(() => parseAccountBalanceResponse("bob", payload)).toThrow("response account does not match the requested account");
+    expect(() => parseAccountBalanceResponse("", payload)).toThrow("response account does not match the requested account");
+    expect(() => parseAccountBalanceResponse("alice", { balances: { ETH: "2" } })).toThrow(ApiContractError);
   });
 
   test("rejects missing or malformed balance data", () => {
