@@ -19,6 +19,8 @@ export default function TransferForm({
   amount,
   onAmountChange,
   availableBalance,
+  balanceError = "",
+  onRetryBalance,
   balanceAsset,
   prices,
   tokenSymbols,
@@ -52,12 +54,18 @@ export default function TransferForm({
         </select>
         <DecimalAmountInput label="Transfer amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={pending} />
         <AvailableBalanceHint asset={balanceAsset || token} amount={availableBalance} />
+        {balanceError && (
+          <div role="alert">
+            <p>Balance refresh failed: {balanceError}. The last balance may be stale.</p>
+            <button type="button" onClick={onRetryBalance}>Retry balance loading</button>
+          </div>
+        )}
         <EstimatedUsdHint amount={amount} asset={balanceAsset || token} prices={prices} />
         {error && <p role="alert">{error}</p>}
         {successMessage && <p role="status">{successMessage}</p>}
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || Boolean(balanceError)}
           style={{
             width: "100%",
             padding: "12px",
