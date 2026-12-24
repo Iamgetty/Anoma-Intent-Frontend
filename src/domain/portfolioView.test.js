@@ -14,6 +14,16 @@ describe("buildPortfolioAssetView", () => {
     expect(assets).toEqual(original);
   });
 
+  test("searches by registered asset name as well as symbol", () => {
+    expect(buildPortfolioAssetView(assets, "ethereum").map((asset) => asset.symbol)).toEqual(["ETH"]);
+    expect(buildPortfolioAssetView(assets, "bitcoin").map((asset) => asset.symbol)).toEqual(["BTC"]);
+    expect(buildPortfolioAssetView(assets, "tether")).toEqual([]);
+  });
+
+  test("keeps unknown asset symbols searchable by their symbol", () => {
+    expect(buildPortfolioAssetView(assets, "xan").map((asset) => asset.symbol)).toEqual(["XAN"]);
+  });
+
   test("sorts alphabetically by default", () => {
     expect(buildPortfolioAssetView(assets).map((asset) => asset.symbol)).toEqual(["BTC", "ETH", "USDC", "XAN"]);
   });
