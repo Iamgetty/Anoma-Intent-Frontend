@@ -49,9 +49,10 @@ export default function BalancePanel({
   const [assetQuery, setAssetQuery] = useState("");
   const [assetSort, setAssetSort] = useState("symbol");
   const [hideZeroBalances, setHideZeroBalances] = useState(false);
+  const [valuationFilter, setValuationFilter] = useState("all");
   const [portfolioExportError, setPortfolioExportError] = useState("");
   const portfolio = calculatePortfolio(balance && balance.balances, prices);
-  const visibleAssets = buildPortfolioAssetView(portfolio.assets, assetQuery, assetSort, hideZeroBalances);
+  const visibleAssets = buildPortfolioAssetView(portfolio.assets, assetQuery, assetSort, hideZeroBalances, valuationFilter);
 
   function exportVisibleAssets() {
     try {
@@ -108,6 +109,20 @@ export default function BalancePanel({
                 <option value="balance">Largest balance</option>
                 <option value="value">Highest USD value</option>
                 <option value="allocation">Largest portfolio allocation</option>
+              </select>
+            </label>
+            <label>
+              Valuation status
+              <select
+                aria-label="Filter by valuation status"
+                value={valuationFilter}
+                onChange={(event) => setValuationFilter(event.target.value)}
+                style={{ display: "block", padding: "9px", marginTop: "4px" }}
+              >
+                <option value="all">All holdings</option>
+                <option value="priced">Priced only</option>
+                <option value="unpriced">Unpriced only</option>
+                <option value="invalid">Invalid balances only</option>
               </select>
             </label>
             <label style={{ display: "flex", alignItems: "center", gap: "6px", paddingTop: "18px" }}>
