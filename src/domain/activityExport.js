@@ -23,7 +23,7 @@ function intentRow(intent) {
   return [
     "intent", recordId(intent), "", "", intent.maker, intent.amount,
     [intent.from_asset, intent.to_asset].filter(Boolean).join(" -> "),
-    intent.status, getActivityTimestamp(intent),
+    intent.status, "", getActivityTimestamp(intent),
   ];
 }
 

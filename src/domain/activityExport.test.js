@@ -10,7 +10,22 @@ describe("wallet activity CSV export", () => {
     expect(rows[0]).toBe('"record_type","record_id","from","to","maker","amount","asset","status","transfer_type","timestamp"');
     expect(rows[1]).toContain('"transfer","tx-1","alice","bob"');
     expect(rows[1]).toContain('"1.25","ETH"');
-    expect(rows[2]).toContain('"intent","intent-1","","","alice","2","ETH -> XAN","pending"');
+    expect(rows[2]).toBe('"intent","intent-1","","","alice","2","ETH -> XAN","pending","",""');
+  });
+
+  test("keeps intent timestamps under the timestamp header, not transfer_type", () => {
+    const csv = createActivityCsv([], [{
+      id: "intent-time",
+      maker: "alice",
+      amount: "2",
+      from_asset: "ETH",
+      to_asset: "XAN",
+      status: "pending",
+      created_at: "2026-12-24T10:00:00Z",
+    }]);
+    expect(csv.split("\r\n")[1]).toBe(
+      '"intent","intent-time","","","alice","2","ETH -> XAN","pending","","2026-12-24T10:00:00Z"'
+    );
   });
 
   test("exports unified CSV rows in the same chronological order as the timeline", () => {
