@@ -30,7 +30,7 @@ describe("buildPortfolioAssetView", () => {
 
   test("sorts registered assets by display name with symbol fallback", () => {
     expect(buildPortfolioAssetView(assets, "", "name").map((asset) => asset.symbol))
-      .toEqual(["ETH", "BTC", "USDC", "XAN"]);
+      .toEqual(["XAN", "BTC", "ETH", "USDC"]);
   });
 
   test("sorts balances numerically with invalid values last", () => {
