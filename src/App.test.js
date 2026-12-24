@@ -97,7 +97,7 @@ describe("wallet screen integration", () => {
     await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
     fireEvent.click(screen.getByRole("button", { name: "Retry balance loading" }));
-    await waitFor(() => expect(screen.getByText("Balance refresh failed")).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Balance refresh failed"));
     expect(screen.getByRole("button", { name: "Send" }).disabled).toBe(true);
     fireEvent.submit(screen.getByRole("form", { name: "Send Tokens" }));
     expect(sendTransaction).not.toHaveBeenCalled();
