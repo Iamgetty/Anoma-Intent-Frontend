@@ -26,7 +26,10 @@ export function validateSwapIntentInput(input) {
  * Local UX preflight only. The backend remains authoritative for spendability,
  * reservations, fees and concurrent balance changes.
  */
-export function validateSufficientBalance(transfer, walletBalance) {
+export function validateSufficientBalance(transfer, walletBalance, balanceError = null) {
+  if (balanceError) {
+    throw new IntentValidationError("Current balance cannot be verified. Refresh before sending.", "balance");
+  }
   if (!walletBalance) {
     throw new IntentValidationError("Current balance cannot be verified. Refresh before sending.", "balance");
   }
