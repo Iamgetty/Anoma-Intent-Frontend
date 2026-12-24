@@ -39,7 +39,7 @@ export function calculatePortfolio(balances, prices) {
   });
   const topHolding = valuedAssets.reduce((current, asset) => {
     if (asset.allocationPercent === null) return current;
-    if (current === null || compareDecimals(asset.allocationPercent, current.allocationPercent) > 0) return asset;
+    if (current === null || compareDecimals(asset.valueUsd, current.valueUsd) > 0) return asset;
     return current;
   }, null);
   return Object.freeze({
