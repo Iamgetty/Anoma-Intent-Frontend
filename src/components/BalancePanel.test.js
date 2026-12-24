@@ -127,6 +127,10 @@ describe("BalancePanel", () => {
       />
     );
     const filter = screen.getByRole("combobox", { name: "Filter by valuation status" });
+    expect(screen.getByRole("option", { name: "All holdings (3)" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Priced only (1)" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Unpriced only (1)" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Invalid balances only (1)" })).toBeTruthy();
     fireEvent.change(filter, { target: { value: "priced" } });
     expect(screen.getByLabelText("ETH balance")).toBeTruthy();
     expect(screen.queryByLabelText("XAN balance")).toBeNull();
