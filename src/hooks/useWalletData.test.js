@@ -147,6 +147,35 @@ describe("useWalletData", () => {
     expect(result.current.pricesError).toContain("Reference: req-price-1.");
   });
 
+  test("keeps last successful balances and activity visible when a refresh fails", async () => {
+    getBalance
+      .mockResolvedValueOnce({ user: "alice", balances: { ETH: "4" } })
+      .mockRejectedValueOnce(new Error("Balance refresh failed"));
+    getTransactions
+      .mockResolvedValueOnce([{ id: "tx-1", from: "alice", to: "bob" }])
+      .mockRejectedValueOnce(new Error("Transaction refresh failed"));
+    getIntents
+      .mockResolvedValueOnce([{ id: "intent-1", maker: "alice" }])
+      .mockRejectedValueOnce(new Error("Intent refresh failed"));
+
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => {
+      expect(result.current.balance).toMatchObject({ balances: { ETH: "4" } });
+      expect(result.current.txs).toHaveLength(1);
+      expect(result.current.intents).toHaveLength(1);
+    });
+
+    act(() => result.current.refresh());
+    await waitFor(() => {
+      expect(result.current.balanceError).toBe("Balance refresh failed");
+      expect(result.current.transactionsError).toBe("Transaction refresh failed");
+      expect(result.current.intentsError).toBe("Intent refresh failed");
+    });
+    expect(result.current.balance).toMatchObject({ user: "alice", balances: { ETH: "4" } });
+    expect(result.current.txs).toEqual([{ id: "tx-1", from: "alice", to: "bob" }]);
+    expect(result.current.intents).toEqual([{ id: "intent-1", maker: "alice" }]);
+  });
+
   test("exposes request errors and retries all resources on demand", async () => {
     getBalance.mockRejectedValueOnce(new Error("Account service offline"));
     const { result } = renderHook(() => useWalletData("alice", 0));
