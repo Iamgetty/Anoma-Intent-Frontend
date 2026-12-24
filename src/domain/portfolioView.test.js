@@ -2,10 +2,10 @@ import { buildPortfolioAssetView } from "./portfolioView";
 
 describe("buildPortfolioAssetView", () => {
   const assets = [
-    { symbol: "ETH", amount: "2", valueUsd: "6000" },
-    { symbol: "BTC", amount: "0.5", valueUsd: "15000" },
-    { symbol: "XAN", amount: "100", valueUsd: null },
-    { symbol: "USDC", amount: null, valueUsd: null },
+    { symbol: "ETH", amount: "2", valueUsd: "6000", allocationPercent: "28.57" },
+    { symbol: "BTC", amount: "0.5", valueUsd: "15000", allocationPercent: "71.43" },
+    { symbol: "XAN", amount: "100", valueUsd: null, allocationPercent: null },
+    { symbol: "USDC", amount: null, valueUsd: null, allocationPercent: null },
   ];
 
   test("filters symbols case-insensitively without mutating input", () => {
@@ -24,6 +24,22 @@ describe("buildPortfolioAssetView", () => {
 
   test("sorts priced values numerically and keeps unpriced assets visible", () => {
     expect(buildPortfolioAssetView(assets, "", "value").map((asset) => asset.symbol)).toEqual(["BTC", "ETH", "XAN", "USDC"]);
+  });
+
+  test("sorts exact portfolio allocation percentages and keeps unavailable rows last", () => {
+    expect(buildPortfolioAssetView(assets, "", "allocation").map((asset) => asset.symbol))
+      .toEqual(["BTC", "ETH", "XAN", "USDC"]);
+  });
+
+  test("sorts equal allocations stably without mutating source records", () => {
+    const equal = [
+      { symbol: "ETH", amount: "1", valueUsd: "10", allocationPercent: "50" },
+      { symbol: "BTC", amount: "1", valueUsd: "10", allocationPercent: "50" },
+      { symbol: "XAN", amount: "1", valueUsd: null, allocationPercent: null },
+    ];
+    expect(buildPortfolioAssetView(equal, "", "allocation").map((asset) => asset.symbol))
+      .toEqual(["ETH", "BTC", "XAN"]);
+    expect(equal.map((asset) => asset.symbol)).toEqual(["ETH", "BTC", "XAN"]);
   });
 
   test("hides exact zero balances while preserving non-zero and invalid rows", () => {
