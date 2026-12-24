@@ -42,6 +42,7 @@ export default function BalancePanel({
   onRequestDemoFunds,
   error,
   onRetry,
+  onRetryPrices,
   faucetPending = false,
   faucetError = "",
   faucetSuccess = "",
@@ -81,7 +82,7 @@ export default function BalancePanel({
             <div role="alert" style={{ marginBottom: "12px", color: "#fca5a5" }}>
               <p>Market data refresh failed: {pricesError}</p>
               {Object.keys(prices || {}).length > 0 && <p>Showing the last successful prices; estimates may be out of date.</p>}
-              <button type="button" onClick={onRetry}>Retry market data</button>
+              <button type="button" onClick={onRetryPrices}>Retry market data</button>
             </div>
           )}
           <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", margin: "14px 0" }}>
