@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
-import { getBalance, getIntents, getPrices, getTransactions } from "./api/client";
+import { getBalance, getIntents, getPrices, getTransactions, sendTransaction, submitIntent } from "./api/client";
 
 jest.mock("./api/client", () => ({
   getBalance: jest.fn(),
@@ -47,6 +47,89 @@ describe("wallet request lifecycle", () => {
     expect(getBalance.mock.calls[1][1].signal.aborted).toBe(false);
     view.unmount();
     expect(getBalance.mock.calls[1][1].signal.aborted).toBe(true);
+  });
+
+
+  test("keeps transfer locks per account while allowing other accounts to submit", async () => {
+    let resolveAlice;
+    let resolveBob;
+    getBalance.mockImplementation(async (user) => ({ user, balances: { ETH: "10" } }));
+    sendTransaction
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveAlice = resolve; }))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveBob = resolve; }));
+
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
+    fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), { target: { value: "bob" } });
+    fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(sendTransaction).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: "bob" } });
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(2));
+    fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), { target: { value: "alice" } });
+    fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(sendTransaction).toHaveBeenCalledTimes(2));
+
+    fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: "alice" } });
+    await waitFor(() => expect(screen.getByLabelText("Account ID").value).toBe("alice"));
+    expect(screen.getByRole("button", { name: "Sending…" }).disabled).toBe(true);
+    fireEvent.submit(screen.getByRole("form", { name: "Send Tokens" }));
+    expect(sendTransaction).toHaveBeenCalledTimes(2);
+
+    await act(async () => resolveAlice({
+      senderBalance: { balances: { ETH: "9" } },
+      tx: { id: "alice-tx", from: "alice", to: "bob", token: "ETH", amount: 1 },
+    }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Send" }).disabled).toBe(false));
+    expect(screen.getByText("Transfer submitted successfully.")).toBeTruthy();
+
+    await act(async () => resolveBob({
+      senderBalance: { balances: { ETH: "9" } },
+      tx: { id: "bob-tx", from: "bob", to: "alice", token: "ETH", amount: 1 },
+    }));
+    expect(screen.getByText("Transfer submitted successfully.")).toBeTruthy();
+  });
+
+  test("keeps intent locks per account while allowing other accounts to submit", async () => {
+    let resolveAlice;
+    let resolveBob;
+    getBalance.mockImplementation(async (user) => ({ user, balances: { ETH: "10" } }));
+    submitIntent
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveAlice = resolve; }))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveBob = resolve; }));
+
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
+    fireEvent.change(screen.getByLabelText("Intent amount"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
+    await waitFor(() => expect(submitIntent).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: "bob" } });
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(2));
+    fireEvent.change(screen.getByLabelText("Intent amount"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
+    await waitFor(() => expect(submitIntent).toHaveBeenCalledTimes(2));
+
+    fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: "alice" } });
+    await waitFor(() => expect(screen.getByLabelText("Account ID").value).toBe("alice"));
+    expect(screen.getByRole("button", { name: "Creating…" }).disabled).toBe(true);
+    fireEvent.submit(screen.getByRole("form", { name: "Create Intent" }));
+    expect(submitIntent).toHaveBeenCalledTimes(2);
+
+    await act(async () => resolveAlice({
+      intent: { id: "alice-intent", maker: "alice", action: "swap", amount: 1, from_asset: "ETH", to_asset: "XAN", status: "pending" },
+    }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Create Intent" }).disabled).toBe(false));
+    expect(screen.getByText(/Backend status: pending/)).toBeTruthy();
+
+    await act(async () => resolveBob({
+      intent: { id: "bob-intent", maker: "bob", action: "swap", amount: 1, from_asset: "ETH", to_asset: "XAN", status: "pending" },
+    }));
+    expect(screen.getByText(/Backend status: pending/)).toBeTruthy();
   });
 
   test("does not keep the market refresh interval after unmount", async () => {
