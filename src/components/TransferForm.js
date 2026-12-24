@@ -39,16 +39,18 @@ export default function TransferForm({
           onChange={(event) => onRecipientChange(event.target.value)}
           style={fieldStyle}
           required
+          disabled={pending}
         />
         <select
           aria-label="Transfer asset"
           value={token}
           onChange={(event) => onTokenChange(event.target.value)}
           style={fieldStyle}
+          disabled={pending}
         >
           {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}
         </select>
-        <DecimalAmountInput label="Transfer amount" value={amount} onChange={onAmountChange} style={fieldStyle} />
+        <DecimalAmountInput label="Transfer amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={pending} />
         <AvailableBalanceHint asset={balanceAsset || token} amount={availableBalance} />
         <EstimatedUsdHint amount={amount} asset={balanceAsset || token} prices={prices} />
         {error && <p role="alert">{error}</p>}
