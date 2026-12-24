@@ -47,3 +47,20 @@ export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", h
     })
     .map(({ asset }) => asset);
 }
+
+/** Count each valuation state for a portfolio without changing the supplied rows. */
+export function getPortfolioStatusCounts(assets) {
+  const counts = { all: 0, priced: 0, unpriced: 0, invalid: 0 };
+  (Array.isArray(assets) ? assets : []).forEach((asset) => {
+    if (!asset || typeof asset !== "object") return;
+    counts.all += 1;
+    if (asset.amount === null) {
+      counts.invalid += 1;
+    } else if (asset.priceUsd === null || asset.valueUsd === null) {
+      counts.unpriced += 1;
+    } else {
+      counts.priced += 1;
+    }
+  });
+  return Object.freeze(counts);
+}
