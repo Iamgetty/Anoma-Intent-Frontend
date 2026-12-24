@@ -50,6 +50,15 @@ describe("IntentForm", () => {
     expect(screen.getByRole("combobox", { name: "Output asset" }).disabled).toBe(true);
   });
 
+  test("blocks intent creation and offers a balance retry when the balance is stale", () => {
+    const onRetryBalance = jest.fn();
+    render(<IntentForm {...props} balanceError="Balance service offline" onRetryBalance={onRetryBalance} />);
+    expect(screen.getByRole("button", { name: "Create Intent" }).disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toContain("The last balance may be stale.");
+    fireEvent.click(screen.getByRole("button", { name: "Retry balance loading" }));
+    expect(onRetryBalance).toHaveBeenCalledTimes(1);
+  });
+
   test("announces errors and successful submission accessibly", () => {
     render(<IntentForm {...props} error="Intent rejected" successMessage="Intent submitted successfully." />);
     expect(screen.getByRole("alert").textContent).toBe("Intent rejected");
