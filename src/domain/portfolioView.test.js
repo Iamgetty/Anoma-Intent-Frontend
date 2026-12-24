@@ -28,6 +28,11 @@ describe("buildPortfolioAssetView", () => {
     expect(buildPortfolioAssetView(assets).map((asset) => asset.symbol)).toEqual(["BTC", "ETH", "USDC", "XAN"]);
   });
 
+  test("sorts registered assets by display name with symbol fallback", () => {
+    expect(buildPortfolioAssetView(assets, "", "name").map((asset) => asset.symbol))
+      .toEqual(["ETH", "BTC", "USDC", "XAN"]);
+  });
+
   test("sorts balances numerically with invalid values last", () => {
     expect(buildPortfolioAssetView(assets, "", "balance").map((asset) => asset.symbol)).toEqual(["XAN", "ETH", "BTC", "USDC"]);
   });
