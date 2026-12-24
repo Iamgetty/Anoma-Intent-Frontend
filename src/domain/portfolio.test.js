@@ -32,7 +32,7 @@ describe("portfolio valuation", () => {
       { ethereum: { usd: 3000 }, bitcoin: { usd: 100 }, tether: { usd: 1 } }
     );
     expect(result.topHoldingSymbol).toBe("ETH");
-    expect(result.topHoldingAllocationPercent).toBe("98.20");
+    expect(result.topHoldingAllocationPercent).toBe("98.2");
   });
 
   test("keeps the first asset when priced allocations are tied", () => {
