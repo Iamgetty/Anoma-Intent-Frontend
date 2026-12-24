@@ -30,6 +30,7 @@ function App() {
   const [activeTab, setActiveTab] = useState("home");
   const [user, setUser] = useState("alice");
   const accountGenerationRef = useRef(0);
+  const activeUserRef = useRef("alice");
   const [copyPending, setCopyPending] = useState(false);
   const [copyError, setCopyError] = useState("");
   const [copySuccess, setCopySuccess] = useState("");
@@ -47,7 +48,7 @@ function App() {
   const [transferPending, setTransferPending] = useState(false);
   const [transferError, setTransferError] = useState("");
   const [transferSuccess, setTransferSuccess] = useState("");
-  const transferLock = useRef(false);
+  const transferLocksRef = useRef(new Set());
 
   // Intent form
   const [intentAmount, setIntentAmount] = useState("");
@@ -56,25 +57,24 @@ function App() {
   const [intentPending, setIntentPending] = useState(false);
   const [intentError, setIntentError] = useState("");
   const [intentSuccess, setIntentSuccess] = useState("");
-  const intentLock = useRef(false);
+  const intentLocksRef = useRef(new Set());
 
   function changeUser(nextUser) {
     if (nextUser === user) return;
     accountGenerationRef.current += 1;
     copyLock.current = false;
     faucetLock.current = false;
-    transferLock.current = false;
-    intentLock.current = false;
+    activeUserRef.current = nextUser;
     setCopyPending(false);
     setCopyError("");
     setCopySuccess("");
     setFaucetPending(false);
     setFaucetError("");
     setFaucetSuccess("");
-    setTransferPending(false);
+    setTransferPending(transferLocksRef.current.has(nextUser));
     setTransferError("");
     setTransferSuccess("");
-    setIntentPending(false);
+    setIntentPending(intentLocksRef.current.has(nextUser));
     setIntentError("");
     setIntentSuccess("");
     // Drafts belong to the account that created them; never carry them across accounts.
@@ -115,8 +115,8 @@ function App() {
     e.preventDefault();
     const requestGeneration = accountGenerationRef.current;
     const requestUser = user;
-    if (transferLock.current) return;
-    transferLock.current = true;
+    if (transferLocksRef.current.has(requestUser)) return;
+    transferLocksRef.current.add(requestUser);
     setTransferPending(true);
     setTransferError("");
     setTransferSuccess("");
@@ -124,20 +124,18 @@ function App() {
       const payload = validateTransferInput({ from: requestUser, to, token, amount });
       validateSufficientBalance(payload, balance, balanceError);
       const data = await sendTransaction(payload);
-      if (requestGeneration !== accountGenerationRef.current) return;
+      if (activeUserRef.current !== requestUser) return;
       setBalance({ user: requestUser, balances: data.senderBalance.balances });
       setTxs((prev) => [...prev, data.tx]);
       setAmount("");
       setTransferSuccess("Transfer submitted successfully.");
     } catch (error) {
-      if (requestGeneration === accountGenerationRef.current) {
+      if (activeUserRef.current === requestUser) {
         setTransferError(formatApiError(error, "Transaction failed."));
       }
     } finally {
-      if (requestGeneration === accountGenerationRef.current) {
-        transferLock.current = false;
-        setTransferPending(false);
-      }
+      transferLocksRef.current.delete(requestUser);
+      if (activeUserRef.current === requestUser) setTransferPending(false);
     }
   }
 
@@ -146,8 +144,8 @@ function App() {
     e.preventDefault();
     const requestGeneration = accountGenerationRef.current;
     const requestUser = user;
-    if (intentLock.current) return;
-    intentLock.current = true;
+    if (intentLocksRef.current.has(requestUser)) return;
+    intentLocksRef.current.add(requestUser);
     setIntentPending(true);
     setIntentError("");
     setIntentSuccess("");
@@ -160,7 +158,7 @@ function App() {
       });
       validateSufficientBalance({ token: payload.from_asset, amount: payload.amount }, balance, balanceError);
       const data = await submitIntent(payload);
-      if (requestGeneration !== accountGenerationRef.current) return;
+      if (activeUserRef.current !== requestUser) return;
       setIntents((prev) => [...prev, data.intent]);
       setIntentAmount("");
       const returnedStatus = typeof data.intent.status === "string" && data.intent.status.trim()
@@ -168,14 +166,12 @@ function App() {
         : "not reported";
       setIntentSuccess(`Intent recorded. Backend status: ${returnedStatus}. No solver quote or swap execution was produced.`);
     } catch (error) {
-      if (requestGeneration === accountGenerationRef.current) {
+      if (activeUserRef.current === requestUser) {
         setIntentError(formatApiError(error, "Creating intent failed."));
       }
     } finally {
-      if (requestGeneration === accountGenerationRef.current) {
-        intentLock.current = false;
-        setIntentPending(false);
-      }
+      intentLocksRef.current.delete(requestUser);
+      if (activeUserRef.current === requestUser) setIntentPending(false);
     }
   }
 
