@@ -1,6 +1,5 @@
 import { compareDecimals } from "./decimal";
 import { getAsset } from "./assets";
-import { getAsset } from "./assets";
 
 function compareNullableDecimals(left, right, direction = "asc") {
   if (left === null && right !== null) return 1;
