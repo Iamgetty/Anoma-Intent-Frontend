@@ -122,7 +122,7 @@ function App() {
     setTransferSuccess("");
     try {
       const payload = validateTransferInput({ from: requestUser, to, token, amount });
-      validateSufficientBalance(payload, balance);
+      validateSufficientBalance(payload, balance, balanceError);
       const data = await sendTransaction(payload);
       if (requestGeneration !== accountGenerationRef.current) return;
       setBalance({ user: requestUser, balances: data.senderBalance.balances });
@@ -158,7 +158,7 @@ function App() {
         from_asset: fromAsset,
         to_asset: toAsset,
       });
-      validateSufficientBalance({ token: payload.from_asset, amount: payload.amount }, balance);
+      validateSufficientBalance({ token: payload.from_asset, amount: payload.amount }, balance, balanceError);
       const data = await submitIntent(payload);
       if (requestGeneration !== accountGenerationRef.current) return;
       setIntents((prev) => [...prev, data.intent]);
@@ -248,6 +248,8 @@ function App() {
             amount={amount}
             onAmountChange={setAmount}
             availableBalance={balance && balance.balances ? balance.balances[token] : null}
+            balanceError={balanceError}
+            onRetryBalance={refreshBalance}
             balanceAsset={token}
             prices={prices}
             tokenSymbols={Object.keys(tokenLogos)}
@@ -263,6 +265,8 @@ function App() {
             amount={intentAmount}
             onAmountChange={setIntentAmount}
             availableBalance={balance && balance.balances ? balance.balances[fromAsset] : null}
+            balanceError={balanceError}
+            onRetryBalance={refreshBalance}
             prices={prices}
             fromAsset={fromAsset}
             onFromAssetChange={setFromAsset}
