@@ -394,6 +394,20 @@ describe("BalancePanel", () => {
     expect(screen.getByText(/Partial estimate\. Unpriced: XAN/)).toBeTruthy();
   });
 
+  test("preserves and labels last-known estimates when a market refresh fails", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "1" } }}
+        prices={{ ethereum: { usd: 3000 } }}
+        pricesError="Price provider temporarily unavailable"
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    expect(screen.getByText("≈ $3000.00")).toBeTruthy();
+    expect(screen.getByText("Showing the last successful prices; estimates may be out of date.")).toBeTruthy();
+  });
+
   test("surfaces market feed failures with an explicit retry action", () => {
     const onRetry = jest.fn();
     render(
