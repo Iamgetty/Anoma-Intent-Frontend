@@ -132,7 +132,7 @@ describe("BalancePanel", () => {
       />
     );
     expect(screen.getByText((_, element) => element?.textContent === "Showing 4 of 4 holdings")).toBeTruthy();
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "eth" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "ethereum" } });
     expect(screen.getByText((_, element) => element?.textContent === "Showing 1 of 4 holdings")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "Hide zero balances" }));
