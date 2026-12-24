@@ -119,10 +119,24 @@ describe("API client", () => {
     global.fetch.mockResolvedValue({
       ok: true,
       status: 200,
-      text: async () => JSON.stringify({ intent: { id: "intent-1" } }),
+      text: async () => JSON.stringify({ intent: { id: "intent-1", maker: "alice", action: "swap", amount: 1, from_asset: "ETH", to_asset: "XAN", status: "pending" } }),
     });
-    await submitIntent({ maker: "alice" }, { baseUrl: "https://api.example/api" });
+    await submitIntent({ maker: "alice", action: "swap", amount: 1, from_asset: "ETH", to_asset: "XAN" }, { baseUrl: "https://api.example/api" });
     expect(global.fetch.mock.calls[0][0]).toBe("https://api.example/api/intent");
+  });
+
+  test("rejects an intent response that changes the submitted maker or swap terms", async () => {
+    global.fetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({
+        intent: { id: "intent-1", maker: "mallory", action: "swap", amount: 1, from_asset: "ETH", to_asset: "XAN", status: "pending" },
+      }),
+    });
+    await expect(submitIntent(
+      { maker: "alice", action: "swap", amount: 1, from_asset: "ETH", to_asset: "XAN" },
+      { baseUrl: "https://api.example/api" }
+    )).rejects.toThrow("returned intent does not match the submitted intent");
   });
 
   test("surfaces structured API errors", async () => {
