@@ -138,6 +138,20 @@ describe("BalancePanel", () => {
     expect(screen.queryByRole("button", { name: "Clear portfolio search" })).toBeNull();
   });
 
+  test("sorts registered holdings by asset display name", () => {
+    const { container } = render(
+      <BalancePanel
+        balance={{ balances: { ETH: "2", BTC: "1", USDT: "10", XAN: "5" } }}
+        prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 }, tether: { usd: 1 } }}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort portfolio assets" }), { target: { value: "name" } });
+    const symbols = Array.from(container.querySelectorAll('[aria-label$=" balance"]')).map((node) => node.getAttribute("aria-label"));
+    expect(symbols).toEqual(["XAN balance", "BTC balance", "ETH balance", "USDT balance"]);
+  });
+
   test("sorts assets by exact USD value while keeping unpriced assets last", () => {
     const { container } = render(
       <BalancePanel
