@@ -17,6 +17,9 @@ describe("TransferForm", () => {
   test("disables submission while a transfer is pending", () => {
     render(<TransferForm {...props} pending />);
     expect(screen.getByRole("button", { name: "Sending…" }).disabled).toBe(true);
+    expect(screen.getByLabelText("Recipient account ID").disabled).toBe(true);
+    expect(screen.getByRole("combobox", { name: "Transfer asset" }).disabled).toBe(true);
+    expect(screen.getByRole("textbox", { name: "Transfer amount" }).disabled).toBe(true);
   });
 
   test("announces errors and successful submission accessibly", () => {
