@@ -249,6 +249,18 @@ describe("BalancePanel", () => {
     expect(screen.getByText("$6010.00 USD")).toBeTruthy();
   });
 
+  test("summarizes the largest priced holding in the portfolio", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "2", BTC: "1", USDT: "10" } }}
+        prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 100 }, tether: { usd: 1 } }}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    expect(screen.getByText("Largest priced holding: ETH (98.36%)")).toBeTruthy();
+  });
+
   test("labels totals as partial when an asset has no quote", () => {
     render(
       <BalancePanel
