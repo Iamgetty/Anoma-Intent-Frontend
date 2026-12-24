@@ -307,4 +307,18 @@ describe("useWalletData", () => {
     expect(result.current.balanceError).toBeNull();
     expect(getBalance).toHaveBeenCalledTimes(2);
   });
+
+  test("records local fetch time for successful prices and preserves it after refresh failure", async () => {
+    const nowSpy = jest.spyOn(Date, "now").mockReturnValue(1760000000000);
+    getPrices
+      .mockResolvedValueOnce({ ethereum: { usd: 3000 } })
+      .mockRejectedValueOnce(new Error("Price provider offline"));
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(result.current.pricesFetchedAt).toBe(1760000000000));
+
+    act(() => result.current.refreshPrices());
+    await waitFor(() => expect(result.current.pricesError).toBe("Price provider offline"));
+    expect(result.current.pricesFetchedAt).toBe(1760000000000);
+    nowSpy.mockRestore();
+  });
 });

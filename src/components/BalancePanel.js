@@ -38,6 +38,7 @@ export default function BalancePanel({
   balance,
   prices = {},
   pricesError = "",
+  pricesFetchedAt = null,
   tokenLogos = {},
   onRequestDemoFunds,
   error,
@@ -78,6 +79,14 @@ export default function BalancePanel({
             </div>
           )}
           <PortfolioSummary portfolio={portfolio} />
+          {Number.isFinite(pricesFetchedAt) && (
+            <p role="status" style={{ margin: "0 0 12px", color: "#94a3b8", fontSize: "12px" }}>
+              Market feed last fetched:{" "}
+              <time dateTime={new Date(pricesFetchedAt).toISOString()}>
+                {new Date(pricesFetchedAt).toLocaleString()}
+              </time>
+            </p>
+          )}
           {pricesError && (
             <div role="alert" style={{ marginBottom: "12px", color: "#fca5a5" }}>
               <p>Market data refresh failed: {pricesError}</p>

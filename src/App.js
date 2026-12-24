@@ -39,7 +39,7 @@ function App() {
   const [faucetError, setFaucetError] = useState("");
   const [faucetSuccess, setFaucetSuccess] = useState("");
   const faucetLocksRef = useRef(new Set());
-  const { balance, prices, txs, intents, setBalance, setTxs, setIntents, balanceError, transactionsError, intentsError, pricesError, refreshBalance, refreshActivity, refreshPrices } = useWalletData(user);
+  const { balance, prices, txs, intents, setBalance, setTxs, setIntents, balanceError, transactionsError, intentsError, pricesError, pricesFetchedAt, refreshBalance, refreshActivity, refreshPrices } = useWalletData(user);
 
   // Send form
   const [amount, setAmount] = useState("");
@@ -218,6 +218,7 @@ function App() {
             balance={balance}
             prices={prices}
             pricesError={pricesError}
+            pricesFetchedAt={pricesFetchedAt}
             tokenLogos={tokenLogos}
             onRequestDemoFunds={requestFaucet}
             error={balanceError}

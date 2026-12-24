@@ -160,7 +160,7 @@ describe("BalancePanel", () => {
       <BalancePanel
         balance={{ balances: { ETH: "2", BTC: "1", XAN: "100" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
-        
+
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
       />
@@ -256,7 +256,7 @@ describe("BalancePanel", () => {
       <BalancePanel
         balance={{ balances: { ETH: "2", BTC: "1", XAN: "100" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
-        
+
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
       />
@@ -374,7 +374,7 @@ describe("BalancePanel", () => {
       <BalancePanel
         balance={{ balances: { ETH: "2", USDT: "10" } }}
         prices={{ ethereum: { usd: 3000 }, tether: { usd: 1 } }}
-        
+
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
       />
@@ -400,7 +400,7 @@ describe("BalancePanel", () => {
       <BalancePanel
         balance={{ balances: { ETH: "1", XAN: "50" } }}
         prices={{ ethereum: { usd: 2500 } }}
-        
+
         tokenLogos={{}}
         onRequestDemoFunds={jest.fn()}
       />
@@ -439,5 +439,22 @@ describe("BalancePanel", () => {
     expect(screen.getByRole("alert").textContent).toContain("Price provider offline");
     fireEvent.click(screen.getByRole("button", { name: "Retry market data" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  test("labels the local time the market feed was last fetched", () => {
+    const fetchedAt = Date.parse("2026-12-24T06:30:00.000Z");
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "1" } }}
+        prices={{ ethereum: { usd: 3000 } }}
+        pricesFetchedAt={fetchedAt}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    const timestamp = screen.getByText(new Date(fetchedAt).toLocaleString());
+    expect(timestamp.tagName).toBe("TIME");
+    expect(timestamp.getAttribute("datetime")).toBe("2026-12-24T06:30:00.000Z");
+    expect(timestamp.parentElement.textContent).toContain("Market feed last fetched:");
   });
 });
