@@ -69,7 +69,6 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
 
   const loadPrices = useCallback((signal) => {
     const requestId = ++priceRequestIdRef.current;
-    setPricesError(null);
     getPrices({ signal })
       .then((data) => {
         if ((!signal || !signal.aborted) && requestId === priceRequestIdRef.current) {
