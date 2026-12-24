@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createActivityCsv, createUnifiedActivityCsv, downloadActivityCsv } from "../domain/activityExport";
-import { buildActivityView, collectActivityStatuses } from "../domain/activityView";
+import { buildActivityView, collectActivityStatuses, getActivityStatusCounts } from "../domain/activityView";
 import CopyableIdentifier from "./CopyableIdentifier";
 import { getActivityStatus, getActivityTimestamp } from "../domain/activityPresentation";
 import { paginateRecords } from "../domain/pagination";
@@ -135,7 +135,7 @@ export default function ActivityHistory({
   );
 
   const activityStatuses = useMemo(() => collectActivityStatuses(transactions, intents), [transactions, intents]);
-  const hasUnreportedStatus = [...transactions, ...intents].some((record) => !record || typeof record.status !== "string" || !record.status.trim());
+  const activityStatusCounts = useMemo(() => getActivityStatusCounts(transactions, intents), [transactions, intents]);
   const activityView = useMemo(
     () => buildActivityView(filteredTransactions, filteredIntents, activityType, activityOrder, startDate, endDate, activityStatus),
     [filteredTransactions, filteredIntents, activityType, activityOrder, startDate, endDate, activityStatus]
@@ -197,9 +197,9 @@ export default function ActivityHistory({
         <label>
           Activity status
           <select aria-label="Activity status" value={activityStatus} onChange={(event) => setActivityStatus(event.target.value)} style={{ display: "block", marginTop: "4px", padding: "8px" }}>
-            <option value="all">All statuses</option>
-            {activityStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
-            {hasUnreportedStatus && <option value="__missing_status__">No status reported</option>}
+            <option value="all">All statuses ({activityStatusCounts.all})</option>
+            {activityStatuses.map((status) => <option key={status} value={status}>{status} ({activityStatusCounts.byStatus[status]})</option>)}
+            {activityStatusCounts.missing > 0 && <option value="__missing_status__">No status reported ({activityStatusCounts.missing})</option>}
           </select>
         </label>
         <label>
