@@ -154,5 +154,5 @@ export function sendTransaction(transaction, options = {}) {
     .then((data) => parseTransferSubmissionResponse(transaction, data));
 }
 export function submitIntent(intent, options = {}) {
-  return requestJson("intent", { ...options, method: "POST", body: JSON.stringify(intent) }).then(parseIntentSubmissionResponse);
+  return requestJson("intent", { ...options, method: "POST", body: JSON.stringify(intent) }).then((data) => parseIntentSubmissionResponse(intent, data));
 }
