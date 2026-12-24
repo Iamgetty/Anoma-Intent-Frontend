@@ -77,7 +77,7 @@ export default function BalancePanel({
                 aria-label="Search portfolio assets"
                 value={assetQuery}
                 onChange={(event) => setAssetQuery(event.target.value)}
-                placeholder="Search symbol"
+                placeholder="Search symbol or name"
                 style={{ display: "block", width: "100%", boxSizing: "border-box", padding: "9px", marginTop: "4px" }}
               />
             </label>
