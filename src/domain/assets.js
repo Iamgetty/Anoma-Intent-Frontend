@@ -19,15 +19,20 @@ export const ASSET_SYMBOLS = Object.freeze(Object.keys(ASSET_CATALOG));
 
 export function getAsset(symbol) {
   if (typeof symbol !== "string") return null;
-  return ASSET_CATALOG[symbol.trim().toUpperCase()] || null;
+  const normalized = symbol.trim().toUpperCase();
+  return Object.prototype.hasOwnProperty.call(ASSET_CATALOG, normalized)
+    ? ASSET_CATALOG[normalized]
+    : null;
 }
 
 /** Return a validated, canonical decimal quote without converting through Number. */
 export function getAssetPriceDecimal(prices, symbol) {
   const asset = getAsset(symbol);
-  if (!asset || !asset.priceId || !prices || typeof prices !== "object" || Array.isArray(prices)) return null;
+  if (!asset || !asset.priceId || !prices || typeof prices !== "object" || Array.isArray(prices) ||
+      !Object.prototype.hasOwnProperty.call(prices, asset.priceId)) return null;
   const quote = prices[asset.priceId];
-  if (!quote || typeof quote !== "object" || Array.isArray(quote)) return null;
+  if (!quote || typeof quote !== "object" || Array.isArray(quote) ||
+      !Object.prototype.hasOwnProperty.call(quote, "usd")) return null;
   const rawValue = quote.usd;
   if (
     (typeof rawValue !== "number" && typeof rawValue !== "string") ||

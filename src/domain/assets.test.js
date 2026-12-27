@@ -47,4 +47,21 @@ describe("asset catalog", () => {
     expect(getAssetPrice({ ethereum: { usd: 0 } }, "ETH")).toBe(0);
     expect(getAssetPrice({ ethereum: { usd: "0" } }, "ETH")).toBe(0);
   });
+
+  test("does not resolve inherited object prototype names as assets", () => {
+    ["__proto__", "constructor", "toString", "hasOwnProperty", "valueOf"].forEach((symbol) => {
+      expect(getAsset(symbol)).toBeNull();
+      expect(getAssetPriceDecimal({ bitcoin: { usd: "60000" } }, symbol)).toBeNull();
+    });
+  });
+
+
+  test("does not read inherited price maps or inherited USD quote fields", () => {
+    const inheritedPrices = Object.create({ bitcoin: { usd: "60000" } });
+    expect(getAssetPriceDecimal(inheritedPrices, "BTC")).toBeNull();
+
+    const inheritedQuote = Object.create({ usd: "60000" });
+    expect(getAssetPriceDecimal({ bitcoin: inheritedQuote }, "BTC")).toBeNull();
+  });
+
 });
