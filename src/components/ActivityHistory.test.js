@@ -50,6 +50,36 @@ describe("ActivityHistory", () => {
     expect(timelineRows.some((row) => row.textContent.includes("— wants to swap — — → —"))).toBe(true);
   });
 
+  test("falls back to valid hash and intent IDs when primary identifiers are malformed", () => {
+    render(
+      <ActivityHistory
+        transactions={[{
+          id: { invalid: true },
+          hash: "tx-hash-fallback",
+          from: "alice",
+          to: "bob",
+          amount: 1,
+          token: "ETH",
+        }]}
+        intents={[{
+          id: ["invalid"],
+          intent_id: "intent-id-fallback",
+          maker: "alice",
+          amount: 1,
+          from_asset: "ETH",
+          to_asset: "XAN",
+        }]}
+      />
+    );
+
+    expect(screen.getByLabelText("Transaction ID").textContent).toBe("tx-hash-fallback");
+    expect(screen.getByLabelText("Intent ID").textContent).toBe("intent-id-fallback");
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "timeline" } });
+    expect(screen.getByLabelText("Transaction ID").textContent).toBe("tx-hash-fallback");
+    expect(screen.getByLabelText("Intent ID").textContent).toBe("intent-id-fallback");
+  });
+
   test("keeps the last loaded intents visible when a refresh error occurs", () => {
     render(
       <ActivityHistory

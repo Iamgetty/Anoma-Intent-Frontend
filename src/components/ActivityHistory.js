@@ -6,6 +6,14 @@ import { getActivityStatus, getActivityTimestamp } from "../domain/activityPrese
 import { paginateRecords } from "../domain/pagination";
 import { buildUnifiedActivity } from "../domain/unifiedActivity";
 
+function stableIdentifier(...values) {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) return value;
+    if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  }
+  return "";
+}
+
 function displayScalar(value, fallback = "—") {
   if (typeof value === "string") return value.trim() ? value : fallback;
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -32,8 +40,8 @@ function UnifiedActivityRow({ item, index }) {
   const record = item.record;
   const isTransfer = item.kind === "transfer";
   const identifier = isTransfer
-    ? record.id || record.hash || record.tx_hash || ""
-    : record.id || record.intent_id || "";
+    ? stableIdentifier(record.id, record.hash, record.tx_hash)
+    : stableIdentifier(record.id, record.intent_id);
   const timestamp = getActivityTimestamp(record);
   const status = getActivityStatus(record);
   const key = identifier || `${item.kind}-${timestamp || "undated"}-${index}`;
@@ -61,20 +69,20 @@ function UnifiedActivityRow({ item, index }) {
 function unifiedActivityKey(item, index) {
   const record = item.record || {};
   const identifier = item.kind === "transfer"
-    ? record.id || record.hash || record.tx_hash
-    : record.id || record.intent_id;
+    ? stableIdentifier(record.id, record.hash, record.tx_hash)
+    : stableIdentifier(record.id, record.intent_id);
   return `${item.kind}-${identifier || index}`;
 }
 
 function transactionKey(transaction, index) {
-  const stableId = transaction.id || transaction.hash || transaction.tx_hash;
-  const timestamp = transaction.time || transaction.ts || transaction.created_at || "transaction";
+  const stableId = stableIdentifier(transaction.id, transaction.hash, transaction.tx_hash);
+  const timestamp = stableIdentifier(transaction.time, transaction.ts, transaction.created_at) || "transaction";
   return stableId || `${timestamp}-${index}`;
 }
 
 function intentKey(intent, index) {
-  const stableId = intent.id || intent.intent_id;
-  const timestamp = intent.time || intent.created_at || "intent";
+  const stableId = stableIdentifier(intent.id, intent.intent_id);
+  const timestamp = stableIdentifier(intent.time, intent.created_at) || "intent";
   return stableId || `${timestamp}-${index}`;
 }
 
@@ -296,7 +304,7 @@ export default function ActivityHistory({
               <div>
                 <span>{displayScalar(transaction.from)} → {displayScalar(transaction.to)}</span>
                 {displayScalar(transaction.type, "") !== "" && <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "12px" }}>{displayScalar(transaction.type, "")}</p>}
-                <CopyableIdentifier value={transaction.id || transaction.hash || transaction.tx_hash || ""} label="Transaction ID" />
+                <CopyableIdentifier value={stableIdentifier(transaction.id, transaction.hash, transaction.tx_hash)} label="Transaction ID" />
                 {getActivityStatus(transaction) && <p style={{ margin: "4px 0 0", color: "#fbbf24", fontSize: "12px" }}>Status: {getActivityStatus(transaction)}</p>}
                 {getActivityTimestamp(transaction) && (
                   <time dateTime={getActivityTimestamp(transaction)} style={{ display: "block", marginTop: "4px", color: "#94a3b8", fontSize: "12px" }}>
@@ -337,7 +345,7 @@ export default function ActivityHistory({
               <div>
                 <p style={{ margin: 0 }}>{displayScalar(intent.maker)} wants to swap {displayScalar(intent.amount)} {displayScalar(intent.from_asset)} → {displayScalar(intent.to_asset)}</p>
                 {intent.status && <p style={{ margin: "4px 0 0", color: "#fbbf24", fontSize: "12px" }}>Status: {intent.status}</p>}
-                <CopyableIdentifier value={intent.id || intent.intent_id || ""} label="Intent ID" />
+                <CopyableIdentifier value={stableIdentifier(intent.id, intent.intent_id)} label="Intent ID" />
                 {getActivityTimestamp(intent) && (
                   <time dateTime={getActivityTimestamp(intent)} style={{ display: "block", marginTop: "4px", color: "#94a3b8", fontSize: "12px" }}>
                     {formatTimestamp(getActivityTimestamp(intent))}
