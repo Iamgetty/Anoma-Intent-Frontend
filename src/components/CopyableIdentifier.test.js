@@ -15,7 +15,7 @@ describe("CopyableIdentifier", () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     render(<CopyableIdentifier value="0xabc123" label="Transaction ID" />);
     expect(screen.getByLabelText("Transaction ID").textContent).toBe("0xabc123");
-    fireEvent.click(screen.getByRole("button", { name: "Copy ID" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy Transaction ID: 0xabc123" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("0xabc123"));
     expect((await screen.findByRole("status")).textContent).toBe("Copied");
   });
@@ -63,4 +63,11 @@ describe("CopyableIdentifier", () => {
     const { container } = render(<CopyableIdentifier value="" />);
     expect(container.firstChild).toBeNull();
   });
+
+  test("gives copy controls a contextual accessible name", () => {
+    render(<CopyableIdentifier value="intent-42" label="Intent ID" />);
+    expect(screen.getByRole("button", { name: "Copy Intent ID: intent-42" })).toBeTruthy();
+    expect(screen.getByText("Copy ID")).toBeTruthy();
+  });
+
 });
