@@ -455,6 +455,21 @@ describe("BalancePanel", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  test("allows a manual balance refresh while loaded balances are healthy", () => {
+    const onRetry = jest.fn();
+    render(
+      <BalancePanel
+        balance={{ user: "alice", balances: { ETH: "1" } }}
+        prices={{}}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+        onRetry={onRetry}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Refresh balances" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   test("allows a manual market data refresh while the feed is healthy", () => {
     const onRetryPrices = jest.fn();
     render(
