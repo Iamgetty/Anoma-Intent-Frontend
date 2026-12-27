@@ -521,4 +521,21 @@ describe("useWalletData", () => {
     });
   });
 
+
+  test("clears a previous balance error when a successful balance mutation updates the snapshot", async () => {
+    getBalance.mockRejectedValueOnce(new Error("Balance service unavailable"));
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(result.current.balanceError).toContain("Balance service unavailable"));
+
+    act(() => {
+      result.current.setBalance({ user: "alice", balances: { ETH: "4" } });
+    });
+
+    expect(result.current.balanceError).toBeNull();
+    expect(result.current.balance).toMatchObject({
+      user: "alice",
+      balances: { ETH: "4" },
+    });
+  });
+
 });
