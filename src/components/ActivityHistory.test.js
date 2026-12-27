@@ -672,4 +672,26 @@ describe("ActivityHistory", () => {
     expect(screen.getByRole("searchbox")).toBeTruthy();
   });
 
+
+  test("bounds activity search work for unusually large scalar fields", () => {
+    const oversizedMetadata = "x".repeat(1000000);
+    render(
+      <ActivityHistory
+        transactions={[{
+          id: "tx-large",
+          from: "alice",
+          to: "bob",
+          amount: 1,
+          token: "ETH",
+          metadata: oversizedMetadata,
+        }]}
+        intents={[]}
+      />
+    );
+    const search = screen.getByRole("searchbox");
+    expect(search.maxLength).toBe(256);
+    fireEvent.change(search, { target: { value: "alice" } });
+    expect(screen.getByText("alice → bob")).toBeTruthy();
+  });
+
 });

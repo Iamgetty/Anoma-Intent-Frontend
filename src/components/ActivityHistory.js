@@ -93,12 +93,21 @@ function formatTimestamp(value) {
   return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleString() : null;
 }
 
+const MAX_SEARCH_FIELD_LENGTH = 2048;
+const MAX_SEARCH_TEXT_LENGTH = 8192;
+
 function searchableText(record) {
-  return Object.values(record || {})
-    .filter((value) => typeof value === "string" || typeof value === "number" || typeof value === "boolean")
-    .map(String)
-    .join(" ")
-    .toLocaleLowerCase();
+  const fields = [];
+  let remaining = MAX_SEARCH_TEXT_LENGTH;
+  for (const value of Object.values(record || {})) {
+    if (remaining <= 0) break;
+    if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") continue;
+    const field = String(value).slice(0, Math.min(MAX_SEARCH_FIELD_LENGTH, remaining));
+    if (!field) continue;
+    fields.push(field);
+    remaining -= field.length;
+  }
+  return fields.join(" ").toLocaleLowerCase();
 }
 
 export default function ActivityHistory({
@@ -197,6 +206,7 @@ export default function ActivityHistory({
       <input
         id="activity-history-search"
         type="search"
+        maxLength={256}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search addresses, assets, IDs…"
