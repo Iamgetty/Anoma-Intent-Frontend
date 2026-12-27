@@ -5,6 +5,8 @@
  * This module does not decide token precision or network-specific rounding rules.
  */
 
+export const MAX_DECIMAL_LENGTH = 1024;
+
 export class DecimalValidationError extends Error {
   constructor(message, value) {
     super(message);
@@ -42,7 +44,13 @@ export function parseDecimal(value) {
   if (typeof value === "number" && !Number.isFinite(value)) {
     throw new DecimalValidationError("Decimal value must be finite.", value);
   }
+  if (typeof value === "string" && value.length > MAX_DECIMAL_LENGTH) {
+    throw new DecimalValidationError(`Decimal value must not exceed ${MAX_DECIMAL_LENGTH} characters.`, value);
+  }
   const raw = typeof value === "number" ? expandNumberExponent(value) : value.trim();
+  if (raw.length > MAX_DECIMAL_LENGTH) {
+    throw new DecimalValidationError(`Decimal value must not exceed ${MAX_DECIMAL_LENGTH} characters.`, value);
+  }
   const match = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(raw);
   if (!match) {
     throw new DecimalValidationError("Use a plain base-10 decimal without separators or exponent notation.", value);
