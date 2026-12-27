@@ -6,6 +6,9 @@ import { formatDecimal, parseDecimal } from "./decimal";
  */
 
 const ASSET_ID_PATTERN = /^[A-Z0-9][A-Z0-9._-]{1,19}$/;
+const MAX_ASSET_ID_INPUT_LENGTH = 64;
+const MAX_INTENT_MAKER_LENGTH = 256;
+const MAX_INTENT_ACTION_LENGTH = 16;
 const INTENT_ACTIONS = Object.freeze(["swap", "transfer", "bridge", "limit"]);
 
 export class IntentValidationError extends Error {
@@ -17,7 +20,7 @@ export class IntentValidationError extends Error {
 }
 
 export function normalizeAssetId(value, field = "asset") {
-  if (typeof value !== "string") {
+  if (typeof value !== "string" || value.length > MAX_ASSET_ID_INPUT_LENGTH) {
     throw new IntentValidationError("Asset identifier must be a string.", field);
   }
   const normalized = value.trim().toUpperCase();
@@ -77,12 +80,16 @@ export function createIntent(input) {
     throw new IntentValidationError("Intent input must be an object.", "input");
   }
 
-  const action = typeof input.action === "string" ? input.action.trim().toLowerCase() : "";
+  const action = typeof input.action === "string" && input.action.length <= MAX_INTENT_ACTION_LENGTH
+    ? input.action.trim().toLowerCase()
+    : "";
   if (!INTENT_ACTIONS.includes(action)) {
     throw new IntentValidationError(`Action must be one of: ${INTENT_ACTIONS.join(", ")}.`, "action");
   }
 
-  const maker = typeof input.maker === "string" ? input.maker.trim() : "";
+  const maker = typeof input.maker === "string" && input.maker.length <= MAX_INTENT_MAKER_LENGTH
+    ? input.maker.trim()
+    : "";
   if (!maker) {
     throw new IntentValidationError("Maker is required.", "maker");
   }
