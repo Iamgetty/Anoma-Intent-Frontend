@@ -15,6 +15,7 @@ export class IntentEventError extends Error {
 const MAX_METADATA_DEPTH = 32;
 const MAX_METADATA_NODES = 10000;
 const MAX_METADATA_STRING_LENGTH = 16384;
+const MAX_METADATA_TOTAL_TEXT_LENGTH = 262144;
 const MAX_METADATA_KEY_LENGTH = 256;
 const MAX_EVENT_ID_LENGTH = 256;
 const MAX_EVENT_HISTORY_LENGTH = 10000;
@@ -26,6 +27,10 @@ function cloneMetadataValue(value, eventId, state, depth = 0) {
   }
   if (value === null || typeof value === "boolean") return value;
   if (typeof value === "string") {
+    state.textLength += value.length;
+    if (state.textLength > MAX_METADATA_TOTAL_TEXT_LENGTH) {
+      throw new IntentEventError("Event metadata text exceeds the supported size.", eventId);
+    }
     if (value.length > MAX_METADATA_STRING_LENGTH) {
       throw new IntentEventError("Event metadata string is too long.", eventId);
     }
@@ -54,6 +59,10 @@ function cloneMetadataValue(value, eventId, state, depth = 0) {
   }
   const cloned = {};
   for (const key of Object.keys(value).sort()) {
+    state.textLength += key.length;
+    if (state.textLength > MAX_METADATA_TOTAL_TEXT_LENGTH) {
+      throw new IntentEventError("Event metadata text exceeds the supported size.", eventId);
+    }
     if (key.length > MAX_METADATA_KEY_LENGTH) {
       throw new IntentEventError("Event metadata key is too long.", eventId);
     }
@@ -77,7 +86,7 @@ function normalizeMetadata(value, eventId) {
     throw new IntentEventError("Event metadata must be an object.", eventId);
   }
   try {
-    return cloneMetadataValue(value, eventId, { nodes: 0, seen: new WeakSet() });
+    return cloneMetadataValue(value, eventId, { nodes: 0, textLength: 0, seen: new WeakSet() });
   } catch (error) {
     if (error instanceof IntentEventError) throw error;
     throw new IntentEventError("Event metadata could not be safely normalized.", eventId);
