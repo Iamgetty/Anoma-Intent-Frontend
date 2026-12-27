@@ -36,7 +36,9 @@ export function validateSufficientBalance(transfer, walletBalance, balanceError 
   if (!walletBalance.balances || typeof walletBalance.balances !== "object" || Array.isArray(walletBalance.balances)) {
     throw new IntentValidationError("Current balance cannot be verified. Refresh before sending.", "balance");
   }
-  const available = walletBalance.balances[transfer.token] ?? "0";
+  const available = Object.prototype.hasOwnProperty.call(walletBalance.balances, transfer.token)
+    ? walletBalance.balances[transfer.token]
+    : "0";
   try {
     if (compareDecimals(transfer.amount, available) > 0) {
       throw new IntentValidationError(
