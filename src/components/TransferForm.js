@@ -26,9 +26,11 @@ export default function TransferForm({
   tokenSymbols,
   onSubmit,
   pending = false,
+  balanceMutationPending = false,
   error = "",
   successMessage = "",
 }) {
+  const isPending = pending || balanceMutationPending;
   return (
     <section style={{ backgroundColor: "#1e293b", padding: "20px", borderRadius: "15px" }}>
       <h2 id="transfer-form-heading">Send Tokens</h2>
@@ -44,7 +46,7 @@ export default function TransferForm({
           onChange={(event) => onRecipientChange(event.target.value)}
           style={fieldStyle}
           required
-          disabled={pending}
+          disabled={isPending}
         />
         <select
           aria-label="Transfer asset"
@@ -69,7 +71,7 @@ export default function TransferForm({
         {successMessage && <p role="status">{successMessage}</p>}
         <button
           type="submit"
-          disabled={pending || Boolean(balanceError)}
+          disabled={isPending || Boolean(balanceError)}
           style={{
             width: "100%",
             padding: "12px",
@@ -81,7 +83,7 @@ export default function TransferForm({
             cursor: "pointer",
           }}
         >
-          {pending ? "Sending…" : "Send"}
+          {pending ? "Sending…" : balanceMutationPending ? "Updating balance…" : "Send"}
         </button>
       </form>
     </section>
