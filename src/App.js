@@ -36,6 +36,8 @@ function App() {
   const [copySuccess, setCopySuccess] = useState("");
   const copyLock = useRef(false);
   const [faucetPending, setFaucetPending] = useState(false);
+  const [balanceMutationPending, setBalanceMutationPending] = useState(false);
+  const balanceMutationLocksRef = useRef(new Set());
   const [faucetError, setFaucetError] = useState("");
   const [faucetSuccess, setFaucetSuccess] = useState("");
   const faucetLocksRef = useRef(new Set());
@@ -68,6 +70,7 @@ function App() {
     setCopyError("");
     setCopySuccess("");
     setFaucetPending(faucetLocksRef.current.has(nextUser));
+    setBalanceMutationPending(balanceMutationLocksRef.current.has(nextUser));
     setFaucetError("");
     setFaucetSuccess("");
     setTransferPending(transferLocksRef.current.has(nextUser));
@@ -86,8 +89,10 @@ function App() {
   // Faucet
   async function requestFaucet() {
     const requestUser = user;
-    if (faucetLocksRef.current.has(requestUser)) return;
+    if (faucetLocksRef.current.has(requestUser) || balanceMutationLocksRef.current.has(requestUser)) return;
     faucetLocksRef.current.add(requestUser);
+    balanceMutationLocksRef.current.add(requestUser);
+    setBalanceMutationPending(true);
     setFaucetPending(true);
     setFaucetError("");
     setFaucetSuccess("");
@@ -102,7 +107,11 @@ function App() {
       }
     } finally {
       faucetLocksRef.current.delete(requestUser);
-      if (activeUserRef.current === requestUser) setFaucetPending(false);
+      balanceMutationLocksRef.current.delete(requestUser);
+      if (activeUserRef.current === requestUser) {
+        setFaucetPending(false);
+        setBalanceMutationPending(false);
+      }
     }
   }
 
@@ -110,8 +119,10 @@ function App() {
   async function sendTx(e) {
     e.preventDefault();
     const requestUser = user;
-    if (transferLocksRef.current.has(requestUser)) return;
+    if (transferLocksRef.current.has(requestUser) || balanceMutationLocksRef.current.has(requestUser)) return;
     transferLocksRef.current.add(requestUser);
+    balanceMutationLocksRef.current.add(requestUser);
+    setBalanceMutationPending(true);
     setTransferPending(true);
     setTransferError("");
     setTransferSuccess("");
@@ -130,7 +141,11 @@ function App() {
       }
     } finally {
       transferLocksRef.current.delete(requestUser);
-      if (activeUserRef.current === requestUser) setTransferPending(false);
+      balanceMutationLocksRef.current.delete(requestUser);
+      if (activeUserRef.current === requestUser) {
+        setTransferPending(false);
+        setBalanceMutationPending(false);
+      }
     }
   }
 
@@ -225,6 +240,7 @@ function App() {
             onRetry={refreshBalance}
             onRetryPrices={refreshPrices}
             faucetPending={faucetPending}
+            balanceMutationPending={balanceMutationPending}
             faucetError={faucetError}
             faucetSuccess={faucetSuccess}
           />
@@ -246,6 +262,7 @@ function App() {
             tokenSymbols={Object.keys(tokenLogos)}
             onSubmit={sendTx}
             pending={transferPending}
+            balanceMutationPending={balanceMutationPending}
             error={transferError}
             successMessage={transferSuccess}
           />
