@@ -75,4 +75,13 @@ describe("wallet form domain validation", () => {
       { balances: { ETH: "0.0000002" } }
     )).toThrow("Insufficient ETH balance. Available: 0.0000002 ETH.");
   });
+
+  test("does not treat inherited balance values as spendable funds", () => {
+    const balances = Object.create({ ETH: "100" });
+    expect(() => validateSufficientBalance(
+      { token: "ETH", amount: "1" },
+      { balances }
+    )).toThrow(/Insufficient ETH balance/);
+  });
+
 });
