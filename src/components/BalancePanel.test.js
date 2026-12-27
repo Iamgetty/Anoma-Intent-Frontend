@@ -562,4 +562,10 @@ describe("BalancePanel", () => {
     expect(screen.getByLabelText("BTC balance")).toBeTruthy();
   });
 
+
+  test("limits the portfolio search input length", () => {
+    render(<BalancePanel balance={{ user: "alice", balances: { ETH: "1" } }} prices={{}} tokenLogos={{}} />);
+    expect(screen.getByRole("searchbox", { name: "Search portfolio assets" }).maxLength).toBe(256);
+  });
+
 });
