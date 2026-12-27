@@ -133,4 +133,20 @@ describe("API response contracts", () => {
     }))).toThrow(ApiContractError);
   });
 
+
+  test("requires own expected transfer and intent fields during response validation", () => {
+    const inheritedTransfer = Object.create({ from: "alice", to: "bob", token: "ETH", amount: "1" });
+    expect(() => parseTransferSubmissionResponse(inheritedTransfer, {
+      senderBalance: { balances: {} },
+      tx: { from: "alice", to: "bob", token: "ETH", amount: "1" },
+    })).toThrow(ApiContractError);
+
+    const inheritedIntent = Object.create({
+      maker: "alice", action: "swap", from_asset: "ETH", to_asset: "USDC", amount: "1",
+    });
+    expect(() => parseIntentSubmissionResponse(inheritedIntent, {
+      intent: { maker: "alice", action: "swap", from_asset: "ETH", to_asset: "USDC", amount: "1" },
+    })).toThrow(ApiContractError);
+  });
+
 });
