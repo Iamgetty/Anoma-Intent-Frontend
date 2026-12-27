@@ -30,10 +30,9 @@ export function validateSufficientBalance(transfer, walletBalance, balanceError 
   if (balanceError) {
     throw new IntentValidationError("Current balance cannot be verified. Refresh before sending.", "balance");
   }
-  if (!walletBalance) {
-    throw new IntentValidationError("Current balance cannot be verified. Refresh before sending.", "balance");
-  }
-  if (!walletBalance.balances || typeof walletBalance.balances !== "object" || Array.isArray(walletBalance.balances)) {
+  if (!walletBalance || typeof walletBalance !== "object" || Array.isArray(walletBalance) ||
+      !Object.prototype.hasOwnProperty.call(walletBalance, "balances") ||
+      !walletBalance.balances || typeof walletBalance.balances !== "object" || Array.isArray(walletBalance.balances)) {
     throw new IntentValidationError("Current balance cannot be verified. Refresh before sending.", "balance");
   }
   if (!transfer || typeof transfer !== "object" ||
