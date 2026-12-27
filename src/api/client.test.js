@@ -183,6 +183,17 @@ describe("API client", () => {
       });
   });
 
+  test("ignores Retry-After delta values that overflow milliseconds", async () => {
+    global.fetch.mockResolvedValue({
+      ok: false,
+      status: 503,
+      headers: { get: (name) => name === "Retry-After" ? "1e308" : null },
+      text: async () => JSON.stringify({ error: "Service unavailable" }),
+    });
+    await expect(requestJson("balance", { baseUrl: "https://api.example/api" }))
+      .rejects.toMatchObject({ retryable: true, retryAfterMs: null });
+  });
+
   test("parses HTTP-date Retry-After values into milliseconds", async () => {
     const now = 1000000;
     const nowSpy = jest.spyOn(Date, "now").mockReturnValue(now);
