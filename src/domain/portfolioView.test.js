@@ -104,6 +104,24 @@ describe("buildPortfolioAssetView", () => {
       .toEqual(["BTC", "ETH", "XAN"]);
   });
 
+  test("keeps malformed decimal rows visible without crashing filters or sorting", () => {
+    const malformed = [
+      { symbol: "BAD", amount: "NaN", priceUsd: "1", valueUsd: "1", allocationPercent: "1" },
+      { symbol: "ETH", amount: "2", priceUsd: "10", valueUsd: "20", allocationPercent: "100" },
+      { symbol: "XAN", amount: "1", priceUsd: null, valueUsd: null, allocationPercent: null },
+      { symbol: "USDC", amount: undefined, priceUsd: "1", valueUsd: "1" },
+    ];
+    expect(() => buildPortfolioAssetView(malformed, "", "balance", true)).not.toThrow();
+    expect(buildPortfolioAssetView(malformed, "", "balance", true).map((asset) => asset.symbol))
+      .toEqual(["ETH", "XAN", "BAD", "USDC"]);
+    expect(buildPortfolioAssetView(malformed, "", "value").map((asset) => asset.symbol))
+      .toEqual(["ETH", "BAD", "USDC", "XAN"]);
+    expect(getPortfolioStatusCounts(malformed))
+      .toEqual({ all: 4, priced: 1, unpriced: 1, invalid: 2 });
+    expect(buildPortfolioAssetView(malformed, "", "symbol", false, "invalid").map((asset) => asset.symbol))
+      .toEqual(["BAD", "USDC"]);
+  });
+
   test("handles missing assets and unknown sort keys safely", () => {
     expect(buildPortfolioAssetView(null)).toEqual([]);
     expect(buildPortfolioAssetView(assets, "", "unknown").map((asset) => asset.symbol)).toEqual(["BTC", "ETH", "USDC", "XAN"]);
