@@ -133,4 +133,22 @@ describe("buildPortfolioAssetView", () => {
     expect(buildPortfolioAssetView(rows, "ETH")).toHaveLength(1);
   });
 
+
+  test("ignores inherited portfolio symbols and treats inherited balances as invalid", () => {
+    const inheritedSymbol = Object.create({
+      symbol: "ETH",
+      amount: "1",
+      priceUsd: "2000",
+      valueUsd: "2000",
+      allocationPercent: "100",
+    });
+    expect(buildPortfolioAssetView([inheritedSymbol])).toEqual([]);
+    expect(getPortfolioStatusCounts([inheritedSymbol])).toMatchObject({ all: 1, invalid: 1 });
+
+    const inheritedAmounts = Object.create({ amount: "1", priceUsd: "2000", valueUsd: "2000" });
+    inheritedAmounts.symbol = "ETH";
+    expect(buildPortfolioAssetView([inheritedAmounts], "", "balance")).toHaveLength(1);
+    expect(getPortfolioStatusCounts([inheritedAmounts])).toMatchObject({ all: 1, invalid: 1 });
+  });
+
 });
