@@ -18,4 +18,15 @@ describe("formatApiError", () => {
     expect(formatApiError({ retryable: true, retryAfterMs: 0, requestId: " " }, "Request failed."))
       .toBe("Request failed.");
   });
+
+  test("bounds oversized API messages and request references before display", () => {
+    const message = formatApiError({
+      message: "x".repeat(10000),
+      requestId: "r".repeat(1000),
+    }, "Fallback");
+    expect(message.length).toBe(2048 + " Reference: ".length + 128 + 1);
+    expect(message.startsWith("x".repeat(2047) + "…")).toBe(true);
+    expect(message.endsWith(`Reference: ${"r".repeat(128)}.`)).toBe(true);
+  });
+
 });
