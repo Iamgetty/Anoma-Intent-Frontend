@@ -227,6 +227,23 @@ describe("ActivityHistory", () => {
     expect(list.querySelector("li").textContent).toContain("alice → bob");
   });
 
+  test("uses distinct React keys when a transfer and intent share an identifier", () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(
+        <ActivityHistory
+          transactions={[{ id: "shared-id", from: "alice", to: "bob", amount: 1, token: "ETH" }]}
+          intents={[{ id: "shared-id", maker: "alice", amount: 1, from_asset: "ETH", to_asset: "XAN" }]}
+        />
+      );
+      fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "timeline" } });
+      expect(screen.getByRole("list", { name: "Unified activity" }).querySelectorAll("li")).toHaveLength(2);
+      expect(consoleError.mock.calls.flat().join(" ")).not.toContain("same key");
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   test("paginates the unified timeline as one combined collection", () => {
     const transactions = Array.from({ length: 6 }, (_, index) => ({
       id: `tx-${index + 1}`,
