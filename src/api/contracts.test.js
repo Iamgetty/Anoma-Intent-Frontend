@@ -123,4 +123,14 @@ describe("API response contracts", () => {
     )).toThrow(ApiContractError);
   });
 
+
+  test("does not accept inherited collection or price envelope fields", () => {
+    expect(() => parseCollectionResponse("transactions", Object.create({
+      items: [{ id: "inherited" }],
+    }))).toThrow(ApiContractError);
+    expect(() => parsePricesResponse(Object.create({
+      prices: { bitcoin: { usd: "60000" } },
+    }))).toThrow(ApiContractError);
+  });
+
 });
