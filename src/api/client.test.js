@@ -43,9 +43,20 @@ describe("API client", () => {
     expect(() => buildApiUrl("balance", {}, "https://api.example/api#section")).toThrow(/query string or fragment/);
   });
 
-  test("accepts HTTP(S) API bases with path prefixes", () => {
+  test("accepts HTTPS API bases and local HTTP development hosts", () => {
+    expect(buildApiUrl("balance", {}, "https://api.example/v1/"))
+      .toBe("https://api.example/v1/balance");
     expect(buildApiUrl("balance", {}, "http://localhost:3001/api/"))
       .toBe("http://localhost:3001/api/balance");
+    expect(buildApiUrl("balance", {}, "http://127.0.0.1:3001/api"))
+      .toBe("http://127.0.0.1:3001/api/balance");
+    expect(buildApiUrl("balance", {}, "http://wallet.localhost:3001/api"))
+      .toBe("http://wallet.localhost:3001/api/balance");
+  });
+
+  test("rejects insecure HTTP API origins outside local development", () => {
+    expect(() => buildApiUrl("balance", {}, "http://api.example/api"))
+      .toThrow("API base URL must use HTTPS except for local development.");
   });
 
   test("sends GET requests and parses JSON responses", async () => {
