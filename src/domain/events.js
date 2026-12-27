@@ -128,11 +128,28 @@ export function applyIntentEvent(intent, inputEvent) {
     throw new IntentEventError("Intent must be an object.");
   }
   const event = normalizeEvent(inputEvent);
-  const history = Array.isArray(intent.event_history) ? intent.event_history : [];
+  const rawHistory = intent.event_history;
+  if (rawHistory !== undefined && rawHistory !== null && !Array.isArray(rawHistory)) {
+    throw new IntentEventError("Intent event history must be an array.", event.event_id);
+  }
+  const history = rawHistory || [];
   if (history.length > MAX_EVENT_HISTORY_LENGTH) {
     throw new IntentEventError("Intent event history exceeds the supported size.");
   }
-  const existing = history.find((item) => item && item.event_id === event.event_id);
+  const seenEventIds = new Set();
+  let existing = null;
+  for (const item of history) {
+    if (!item || typeof item !== "object" || Array.isArray(item) ||
+        typeof item.event_id !== "string" || !item.event_id || item.event_id.length > MAX_EVENT_ID_LENGTH ||
+        item.event_id !== item.event_id.trim()) {
+      throw new IntentEventError("Intent event history contains an invalid event identifier.", event.event_id);
+    }
+    if (seenEventIds.has(item.event_id)) {
+      throw new IntentEventError("Intent event history contains duplicate event identifiers.", item.event_id);
+    }
+    seenEventIds.add(item.event_id);
+    if (item.event_id === event.event_id) existing = item;
+  }
 
   if (existing) {
     if (sameEvent(existing, event)) return intent;
