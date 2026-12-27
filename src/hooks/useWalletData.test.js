@@ -200,6 +200,65 @@ describe("useWalletData", () => {
     jest.useRealTimers();
   });
 
+  test("surfaces synchronous API invocation failures and recovers on retry", async () => {
+    getBalance
+      .mockImplementationOnce(() => { throw new Error("Balance configuration invalid"); })
+      .mockResolvedValueOnce({ user: "alice", balances: { ETH: "2" } });
+    getTransactions
+      .mockImplementationOnce(() => { throw new Error("Transaction configuration invalid"); })
+      .mockResolvedValueOnce([{ id: "tx-1", from: "alice", to: "bob" }]);
+    getIntents
+      .mockImplementationOnce(() => { throw new Error("Intent configuration invalid"); })
+      .mockResolvedValueOnce([{ id: "intent-1", maker: "alice" }]);
+
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => {
+      expect(result.current.balanceError).toBe("Balance configuration invalid");
+      expect(result.current.transactionsError).toBe("Transaction configuration invalid");
+      expect(result.current.intentsError).toBe("Intent configuration invalid");
+    });
+
+    act(() => {
+      result.current.refreshBalance();
+      result.current.refreshActivity();
+    });
+    await waitFor(() => {
+      expect(result.current.balance).toMatchObject({ user: "alice", balances: { ETH: "2" } });
+      expect(result.current.txs).toEqual([{ id: "tx-1", from: "alice", to: "bob" }]);
+      expect(result.current.intents).toEqual([{ id: "intent-1", maker: "alice" }]);
+    });
+    expect(result.current.balanceError).toBeNull();
+    expect(result.current.transactionsError).toBeNull();
+    expect(result.current.intentsError).toBeNull();
+  });
+
+  test("releases the price-poll guard when API invocation throws synchronously", async () => {
+    jest.useFakeTimers();
+    getPrices
+      .mockImplementationOnce(() => { throw new Error("API configuration invalid"); })
+      .mockResolvedValue({ ethereum: { usd: 3300 } });
+
+    const { result, unmount } = renderHook(() => useWalletData("alice", 1000));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(result.current.pricesError).toBe("API configuration invalid");
+    expect(getPrices).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(getPrices).toHaveBeenCalledTimes(2);
+    expect(result.current.prices.ethereum.usd).toBe(3300);
+    expect(result.current.pricesError).toBeNull();
+
+    unmount();
+    jest.useRealTimers();
+  });
+
   test("retries only the selected wallet resource", async () => {
     const { result } = renderHook(() => useWalletData("alice", 0));
     await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
