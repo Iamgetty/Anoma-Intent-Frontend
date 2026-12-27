@@ -25,6 +25,20 @@ describe("BalancePanel", () => {
     expect(screen.getByLabelText("ETH balance")).toBeTruthy();
   });
 
+  test("does not treat inherited object properties as token logo URLs", () => {
+    const balances = JSON.parse('{"constructor":"1","__proto__":"2"}');
+    const { container } = render(
+      <BalancePanel
+        balance={{ balances }}
+        prices={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    expect(screen.getByLabelText("constructor balance")).toBeTruthy();
+    expect(screen.getByLabelText("__proto__ balance")).toBeTruthy();
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+  });
+
   test("keeps loaded balances visible and labels them after a refresh error", () => {
     render(
       <BalancePanel
