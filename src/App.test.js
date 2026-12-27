@@ -228,6 +228,16 @@ describe("wallet screen integration", () => {
     expect(window.alert).not.toHaveBeenCalled();
   });
 
+  test.each([
+    null,
+    { message: { detail: "Permission denied" } },
+  ])("uses a safe fallback for malformed wallet clipboard rejections (%p)", async (rejection) => {
+    navigator.clipboard.writeText.mockRejectedValueOnce(rejection);
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy account ID" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Unable to copy account ID.");
+  });
+
   test("rejects swap intents that exceed the loaded input-asset balance", async () => {
     render(<App />);
     await waitFor(() => expect(getBalance).toHaveBeenCalled());

@@ -186,7 +186,7 @@ function App() {
       if (requestGeneration === accountGenerationRef.current) setCopySuccess("Account ID copied.");
     } catch (error) {
       if (requestGeneration === accountGenerationRef.current) {
-        setCopyError(error.message || "Unable to copy account ID.");
+        setCopyError(error && typeof error.message === "string" && error.message ? error.message : "Unable to copy account ID.");
       }
     } finally {
       if (requestGeneration === accountGenerationRef.current) {
