@@ -19,6 +19,17 @@ describe("activity presentation fields", () => {
     expect(getActivityTimestamp({ time: "invalid", ts: 123 })).toBeNull();
   });
 
+  test("rejects ambiguous, date-only and invalid calendar timestamps", () => {
+    expect(getActivityTimestamp({ time: "12/22/2026 12:00:00" })).toBeNull();
+    expect(getActivityTimestamp({ time: "2026-12-22" })).toBeNull();
+    expect(getActivityTimestamp({ time: "2026-12-22T12:00:00" })).toBeNull();
+    expect(getActivityTimestamp({ time: "2026-02-30T12:00:00Z" })).toBeNull();
+    expect(getActivityTimestamp({ time: "2026-12-22T12:00:00.000Z" }))
+      .toBe("2026-12-22T12:00:00.000Z");
+    expect(getActivityTimestamp({ time: "2026-12-22T12:00:00+01:00" }))
+      .toBe("2026-12-22T12:00:00+01:00");
+  });
+
   test("normalizes backend statuses and rejects empty or non-string values", () => {
     expect(getActivityStatus({ status: " confirmed " })).toBe("confirmed");
     expect(getActivityStatus({ status: "" })).toBeNull();
