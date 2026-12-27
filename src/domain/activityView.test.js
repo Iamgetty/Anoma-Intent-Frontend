@@ -30,6 +30,12 @@ describe("buildActivityView", () => {
     expect(view.intents).toHaveLength(0);
   });
 
+  test("keeps both feeds for the unified timeline mode", () => {
+    const view = buildActivityView(transfers, intents, "timeline");
+    expect(view.transactions).toHaveLength(transfers.length);
+    expect(view.intents).toHaveLength(intents.length);
+  });
+
   test("filters to intents only", () => {
     const view = buildActivityView(transfers, intents, "intents");
     expect(view.transactions).toHaveLength(0);
@@ -64,6 +70,14 @@ describe("buildActivityView", () => {
       .toEqual(["fallback-created", "fallback-ts", "undated"]);
     expect(buildActivityView(records, [], "all", "newest", "2026-02-01", "2026-02-02").transactions.map((item) => item.id))
       .toEqual(["fallback-created", "fallback-ts"]);
+  });
+
+  test("fails closed for unsupported activity type and sort controls", () => {
+    const records = [{ id: "tx-1", time: "2026-01-01T00:00:00Z" }];
+    expect(buildActivityView(records, intents, "unknown", "newest"))
+      .toEqual({ transactions: [], intents: [] });
+    expect(buildActivityView(records, intents, "all", "random"))
+      .toEqual({ transactions: [], intents: [] });
   });
 
   test("returns an empty view for invalid or reversed date ranges", () => {
