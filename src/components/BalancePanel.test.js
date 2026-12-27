@@ -529,4 +529,37 @@ describe("BalancePanel", () => {
     expect(timestamp.getAttribute("datetime")).toBe("2026-12-24T06:30:00.000Z");
     expect(timestamp.parentElement.textContent).toContain("Market feed last fetched:");
   });
+
+  test("resets portfolio filters when the selected account changes", () => {
+    const { rerender } = render(
+      <BalancePanel
+        accountId="alice"
+        balance={{ user: "alice", balances: { ETH: "2", BTC: "1", XAN: "5", USDT: "0" } }}
+        prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "ethereum" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort portfolio assets" }), { target: { value: "value" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hide zero balances" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter by valuation status" }), { target: { value: "priced" } });
+
+    rerender(
+      <BalancePanel
+        accountId="bob"
+        balance={{ user: "bob", balances: { BTC: "3" } }}
+        prices={{ bitcoin: { usd: 60000 } }}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+
+    expect(screen.getByRole("searchbox", { name: "Search portfolio assets" }).value).toBe("");
+    expect(screen.getByRole("combobox", { name: "Sort portfolio assets" }).value).toBe("symbol");
+    expect(screen.getByRole("checkbox", { name: "Hide zero balances" }).checked).toBe(false);
+    expect(screen.getByRole("combobox", { name: "Filter by valuation status" }).value).toBe("all");
+    expect(screen.getByLabelText("BTC balance")).toBeTruthy();
+  });
+
 });
