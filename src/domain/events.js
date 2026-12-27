@@ -129,6 +129,9 @@ export function applyIntentEvent(intent, inputEvent) {
   }
   const event = normalizeEvent(inputEvent);
   const history = Array.isArray(intent.event_history) ? intent.event_history : [];
+  if (history.length > MAX_EVENT_HISTORY_LENGTH) {
+    throw new IntentEventError("Intent event history exceeds the supported size.");
+  }
   const existing = history.find((item) => item && item.event_id === event.event_id);
 
   if (existing) {
