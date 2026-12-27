@@ -635,7 +635,7 @@ describe("ActivityHistory", () => {
         intents={[]}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export all filtered activity (CSV)" }));
     expect(screen.getByRole("alert").textContent).toContain("Export failed");
 
     rerender(
