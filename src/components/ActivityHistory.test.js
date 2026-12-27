@@ -17,6 +17,19 @@ describe("ActivityHistory", () => {
     expect(screen.getByRole("list", { name: "Intents" })).toBeTruthy();
   });
 
+  test("allows manual activity refresh when both feeds are healthy", () => {
+    const onRetry = jest.fn();
+    render(
+      <ActivityHistory
+        transactions={[]}
+        intents={[]}
+        onRetry={onRetry}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Refresh activity" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   test("renders safe fallbacks for malformed activity scalar fields", () => {
     render(
       <ActivityHistory
