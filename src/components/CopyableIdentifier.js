@@ -14,7 +14,7 @@ export default function CopyableIdentifier({ value, label = "Record ID" }) {
       await navigator.clipboard.writeText(identifier);
       setStatus("Copied");
     } catch (error) {
-      setStatus(error.message || "Unable to copy identifier.");
+      setStatus(error && typeof error.message === "string" && error.message ? error.message : "Unable to copy identifier.");
     }
   }
 
