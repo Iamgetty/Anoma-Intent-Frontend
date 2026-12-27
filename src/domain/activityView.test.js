@@ -66,6 +66,14 @@ describe("buildActivityView", () => {
       .toEqual(["fallback-created", "fallback-ts"]);
   });
 
+  test("fails closed for unsupported activity type and sort controls", () => {
+    const records = [{ id: "tx-1", time: "2026-01-01T00:00:00Z" }];
+    expect(buildActivityView(records, intents, "unknown", "newest"))
+      .toEqual({ transactions: [], intents: [] });
+    expect(buildActivityView(records, intents, "all", "random"))
+      .toEqual({ transactions: [], intents: [] });
+  });
+
   test("returns an empty view for invalid or reversed date ranges", () => {
     expect(buildActivityView(transfers, intents, "all", "newest", "2026-02-31", "")).toEqual({
       transactions: [],
