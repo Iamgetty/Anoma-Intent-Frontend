@@ -38,9 +38,15 @@ describe("API response contracts", () => {
     expect(() => parseCollectionResponse("transactions", ["unexpected"])).toThrow("item at index 0 must be an object");
   });
 
-  test("accepts object-shaped price maps and rejects malformed values", () => {
-    const prices = { ethereum: { usd: 3000 } };
+  test("accepts partial supported price maps when at least one valid USD quote is present", () => {
+    const prices = { ethereum: { usd: 3000 }, tether: { usd: "1" } };
     expect(parsePricesResponse(prices)).toBe(prices);
+  });
+
+  test("rejects empty and unusable price maps instead of treating them as a successful refresh", () => {
+    expect(() => parsePricesResponse({})).toThrow("at least one valid USD quote");
+    expect(() => parsePricesResponse({ ethereum: { usd: "invalid" } })).toThrow(ApiContractError);
+    expect(() => parsePricesResponse({ bitcoin: { usd: -1 } })).toThrow(ApiContractError);
     expect(() => parsePricesResponse([])).toThrow(ApiContractError);
   });
 
