@@ -106,4 +106,16 @@ describe("intent event application", () => {
     expect(() => applyIntentEvent(intent, event())).toThrow(IntentEventError);
   });
 
+
+  test("bounds event identifiers and timestamps before trimming or parsing", () => {
+    expect(() => applyIntentEvent({}, event({ event_id: "e".repeat(1000) }))).toThrow(IntentEventError);
+    expect(() => applyIntentEvent({}, event({ occurred_at: `2026-12-22T12:00:00Z${" ".repeat(1000)}` })))
+      .toThrow(IntentEventError);
+  });
+
+  test("rejects oversized event histories before scanning for replay identifiers", () => {
+    const history = Array.from({ length: 10001 }, (_, index) => ({ event_id: `evt-${index}` }));
+    expect(() => applyIntentEvent({ event_history: history }, event())).toThrow(IntentEventError);
+  });
+
 });
