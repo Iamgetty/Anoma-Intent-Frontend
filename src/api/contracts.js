@@ -1,4 +1,5 @@
 import { compareDecimals } from "../domain/decimal";
+import { ASSET_SYMBOLS, getAssetPriceDecimal } from "../domain/assets";
 
 /**
  * Runtime guards for the response shapes currently consumed by the wallet UI.
@@ -57,6 +58,12 @@ export function parseCollectionResponse(endpoint, value) {
 
 export function parsePricesResponse(value) {
   const response = rejectErrorEnvelope("prices", requireObject("prices", value));
+  const hasValidSupportedQuote = ASSET_SYMBOLS.some(
+    (symbol) => getAssetPriceDecimal(response, symbol) !== null
+  );
+  if (!hasValidSupportedQuote) {
+    throw new ApiContractError("prices", "expected at least one valid USD quote for a supported asset.", response);
+  }
   return response;
 }
 
