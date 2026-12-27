@@ -15,6 +15,12 @@ export class ApiContractError extends Error {
   }
 }
 
+function ownValue(record, field) {
+  return record && typeof record === "object" && Object.prototype.hasOwnProperty.call(record, field)
+    ? record[field]
+    : undefined;
+}
+
 function requireObject(endpoint, value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new ApiContractError(endpoint, "expected an object.", value);
@@ -23,7 +29,7 @@ function requireObject(endpoint, value) {
 }
 
 function rejectErrorEnvelope(endpoint, value) {
-  if (value && typeof value.error === "string") {
+  if (typeof ownValue(value, "error") === "string") {
     throw new ApiContractError(endpoint, value.error, value);
   }
   return value;
@@ -31,13 +37,13 @@ function rejectErrorEnvelope(endpoint, value) {
 
 export function parseBalanceResponse(value) {
   const response = rejectErrorEnvelope("balance", requireObject("balance", value));
-  requireObject("balance.balances", response.balances);
+  requireObject("balance.balances", ownValue(response, "balances"));
   return response;
 }
 
 export function parseAccountBalanceResponse(expectedUser, value) {
   const response = parseBalanceResponse(value);
-  if (typeof expectedUser !== "string" || !expectedUser || response.user !== expectedUser) {
+  if (typeof expectedUser !== "string" || !expectedUser || ownValue(response, "user") !== expectedUser) {
     throw new ApiContractError("balance", "response account does not match the requested account.", response);
   }
   return response;
@@ -69,27 +75,27 @@ export function parsePricesResponse(value) {
 
 export function parseTransferResponse(value) {
   const response = rejectErrorEnvelope("send", requireObject("send", value));
-  const senderBalance = requireObject("send.senderBalance", response.senderBalance);
-  requireObject("send.senderBalance.balances", senderBalance.balances);
-  requireObject("send.tx", response.tx);
+  const senderBalance = requireObject("send.senderBalance", ownValue(response, "senderBalance"));
+  requireObject("send.senderBalance.balances", ownValue(senderBalance, "balances"));
+  requireObject("send.tx", ownValue(response, "tx"));
   return response;
 }
 
 export function parseTransferSubmissionResponse(expectedTransfer, value) {
   const response = parseTransferResponse(value);
-  const tx = response.tx;
+  const tx = ownValue(response, "tx");
   let amountMatches = false;
   try {
     amountMatches = Boolean(expectedTransfer)
-      && compareDecimals(tx.amount, expectedTransfer.amount) === 0;
+      && compareDecimals(ownValue(tx, "amount"), expectedTransfer.amount) === 0;
   } catch {
     amountMatches = false;
   }
   if (
     !expectedTransfer
-    || tx.from !== expectedTransfer.from
-    || tx.to !== expectedTransfer.to
-    || tx.token !== expectedTransfer.token
+    || ownValue(tx, "from") !== expectedTransfer.from
+    || ownValue(tx, "to") !== expectedTransfer.to
+    || ownValue(tx, "token") !== expectedTransfer.token
     || !amountMatches
   ) {
     throw new ApiContractError("send", "returned transaction does not match the submitted transfer.", response);
@@ -99,20 +105,20 @@ export function parseTransferSubmissionResponse(expectedTransfer, value) {
 
 export function parseIntentSubmissionResponse(expectedIntent, value) {
   const response = rejectErrorEnvelope("intent", requireObject("intent", value));
-  const returnedIntent = requireObject("intent.intent", response.intent);
+  const returnedIntent = requireObject("intent.intent", ownValue(response, "intent"));
   let amountMatches = false;
   try {
     amountMatches = Boolean(expectedIntent)
-      && compareDecimals(returnedIntent.amount, expectedIntent.amount) === 0;
+      && compareDecimals(ownValue(returnedIntent, "amount"), expectedIntent.amount) === 0;
   } catch {
     amountMatches = false;
   }
   if (
     !expectedIntent
-    || returnedIntent.maker !== expectedIntent.maker
-    || returnedIntent.action !== expectedIntent.action
-    || returnedIntent.from_asset !== expectedIntent.from_asset
-    || returnedIntent.to_asset !== expectedIntent.to_asset
+    || ownValue(returnedIntent, "maker") !== expectedIntent.maker
+    || ownValue(returnedIntent, "action") !== expectedIntent.action
+    || ownValue(returnedIntent, "from_asset") !== expectedIntent.from_asset
+    || ownValue(returnedIntent, "to_asset") !== expectedIntent.to_asset
     || !amountMatches
   ) {
     throw new ApiContractError("intent", "returned intent does not match the submitted intent.", response);
