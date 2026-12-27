@@ -139,6 +139,7 @@ describe("wallet screen integration", () => {
     await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
     fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
     fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1" } });
+    expect(screen.getByText("Demo backend only: transfers update the in-memory demo ledger. No on-chain transaction is submitted.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByText("Demo transfer recorded. No on-chain transaction was submitted.")).toBeTruthy();
   });
