@@ -102,6 +102,12 @@ export function buildActivityView(
   directionFilter = "all",
   accountId = null
 ) {
+  if (!["all", "transfers", "intents"].includes(type)) {
+    return { transactions: [], intents: [] };
+  }
+  if (!["newest", "oldest"].includes(order)) {
+    return { transactions: [], intents: [] };
+  }
   const safeTransactions = Array.isArray(transactions) ? transactions : [];
   const safeIntents = Array.isArray(intents) ? intents : [];
   const start = dateBoundary(startDate);
