@@ -115,4 +115,15 @@ describe("wallet form domain validation", () => {
     )).toThrow(/Transfer is invalid/);
   });
 
+
+  test("requires own sender, recipient, token and amount fields", () => {
+    const inheritedTransfer = Object.create({
+      from: "alice",
+      to: "bob",
+      token: "ETH",
+      amount: "1",
+    });
+    expect(() => validateTransferInput(inheritedTransfer)).toThrow(IntentValidationError);
+  });
+
 });

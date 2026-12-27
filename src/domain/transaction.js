@@ -5,16 +5,18 @@ export function validateTransferInput(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new IntentValidationError("Transfer input must be an object.", "input");
   }
-  const from = typeof input.from === "string" && input.from.length <= 256 ? input.from.trim() : "";
-  const to = typeof input.to === "string" && input.to.length <= 256 ? input.to.trim() : "";
+  const fromValue = Object.prototype.hasOwnProperty.call(input, "from") ? input.from : undefined;
+  const toValue = Object.prototype.hasOwnProperty.call(input, "to") ? input.to : undefined;
+  const from = typeof fromValue === "string" && fromValue.length <= 256 ? fromValue.trim() : "";
+  const to = typeof toValue === "string" && toValue.length <= 256 ? toValue.trim() : "";
   if (!from) throw new IntentValidationError("Sender is required.", "from");
   if (!to) throw new IntentValidationError("Recipient is required.", "to");
   if (from === to) throw new IntentValidationError("Sender and recipient must be different.", "to");
   return Object.freeze({
     from,
     to,
-    token: normalizeAssetId(input.token, "token"),
-    amount: normalizeAmount(input.amount),
+    token: normalizeAssetId(Object.prototype.hasOwnProperty.call(input, "token") ? input.token : undefined, "token"),
+    amount: normalizeAmount(Object.prototype.hasOwnProperty.call(input, "amount") ? input.amount : undefined),
   });
 }
 
