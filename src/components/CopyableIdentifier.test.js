@@ -70,4 +70,42 @@ describe("CopyableIdentifier", () => {
     expect(screen.getByText("Copy ID")).toBeTruthy();
   });
 
+
+  test("disables repeated copy attempts until the clipboard request settles", async () => {
+    let resolveCopy;
+    const writeText = jest.fn(() => new Promise((resolve) => { resolveCopy = resolve; }));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    render(<CopyableIdentifier value="tx-pending" label="Transaction ID" />);
+    const button = screen.getByRole("button", { name: "Copy Transaction ID: tx-pending" });
+    fireEvent.click(button);
+    expect(button.disabled).toBe(true);
+    expect(button.textContent).toBe("Copying…");
+    fireEvent.click(button);
+    expect(writeText).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveCopy();
+    });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Copied"));
+    expect(button.disabled).toBe(false);
+  });
+
+  test("ignores a clipboard result after the identifier changes", async () => {
+    let resolveCopy;
+    const writeText = jest.fn(() => new Promise((resolve) => { resolveCopy = resolve; }));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    const { rerender } = render(<CopyableIdentifier value="tx-old" label="Transaction ID" />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy Transaction ID: tx-old" }));
+
+    rerender(<CopyableIdentifier value="tx-new" label="Transaction ID" />);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy Transaction ID: tx-new" }).disabled).toBe(false);
+
+    await act(async () => {
+      resolveCopy();
+    });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy Transaction ID: tx-new" }).disabled).toBe(false);
+  });
+
 });
