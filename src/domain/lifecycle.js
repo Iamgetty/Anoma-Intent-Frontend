@@ -57,7 +57,7 @@ export function transitionIntent(intent, nextStatus, metadata = {}) {
   if (!intent || typeof intent !== "object" || Array.isArray(intent)) {
     throw new IntentTransitionError("Intent must be an object.", undefined, nextStatus);
   }
-  const currentStatus = intent.status || "draft";
+  const currentStatus = intent.status === undefined ? "draft" : intent.status;
   if (!Object.prototype.hasOwnProperty.call(TRANSITIONS, currentStatus)) {
     throw new IntentTransitionError("Current intent status is unknown.", currentStatus, nextStatus);
   }
