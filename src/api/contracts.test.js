@@ -97,4 +97,30 @@ describe("API response contracts", () => {
       intent: { ...matchingResponse.intent, amount: "10" },
     })).toThrow("returned intent does not match the submitted intent");
   });
+
+  test("does not accept inherited fields as valid API contract data", () => {
+    expect(() => parseBalanceResponse(Object.create({ balances: { ETH: "1" } }))).toThrow(ApiContractError);
+    expect(() => parseAccountBalanceResponse("alice", Object.assign(
+      Object.create({ user: "alice" }),
+      { balances: { ETH: "1" } }
+    ))).toThrow(ApiContractError);
+
+    const inheritedTransfer = {
+      senderBalance: { balances: {} },
+      tx: Object.create({ from: "alice", to: "bob", token: "ETH", amount: "1" }),
+    };
+    expect(() => parseTransferSubmissionResponse(
+      { from: "alice", to: "bob", token: "ETH", amount: "1" },
+      inheritedTransfer
+    )).toThrow(ApiContractError);
+
+    const inheritedIntent = {
+      intent: Object.create({ maker: "alice", action: "swap", from_asset: "ETH", to_asset: "USDC", amount: "1" }),
+    };
+    expect(() => parseIntentSubmissionResponse(
+      { maker: "alice", action: "swap", from_asset: "ETH", to_asset: "USDC", amount: "1" },
+      inheritedIntent
+    )).toThrow(ApiContractError);
+  });
+
 });
