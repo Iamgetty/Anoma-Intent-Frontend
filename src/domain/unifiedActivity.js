@@ -10,6 +10,7 @@ function timestampOf(record) {
  * Equal timestamps retain source order (transfers first); undated rows remain last.
  */
 export function buildUnifiedActivity(transactions, intents, order = "newest") {
+  if (!["newest", "oldest"].includes(order)) return [];
   const items = [];
   (Array.isArray(transactions) ? transactions : []).forEach((record, index) => {
     if (record && typeof record === "object") {
