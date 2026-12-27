@@ -31,7 +31,7 @@ function compareNullableDecimals(left, right, direction = "asc") {
  */
 export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", hideZeroBalances = false, valuationFilter = "all") {
   const safeAssets = Array.isArray(assets) ? assets : [];
-  const normalizedQuery = typeof query === "string" ? query.trim().toLowerCase() : "";
+  const normalizedQuery = typeof query === "string" ? query.trim().slice(0, 256).toLowerCase() : "";
   const filtered = safeAssets.filter((asset) => {
     if (!asset || typeof asset.symbol !== "string") return false;
     const assetName = getAsset(asset.symbol)?.name || "";

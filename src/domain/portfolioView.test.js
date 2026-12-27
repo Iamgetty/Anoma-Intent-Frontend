@@ -126,4 +126,11 @@ describe("buildPortfolioAssetView", () => {
     expect(buildPortfolioAssetView(null)).toEqual([]);
     expect(buildPortfolioAssetView(assets, "", "unknown").map((asset) => asset.symbol)).toEqual(["BTC", "ETH", "USDC", "XAN"]);
   });
+
+  test("bounds portfolio search queries before normalization", () => {
+    const rows = [{ symbol: "ETH", amount: "1", priceUsd: "1", valueUsd: "1" }];
+    expect(buildPortfolioAssetView(rows, "x".repeat(1000000))).toEqual([]);
+    expect(buildPortfolioAssetView(rows, "ETH")).toHaveLength(1);
+  });
+
 });
