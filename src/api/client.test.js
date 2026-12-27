@@ -261,6 +261,23 @@ describe("API client", () => {
     await expect(request).rejects.toMatchObject({ name: "AbortError" });
   });
 
+  test("normalizes adapter failures after caller cancellation to AbortError", async () => {
+    const controller = new AbortController();
+    let rejectFetch;
+    global.fetch.mockImplementation(() => new Promise((resolve, reject) => {
+      rejectFetch = reject;
+    }));
+    const request = requestJson("slow", {
+      baseUrl: "https://api.example/api", signal: controller.signal, timeoutMs: 0,
+    });
+    controller.abort();
+    rejectFetch(new Error("adapter stopped unexpectedly"));
+    await expect(request).rejects.toMatchObject({
+      name: "AbortError",
+      message: "The operation was aborted.",
+    });
+  });
+
   test("does not accept a response that arrives after caller cancellation", async () => {
     const controller = new AbortController();
     let resolveFetch;
