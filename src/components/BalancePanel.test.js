@@ -455,6 +455,21 @@ describe("BalancePanel", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  test("allows a manual market data refresh while the feed is healthy", () => {
+    const onRetryPrices = jest.fn();
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "1" } }}
+        prices={{ ethereum: { usd: 3000 } }}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+        onRetryPrices={onRetryPrices}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Refresh market data" }));
+    expect(onRetryPrices).toHaveBeenCalledTimes(1);
+  });
+
   test("labels the local time the market feed was last fetched", () => {
     const fetchedAt = Date.parse("2026-12-24T06:30:00.000Z");
     render(

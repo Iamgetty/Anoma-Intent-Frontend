@@ -87,6 +87,9 @@ export default function BalancePanel({
               </time>
             </p>
           )}
+          {!pricesError && onRetryPrices && (
+            <button type="button" onClick={onRetryPrices}>Refresh market data</button>
+          )}
           {pricesError && (
             <div role="alert" style={{ marginBottom: "12px", color: "#fca5a5" }}>
               <p>Market data refresh failed: {pricesError}</p>
