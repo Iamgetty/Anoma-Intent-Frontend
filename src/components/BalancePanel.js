@@ -183,6 +183,11 @@ export default function BalancePanel({
               {visibleAssets.map((asset) => {
                 const { symbol, amount, valueUsd } = asset;
                 const formattedUsd = valueUsd === null ? null : formatDecimalFixed(valueUsd, 2);
+                const logoUrl = tokenLogos
+                  && Object.prototype.hasOwnProperty.call(tokenLogos, symbol)
+                  && typeof tokenLogos[symbol] === "string"
+                  ? tokenLogos[symbol]
+                  : "";
                 return (
                   <div
                     key={symbol}
@@ -197,9 +202,9 @@ export default function BalancePanel({
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "center" }}>
-                      {tokenLogos[symbol] ? (
+                      {logoUrl ? (
                         <img
-                          src={tokenLogos[symbol]}
+                          src={logoUrl}
                           alt=""
                           aria-hidden="true"
                           style={{ width: "35px", height: "35px", borderRadius: "50%", marginRight: "12px" }}
