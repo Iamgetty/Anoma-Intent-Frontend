@@ -6,6 +6,12 @@ import { getActivityStatus, getActivityTimestamp } from "../domain/activityPrese
 import { paginateRecords } from "../domain/pagination";
 import { buildUnifiedActivity } from "../domain/unifiedActivity";
 
+function displayScalar(value, fallback = "—") {
+  if (typeof value === "string") return value.trim() ? value : fallback;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  return fallback;
+}
+
 function PaginationControls({ label, pageInfo, onPageChange }) {
   if (pageInfo.pageCount <= 1) return null;
   return (
@@ -37,12 +43,12 @@ function UnifiedActivityRow({ item, index }) {
       <strong>{isTransfer ? "Transfer" : "Intent"}</strong>
       {isTransfer ? (
         <>
-          <p style={{ margin: "4px 0" }}>{record.from || "—"} → {record.to || "—"}</p>
-          <p style={{ margin: "4px 0" }}>{record.amount ?? "—"} {record.token || ""}</p>
+          <p style={{ margin: "4px 0" }}>{displayScalar(record.from)} → {displayScalar(record.to)}</p>
+          <p style={{ margin: "4px 0" }}>{displayScalar(record.amount)} {displayScalar(record.token, "")}</p>
         </>
       ) : (
         <>
-          <p style={{ margin: "4px 0" }}>{record.maker || "—"} wants to swap {record.amount ?? "—"} {record.from_asset || "—"} → {record.to_asset || "—"}</p>
+          <p style={{ margin: "4px 0" }}>{displayScalar(record.maker)} wants to swap {displayScalar(record.amount)} {displayScalar(record.from_asset)} → {displayScalar(record.to_asset)}</p>
         </>
       )}
       {status && <p style={{ margin: "4px 0", color: "#fbbf24", fontSize: "12px" }}>Status: {status}</p>}
@@ -288,8 +294,8 @@ export default function ActivityHistory({
               }}
             >
               <div>
-                <span>{transaction.from} → {transaction.to}</span>
-                {transaction.type && <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "12px" }}>{transaction.type}</p>}
+                <span>{displayScalar(transaction.from)} → {displayScalar(transaction.to)}</span>
+                {displayScalar(transaction.type, "") !== "" && <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "12px" }}>{displayScalar(transaction.type, "")}</p>}
                 <CopyableIdentifier value={transaction.id || transaction.hash || transaction.tx_hash || ""} label="Transaction ID" />
                 {getActivityStatus(transaction) && <p style={{ margin: "4px 0 0", color: "#fbbf24", fontSize: "12px" }}>Status: {getActivityStatus(transaction)}</p>}
                 {getActivityTimestamp(transaction) && (
@@ -298,7 +304,7 @@ export default function ActivityHistory({
                   </time>
                 )}
               </div>
-              <span>{transaction.amount} {transaction.token}</span>
+              <span>{displayScalar(transaction.amount)} {displayScalar(transaction.token, "")}</span>
             </li>
           ))}
         </ul>
@@ -329,7 +335,7 @@ export default function ActivityHistory({
               }}
             >
               <div>
-                <p style={{ margin: 0 }}>{intent.maker} wants to swap {intent.amount} {intent.from_asset} → {intent.to_asset}</p>
+                <p style={{ margin: 0 }}>{displayScalar(intent.maker)} wants to swap {displayScalar(intent.amount)} {displayScalar(intent.from_asset)} → {displayScalar(intent.to_asset)}</p>
                 {intent.status && <p style={{ margin: "4px 0 0", color: "#fbbf24", fontSize: "12px" }}>Status: {intent.status}</p>}
                 <CopyableIdentifier value={intent.id || intent.intent_id || ""} label="Intent ID" />
                 {getActivityTimestamp(intent) && (
