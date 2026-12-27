@@ -43,7 +43,7 @@ export class IntentTransitionError extends Error {
 }
 
 export function canTransitionIntent(from, to) {
-  return Boolean(TRANSITIONS[from] && TRANSITIONS[from].includes(to));
+  return Object.prototype.hasOwnProperty.call(TRANSITIONS, from) && TRANSITIONS[from].includes(to);
 }
 
 export function getAllowedIntentTransitions(status) {
