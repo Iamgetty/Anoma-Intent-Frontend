@@ -13,7 +13,11 @@ function csvScalar(value) {
 }
 
 function recordId(record) {
-  return csvScalar(record.id || record.hash || record.tx_hash || record.intent_id);
+  for (const field of ["id", "hash", "tx_hash", "intent_id"]) {
+    const value = csvScalar(record[field]);
+    if (value !== "") return value;
+  }
+  return "";
 }
 
 function transferRow(transaction) {
