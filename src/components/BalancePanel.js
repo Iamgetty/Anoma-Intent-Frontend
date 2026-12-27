@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { calculatePortfolio } from "../domain/portfolio";
 import { buildPortfolioAssetView, getPortfolioStatusCounts } from "../domain/portfolioView";
 import { formatDecimalFixed } from "../domain/decimal";
@@ -35,6 +35,7 @@ function PortfolioSummary({ portfolio }) {
 }
 
 export default function BalancePanel({
+  accountId,
   balance,
   prices = {},
   pricesError = "",
@@ -54,6 +55,13 @@ export default function BalancePanel({
   const [hideZeroBalances, setHideZeroBalances] = useState(false);
   const [valuationFilter, setValuationFilter] = useState("all");
   const [portfolioExportError, setPortfolioExportError] = useState("");
+  useEffect(() => {
+    setAssetQuery("");
+    setAssetSort("symbol");
+    setHideZeroBalances(false);
+    setValuationFilter("all");
+    setPortfolioExportError("");
+  }, [accountId]);
   const portfolio = calculatePortfolio(balance && balance.balances, prices);
   const visibleAssets = buildPortfolioAssetView(portfolio.assets, assetQuery, assetSort, hideZeroBalances, valuationFilter);
   const valuationCounts = getPortfolioStatusCounts(portfolio.assets);

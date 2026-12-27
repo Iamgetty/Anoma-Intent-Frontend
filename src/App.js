@@ -233,6 +233,7 @@ function App() {
       <main style={{ padding: "20px", width: "100%", maxWidth: "420px" }}>
         <div id="wallet-panel-home" role="tabpanel" aria-labelledby="wallet-tab-home" hidden={activeTab !== "home"} tabIndex={0}>
           <BalancePanel
+            accountId={user}
             balance={balance}
             prices={prices}
             pricesError={pricesError}
