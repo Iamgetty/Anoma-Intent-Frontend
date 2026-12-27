@@ -93,4 +93,11 @@ describe("exact decimal arithmetic", () => {
     expect(formatDecimal({ coefficient: "123", scale: 2 })).toBe("1.23");
   });
 
+
+  test("rejects non-decimal coefficient strings in parsed decimal objects", () => {
+    ["", "1.2", "0x10", "1e3", "+1", "NaN"].forEach((coefficient) => {
+      expect(() => formatDecimal({ coefficient, scale: 0 })).toThrow(DecimalValidationError);
+    });
+  });
+
 });
