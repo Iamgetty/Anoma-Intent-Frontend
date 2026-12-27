@@ -79,7 +79,8 @@ function align(left, right) {
 export function formatDecimal(value) {
   const parsed = typeof value === "string" || typeof value === "number" ? parseDecimal(value) : value;
   if (!parsed || typeof parsed.coefficient !== "string" || parsed.coefficient.length > MAX_PARSED_DECIMAL_SIZE ||
-      !Number.isInteger(parsed.scale) || parsed.scale < 0 || parsed.scale > MAX_PARSED_DECIMAL_SIZE) {
+      !/^-?\d+$/.test(parsed.coefficient) || !Number.isInteger(parsed.scale) ||
+      parsed.scale < 0 || parsed.scale > MAX_PARSED_DECIMAL_SIZE) {
     throw new DecimalValidationError("Invalid parsed decimal value.", value);
   }
   const coefficient = BigInt(parsed.coefficient);
