@@ -1,5 +1,5 @@
 import { downloadCsv, serializeCsvRows } from "./csv";
-import { getActivityTimestamp } from "./activityPresentation";
+import { getActivityStatus, getActivityTimestamp } from "./activityPresentation";
 import { buildUnifiedActivity } from "./unifiedActivity";
 
 const CSV_COLUMNS = [
@@ -23,7 +23,7 @@ function recordId(record) {
 function transferRow(transaction) {
   return [
     "transfer", recordId(transaction), csvScalar(transaction.from), csvScalar(transaction.to), "",
-    csvScalar(transaction.amount), csvScalar(transaction.token), csvScalar(transaction.status), csvScalar(transaction.type),
+    csvScalar(transaction.amount), csvScalar(transaction.token), csvScalar(getActivityStatus(transaction)), csvScalar(transaction.type),
     getActivityTimestamp(transaction) || "",
   ];
 }
@@ -34,7 +34,7 @@ function intentRow(intent) {
   return [
     "intent", recordId(intent), "", "", csvScalar(intent.maker), csvScalar(intent.amount),
     [fromAsset, toAsset].filter(Boolean).join(" -> "),
-    csvScalar(intent.status), "", getActivityTimestamp(intent) || "",
+    csvScalar(getActivityStatus(intent)), "", getActivityTimestamp(intent) || "",
   ];
 }
 
