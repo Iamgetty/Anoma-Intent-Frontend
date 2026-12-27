@@ -86,4 +86,11 @@ describe("exact decimal arithmetic", () => {
     expect(() => parseDecimal(" ".repeat(MAX_DECIMAL_LENGTH + 1) + "1")).toThrow(DecimalValidationError);
   });
 
+
+  test("rejects oversized pre-parsed decimal objects before BigInt or padding", () => {
+    expect(() => formatDecimal({ coefficient: "1", scale: 1000000 })).toThrow(DecimalValidationError);
+    expect(() => formatDecimal({ coefficient: "9".repeat(2049), scale: 0 })).toThrow(DecimalValidationError);
+    expect(formatDecimal({ coefficient: "123", scale: 2 })).toBe("1.23");
+  });
+
 });
