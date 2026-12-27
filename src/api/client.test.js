@@ -324,6 +324,29 @@ describe("API client", () => {
     await expect(request).rejects.toMatchObject({ name: "AbortError" });
   });
 
+  test("preserves caller cancellation when response-body parsing fails after abort", async () => {
+    const controller = new AbortController();
+    let resolveBody;
+    global.fetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: () => new Promise((resolve) => { resolveBody = resolve; }),
+    });
+    const request = requestJson("health", {
+      baseUrl: "https://api.example/api",
+      signal: controller.signal,
+      timeoutMs: 0,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(resolveBody).toBeDefined();
+    controller.abort();
+    resolveBody("{ invalid json");
+    await expect(request).rejects.toMatchObject({
+      name: "AbortError",
+      message: "The operation was aborted.",
+    });
+  });
+
   test("keeps local endpoint configuration errors distinct from network failures", async () => {
     await expect(requestJson("", { baseUrl: "https://api.example/api" })).rejects.toBeInstanceOf(TypeError);
     expect(global.fetch).not.toHaveBeenCalled();

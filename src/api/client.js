@@ -154,7 +154,6 @@ export async function requestJson(path, options = {}) {
     }
     return payload;
   } catch (error) {
-    if (error instanceof ApiError) throw error;
     if (timedOut) throw new ApiTimeoutError(timeoutMs, error);
     if (externalSignal && externalSignal.aborted) {
       if (error && error.name === "AbortError") throw error;
@@ -162,6 +161,7 @@ export async function requestJson(path, options = {}) {
       abortError.name = "AbortError";
       throw abortError;
     }
+    if (error instanceof ApiError) throw error;
     if (error && error.name === "AbortError") throw error;
     throw new ApiNetworkError(error);
   } finally {
