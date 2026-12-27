@@ -54,6 +54,13 @@ export function buildApiUrl(path, query = {}, baseUrl = DEFAULT_API_BASE_URL) {
   if (!["http:", "https:"].includes(parsedBase.protocol)) {
     throw new TypeError("API base URL must use HTTP or HTTPS.");
   }
+  const isLocalDevelopmentHost = parsedBase.hostname === "localhost"
+    || parsedBase.hostname.endsWith(".localhost")
+    || parsedBase.hostname === "127.0.0.1"
+    || parsedBase.hostname === "[::1]";
+  if (parsedBase.protocol === "http:" && !isLocalDevelopmentHost) {
+    throw new TypeError("API base URL must use HTTPS except for local development.");
+  }
   if (parsedBase.username || parsedBase.password) {
     throw new TypeError("API base URL must not contain embedded credentials.");
   }
