@@ -21,7 +21,7 @@ export default function CopyableIdentifier({ value, label = "Record ID" }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "6px", flexWrap: "wrap" }}>
       <code aria-label={label} style={{ fontSize: "11px", color: "#cbd5e1", overflowWrap: "anywhere" }}>{identifier}</code>
-      <button type="button" onClick={copyIdentifier} style={{ fontSize: "11px" }}>Copy ID</button>
+      <button type="button" aria-label={`Copy ${label}: ${identifier}`} onClick={copyIdentifier} style={{ fontSize: "11px" }}>Copy ID</button>
       {status && <span role="status" aria-live="polite" style={{ fontSize: "11px", color: "#94a3b8" }}>{status}</span>}
     </div>
   );
