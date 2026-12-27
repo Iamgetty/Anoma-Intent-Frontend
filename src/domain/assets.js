@@ -19,7 +19,10 @@ export const ASSET_SYMBOLS = Object.freeze(Object.keys(ASSET_CATALOG));
 
 export function getAsset(symbol) {
   if (typeof symbol !== "string") return null;
-  return ASSET_CATALOG[symbol.trim().toUpperCase()] || null;
+  const normalized = symbol.trim().toUpperCase();
+  return Object.prototype.hasOwnProperty.call(ASSET_CATALOG, normalized)
+    ? ASSET_CATALOG[normalized]
+    : null;
 }
 
 /** Return a validated, canonical decimal quote without converting through Number. */
