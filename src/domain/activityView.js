@@ -1,4 +1,4 @@
-import { getActivityTimestamp } from "./activityPresentation";
+import { getActivityStatus, getActivityTimestamp } from "./activityPresentation";
 
 function timestampOf(record) {
   const value = getActivityTimestamp(record);
@@ -32,9 +32,7 @@ function sortRecords(records, direction) {
 }
 
 function statusOf(record) {
-  if (!record || typeof record.status !== "string" || record.status.length > 128) return null;
-  const status = record.status.trim();
-  return status || null;
+  return getActivityStatus(record);
 }
 
 export function collectActivityStatuses(transactions, intents) {
