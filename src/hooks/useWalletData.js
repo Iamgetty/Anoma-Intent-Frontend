@@ -18,7 +18,12 @@ function invokeRequest(requestFactory) {
 
 export default function useWalletData(user, refreshIntervalMs = 15000) {
   const [dataUser, setDataUser] = useState(user);
-  const [balance, setBalance] = useState(null);
+  const [balance, setBalanceState] = useState(null);
+  const balanceRequestIdRef = useRef(0);
+  const setBalance = useCallback((nextBalance) => {
+    balanceRequestIdRef.current += 1;
+    setBalanceState(nextBalance);
+  }, []);
   const [prices, setPrices] = useState({});
   const [txs, setTxs] = useState([]);
   const [intents, setIntents] = useState([]);
@@ -40,15 +45,16 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   const refreshPrices = useCallback(() => setPricesRefreshKey((value) => value + 1), []);
 
   const loadBalance = useCallback((signal) => {
+    const requestId = ++balanceRequestIdRef.current;
     invokeRequest(() => getBalance(user, { signal }))
       .then((data) => {
-        if (!signal || !signal.aborted) {
-          setBalance(data);
+        if ((!signal || !signal.aborted) && requestId === balanceRequestIdRef.current) {
+          setBalanceState(data);
           setBalanceError(null);
         }
       })
       .catch((error) => {
-        if (!signal || !signal.aborted) setBalanceError(formatApiError(error, "Unable to load balances."));
+        if ((!signal || !signal.aborted) && requestId === balanceRequestIdRef.current) setBalanceError(formatApiError(error, "Unable to load balances."));
       });
   }, [user]);
 
@@ -110,7 +116,8 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
 
   useEffect(() => {
     setDataUser(user);
-    setBalance(null);
+    balanceRequestIdRef.current += 1;
+    setBalanceState(null);
     setTxs([]);
     setIntents([]);
     setBalanceError(null);
