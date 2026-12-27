@@ -51,4 +51,10 @@ describe("activity presentation fields", () => {
     expect(getActivityStatus({ status: `${" ".repeat(1000)}pending` })).toBeNull();
   });
 
+
+  test("ignores inherited status and timestamp fields", () => {
+    expect(getActivityStatus(Object.create({ status: "confirmed" }))).toBeNull();
+    expect(getActivityTimestamp(Object.create({ time: "2026-12-27T12:00:00Z" }))).toBeNull();
+  });
+
 });
