@@ -134,6 +134,15 @@ describe("wallet screen integration", () => {
     }));
   });
 
+  test("clearly labels successful transfers as demo-ledger records, not on-chain submissions", async () => {
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
+    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
+    fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByText("Demo transfer recorded. No on-chain transaction was submitted.")).toBeTruthy();
+  });
+
   test("rejects same-asset swaps before calling the API", async () => {
     render(<App />);
     await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
