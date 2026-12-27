@@ -75,4 +75,20 @@ describe("wallet form domain validation", () => {
       { balances: { ETH: "0.0000002" } }
     )).toThrow("Insufficient ETH balance. Available: 0.0000002 ETH.");
   });
+
+  test("rejects oversized sender and recipient identifiers", () => {
+    expect(() => validateTransferInput({
+      from: "a".repeat(1000000),
+      to: "bob",
+      token: "ETH",
+      amount: "1",
+    })).toThrow(IntentValidationError);
+    expect(() => validateTransferInput({
+      from: "alice",
+      to: "b".repeat(1000000),
+      token: "ETH",
+      amount: "1",
+    })).toThrow(IntentValidationError);
+  });
+
 });
