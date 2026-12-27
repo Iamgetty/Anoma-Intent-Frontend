@@ -45,6 +45,7 @@ export default function BalancePanel({
   onRetry,
   onRetryPrices,
   faucetPending = false,
+  balanceMutationPending = false,
   faucetError = "",
   faucetSuccess = "",
 }) {
@@ -270,7 +271,7 @@ export default function BalancePanel({
       <button
         type="button"
         onClick={onRequestDemoFunds}
-        disabled={faucetPending}
+        disabled={faucetPending || balanceMutationPending}
         style={{
           marginTop: "20px",
           width: "100%",
@@ -283,7 +284,7 @@ export default function BalancePanel({
           cursor: "pointer",
         }}
       >
-        {faucetPending ? "Requesting…" : "Request demo funds"}
+        {faucetPending ? "Requesting…" : balanceMutationPending ? "Updating balance…" : "Request demo funds"}
       </button>
     </section>
   );

@@ -26,9 +26,11 @@ export default function TransferForm({
   tokenSymbols,
   onSubmit,
   pending = false,
+  balanceMutationPending = false,
   error = "",
   successMessage = "",
 }) {
+  const isPending = pending || balanceMutationPending;
   return (
     <section style={{ backgroundColor: "#1e293b", padding: "20px", borderRadius: "15px" }}>
       <h2 id="transfer-form-heading">Send Tokens</h2>
@@ -44,20 +46,20 @@ export default function TransferForm({
           onChange={(event) => onRecipientChange(event.target.value)}
           style={fieldStyle}
           required
-          disabled={pending}
+          disabled={isPending}
         />
         <select
           aria-label="Transfer asset"
           value={token}
           onChange={(event) => onTokenChange(event.target.value)}
           style={fieldStyle}
-          disabled={pending}
+          disabled={isPending}
         >
           {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}
         </select>
-        <DecimalAmountInput label="Transfer amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={pending} />
+        <DecimalAmountInput label="Transfer amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={isPending} />
         <AvailableBalanceHint asset={balanceAsset || token} amount={availableBalance} />
-        {!balanceError && onRetryBalance && <button type="button" onClick={onRetryBalance} disabled={pending}>Refresh balance</button>}
+        {!balanceError && onRetryBalance && <button type="button" onClick={onRetryBalance} disabled={isPending}>Refresh balance</button>}
         {balanceError && (
           <div role="alert">
             <p>Balance refresh failed: {balanceError}. The last balance may be stale.</p>
@@ -69,7 +71,7 @@ export default function TransferForm({
         {successMessage && <p role="status">{successMessage}</p>}
         <button
           type="submit"
-          disabled={pending || Boolean(balanceError)}
+          disabled={isPending || Boolean(balanceError)}
           style={{
             width: "100%",
             padding: "12px",
@@ -81,7 +83,7 @@ export default function TransferForm({
             cursor: "pointer",
           }}
         >
-          {pending ? "Sending…" : "Send"}
+          {pending ? "Sending…" : balanceMutationPending ? "Updating balance…" : "Send"}
         </button>
       </form>
     </section>
