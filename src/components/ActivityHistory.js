@@ -359,7 +359,7 @@ export default function ActivityHistory({
             >
               <div>
                 <p style={{ margin: 0 }}>{displayScalar(intent.maker)} wants to swap {displayScalar(intent.amount)} {displayScalar(intent.from_asset)} → {displayScalar(intent.to_asset)}</p>
-                {intent.status && <p style={{ margin: "4px 0 0", color: "#fbbf24", fontSize: "12px" }}>Status: {intent.status}</p>}
+                {getActivityStatus(intent) && <p style={{ margin: "4px 0 0", color: "#fbbf24", fontSize: "12px" }}>Status: {getActivityStatus(intent)}</p>}
                 <CopyableIdentifier value={stableIdentifier(intent.id, intent.intent_id)} label="Intent ID" />
                 {getActivityTimestamp(intent) && (
                   <time dateTime={getActivityTimestamp(intent)} style={{ display: "block", marginTop: "4px", color: "#94a3b8", fontSize: "12px" }}>
