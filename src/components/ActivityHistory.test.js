@@ -17,6 +17,39 @@ describe("ActivityHistory", () => {
     expect(screen.getByRole("list", { name: "Intents" })).toBeTruthy();
   });
 
+  test("renders safe fallbacks for malformed activity scalar fields", () => {
+    render(
+      <ActivityHistory
+        transactions={[{
+          id: "tx-malformed",
+          from: { address: "alice" },
+          to: ["bob"],
+          amount: { value: 2 },
+          token: { symbol: "ETH" },
+          type: { name: "send" },
+        }]}
+        intents={[{
+          id: "intent-malformed",
+          maker: { account: "alice" },
+          amount: { value: 1 },
+          from_asset: ["ETH"],
+          to_asset: { symbol: "XAN" },
+        }]}
+      />
+    );
+
+    const transferRow = screen.getByRole("list", { name: "Transfers" }).querySelector("li");
+    const intentRow = screen.getByRole("list", { name: "Intents" }).querySelector("li");
+    expect(transferRow.textContent).toContain("— → —");
+    expect(intentRow.textContent).toContain("— wants to swap — — → —");
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "timeline" } });
+    const timelineRows = Array.from(screen.getByRole("list", { name: "Unified activity" }).querySelectorAll("li"));
+    expect(timelineRows).toHaveLength(2);
+    expect(timelineRows.some((row) => row.textContent.includes("— → —"))).toBe(true);
+    expect(timelineRows.some((row) => row.textContent.includes("— wants to swap — — → —"))).toBe(true);
+  });
+
   test("keeps the last loaded intents visible when a refresh error occurs", () => {
     render(
       <ActivityHistory
