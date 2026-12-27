@@ -67,4 +67,23 @@ describe("intent domain", () => {
     expect(normalizeAmount("0001.2300")).toBe(1.23);
     expect(normalizeAmount("0.0000001")).toBe(0.0000001);
   });
+
+  test("rejects oversized asset identifiers, makers and action names", () => {
+    expect(() => normalizeAssetId("A".repeat(1000000))).toThrow(IntentValidationError);
+    expect(() => createIntent({
+      maker: "m".repeat(1000000),
+      action: "swap",
+      amount: 1,
+      from_asset: "ETH",
+      to_asset: "USDC",
+    })).toThrow(IntentValidationError);
+    expect(() => createIntent({
+      maker: "alice",
+      action: "swap".repeat(1000),
+      amount: 1,
+      from_asset: "ETH",
+      to_asset: "USDC",
+    })).toThrow(IntentValidationError);
+  });
+
 });
