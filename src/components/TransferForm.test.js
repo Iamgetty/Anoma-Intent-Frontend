@@ -69,4 +69,12 @@ describe("TransferForm", () => {
     fireEvent.submit(screen.getByRole("form", { name: "Send Tokens" }));
     expect(props.onSubmit).toHaveBeenCalledTimes(1);
   });
+
+  test("associates the transfer amount with its available-balance description", () => {
+    render(<TransferForm {...props} availableBalance="2.5" />);
+    const amount = screen.getByRole("textbox", { name: "Transfer amount" });
+    expect(amount.getAttribute("aria-describedby")).toBe("transfer-available-balance");
+    expect(document.getElementById("transfer-available-balance").textContent).toBe("Available: 2.5 ETH");
+  });
+
 });
