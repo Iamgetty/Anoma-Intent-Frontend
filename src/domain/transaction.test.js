@@ -91,4 +91,13 @@ describe("wallet form domain validation", () => {
     })).toThrow(IntentValidationError);
   });
 
+
+  test("does not treat inherited balance values as spendable funds", () => {
+    const balances = Object.create({ ETH: "100" });
+    expect(() => validateSufficientBalance(
+      { token: "ETH", amount: "1" },
+      { balances }
+    )).toThrow(/Insufficient ETH balance/);
+  });
+
 });
