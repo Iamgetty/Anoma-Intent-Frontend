@@ -78,6 +78,9 @@ export default function BalancePanel({
               <button type="button" onClick={onRetry}>Retry balance loading</button>
             </div>
           )}
+          {!error && onRetry && (
+            <button type="button" onClick={onRetry}>Refresh balances</button>
+          )}
           <PortfolioSummary portfolio={portfolio} />
           {Number.isFinite(pricesFetchedAt) && (
             <p role="status" style={{ margin: "0 0 12px", color: "#94a3b8", fontSize: "12px" }}>
