@@ -73,6 +73,34 @@ describe("wallet activity CSV export", () => {
     expect(createActivityCsv([], []).split("\r\n")).toHaveLength(1);
   });
 
+  test("exports safe blanks for malformed scalar fields and falls back to valid IDs", () => {
+    const csv = createActivityCsv(
+      [{
+        id: { invalid: true },
+        hash: "tx-safe",
+        from: { address: "alice" },
+        to: ["bob"],
+        amount: { value: 1 },
+        token: true,
+        status: [],
+        type: { name: "send" },
+      }],
+      [{
+        id: ["invalid"],
+        intent_id: "intent-safe",
+        maker: { account: "alice" },
+        amount: [],
+        from_asset: { symbol: "ETH" },
+        to_asset: ["XAN"],
+        status: { state: "pending" },
+      }]
+    );
+    const rows = csv.split("\r\n");
+    expect(rows[1]).toBe('"transfer","tx-safe","","","","","","","",""');
+    expect(rows[2]).toBe('"intent","intent-safe","","","","","","","",""');
+    expect(csv).not.toContain("[object Object]");
+  });
+
   test("keeps backend transfer type separate from transaction status", () => {
     const csv = createActivityCsv([
       { id: "tx-send", type: "send", amount: "1", token: "ETH" },
