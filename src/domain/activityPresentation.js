@@ -6,9 +6,15 @@ export function getActivityTimestamp(record) {
   if (!record || typeof record !== "object") return null;
   for (const field of ["time", "ts", "created_at"]) {
     const value = record[field];
-    if (typeof value === "string" && value.trim() && Number.isFinite(Date.parse(value))) {
-      return value;
-    }
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(value)) continue;
+    const datePart = value.slice(0, 10);
+    const dateOnly = new Date(`${datePart}T00:00:00Z`);
+    if (
+      !Number.isFinite(dateOnly.getTime())
+      || dateOnly.toISOString().slice(0, 10) !== datePart
+      || !Number.isFinite(Date.parse(value))
+    ) continue;
+    return value;
   }
   return null;
 }
