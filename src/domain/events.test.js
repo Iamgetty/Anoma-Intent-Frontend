@@ -142,4 +142,12 @@ describe("intent event application", () => {
     expect(() => applyIntentEvent({}, event({ metadata: overLimit }))).toThrow(IntentEventError);
   });
 
+
+  test("ignores inherited event history when applying a new event", () => {
+    const intent = Object.create({ event_history: [{ event_id: "inherited-event" }] });
+    intent.id = "intent-inherited-history";
+    const next = applyIntentEvent(intent, event());
+    expect(next.event_history.map((item) => item.event_id)).toEqual(["evt-1"]);
+  });
+
 });
