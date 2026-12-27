@@ -108,6 +108,11 @@ export async function requestJson(path, options = {}) {
   }
 
   try {
+    if (externalSignal && externalSignal.aborted) {
+      const abortError = new Error("The operation was aborted.");
+      abortError.name = "AbortError";
+      throw abortError;
+    }
     const response = await fetch(url, {
       ...requestOptions,
       signal: controller.signal,
