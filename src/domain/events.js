@@ -12,6 +12,76 @@ export class IntentEventError extends Error {
   }
 }
 
+const MAX_METADATA_DEPTH = 32;
+const MAX_METADATA_NODES = 10000;
+const MAX_METADATA_STRING_LENGTH = 16384;
+const MAX_METADATA_KEY_LENGTH = 256;
+
+function cloneMetadataValue(value, eventId, state, depth = 0) {
+  state.nodes += 1;
+  if (state.nodes > MAX_METADATA_NODES || depth > MAX_METADATA_DEPTH) {
+    throw new IntentEventError("Event metadata exceeds the supported size or nesting depth.", eventId);
+  }
+  if (value === null || typeof value === "boolean") return value;
+  if (typeof value === "string") {
+    if (value.length > MAX_METADATA_STRING_LENGTH) {
+      throw new IntentEventError("Event metadata string is too long.", eventId);
+    }
+    return value;
+  }
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new IntentEventError("Event metadata numbers must be finite.", eventId);
+    return value;
+  }
+  if (!value || typeof value !== "object") {
+    throw new IntentEventError("Event metadata must contain only JSON-compatible values.", eventId);
+  }
+  if (state.seen.has(value)) throw new IntentEventError("Event metadata cannot contain circular references.", eventId);
+  state.seen.add(value);
+  if (Array.isArray(value)) {
+    const cloned = value.map((item) => cloneMetadataValue(item, eventId, state, depth + 1));
+    state.seen.delete(value);
+    return Object.freeze(cloned);
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new IntentEventError("Event metadata objects must be plain objects.", eventId);
+  }
+  if (Object.getOwnPropertySymbols(value).length > 0) {
+    throw new IntentEventError("Event metadata cannot contain symbol keys.", eventId);
+  }
+  const cloned = {};
+  for (const key of Object.keys(value).sort()) {
+    if (key.length > MAX_METADATA_KEY_LENGTH) {
+      throw new IntentEventError("Event metadata key is too long.", eventId);
+    }
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new IntentEventError("Event metadata cannot contain accessor properties.", eventId);
+    }
+    Object.defineProperty(cloned, key, {
+      value: cloneMetadataValue(descriptor.value, eventId, state, depth + 1),
+      enumerable: true,
+      writable: false,
+      configurable: false,
+    });
+  }
+  state.seen.delete(value);
+  return Object.freeze(cloned);
+}
+
+function normalizeMetadata(value, eventId) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new IntentEventError("Event metadata must be an object.", eventId);
+  }
+  try {
+    return cloneMetadataValue(value, eventId, { nodes: 0, seen: new WeakSet() });
+  } catch (error) {
+    if (error instanceof IntentEventError) throw error;
+    throw new IntentEventError("Event metadata could not be safely normalized.", eventId);
+  }
+}
+
 function normalizeEvent(event) {
   if (!event || typeof event !== "object" || Array.isArray(event)) {
     throw new IntentEventError("Intent event must be an object.");
@@ -28,24 +98,25 @@ function normalizeEvent(event) {
       new Date(event.occurred_at).toISOString() !== event.occurred_at) {
     throw new IntentEventError("Event time must be a canonical ISO-8601 UTC timestamp.", eventId);
   }
-  const metadata = event.metadata === undefined ? {} : event.metadata;
-  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
-    throw new IntentEventError("Event metadata must be an object.", eventId);
-  }
+  const metadata = normalizeMetadata(event.metadata === undefined ? {} : event.metadata, eventId);
 
   return Object.freeze({
     event_id: eventId,
     to_status: event.to_status,
     occurred_at: event.occurred_at,
-    metadata: Object.freeze({ ...metadata }),
+    metadata,
   });
 }
 
 function sameEvent(left, right) {
-  return left.event_id === right.event_id &&
-    left.to_status === right.to_status &&
-    left.occurred_at === right.occurred_at &&
-    JSON.stringify(left.metadata) === JSON.stringify(right.metadata);
+  if (left.event_id !== right.event_id || left.to_status !== right.to_status || left.occurred_at !== right.occurred_at) {
+    return false;
+  }
+  try {
+    return JSON.stringify(normalizeMetadata(left.metadata, left.event_id)) === JSON.stringify(right.metadata);
+  } catch {
+    return false;
+  }
 }
 
 export function applyIntentEvent(intent, inputEvent) {
