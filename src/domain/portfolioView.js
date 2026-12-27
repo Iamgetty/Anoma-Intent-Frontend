@@ -1,17 +1,33 @@
 import { compareDecimals } from "./decimal";
 import { getAsset } from "./assets";
 
+function isValidDecimal(value) {
+  if (typeof value !== "string" && typeof value !== "number") return false;
+  try {
+    compareDecimals(value, "0");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function nullableDecimal(value) {
+  return isValidDecimal(value) ? value : null;
+}
+
 function compareNullableDecimals(left, right, direction = "asc") {
-  if (left === null && right !== null) return 1;
-  if (left !== null && right === null) return -1;
-  if (left === null && right === null) return 0;
-  const comparison = compareDecimals(left, right);
+  const safeLeft = nullableDecimal(left);
+  const safeRight = nullableDecimal(right);
+  if (safeLeft === null && safeRight !== null) return 1;
+  if (safeLeft !== null && safeRight === null) return -1;
+  if (safeLeft === null && safeRight === null) return 0;
+  const comparison = compareDecimals(safeLeft, safeRight);
   return direction === "desc" ? -comparison : comparison;
 }
 
 /**
- * Filter and sort the calculated portfolio rows without mutating the source array.
- * Assets without a valid amount/value remain visible and sort after valid rows.
+ * Filter and sort portfolio rows without mutating the source array.
+ * Invalid decimal values remain visible and sort after valid values.
  */
 export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", hideZeroBalances = false, valuationFilter = "all") {
   const safeAssets = Array.isArray(assets) ? assets : [];
@@ -21,10 +37,11 @@ export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", h
     const assetName = getAsset(asset.symbol)?.name || "";
     const searchableText = `${asset.symbol} ${assetName}`.toLowerCase();
     if (!searchableText.includes(normalizedQuery)) return false;
-    if (hideZeroBalances && asset.amount !== null && compareDecimals(asset.amount, "0") === 0) return false;
-    const valuationStatus = asset.amount === null
+    const amountValid = isValidDecimal(asset.amount);
+    if (hideZeroBalances && amountValid && compareDecimals(asset.amount, "0") === 0) return false;
+    const valuationStatus = !amountValid
       ? "invalid"
-      : asset.priceUsd === null || asset.valueUsd === null
+      : !isValidDecimal(asset.priceUsd) || !isValidDecimal(asset.valueUsd)
         ? "unpriced"
         : "priced";
     if (valuationFilter !== "all" && valuationStatus !== valuationFilter) return false;
@@ -39,7 +56,7 @@ export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", h
       } else if (sortBy === "value") {
         comparison = compareNullableDecimals(left.asset.valueUsd, right.asset.valueUsd, "desc");
       } else if (sortBy === "allocation") {
-        comparison = compareNullableDecimals(left.asset.allocationPercent ?? null, right.asset.allocationPercent ?? null, "desc");
+        comparison = compareNullableDecimals(left.asset.allocationPercent, right.asset.allocationPercent, "desc");
       } else if (sortBy === "name") {
         const leftName = getAsset(left.asset.symbol)?.name || left.asset.symbol;
         const rightName = getAsset(right.asset.symbol)?.name || right.asset.symbol;
@@ -58,9 +75,9 @@ export function getPortfolioStatusCounts(assets) {
   (Array.isArray(assets) ? assets : []).forEach((asset) => {
     if (!asset || typeof asset !== "object") return;
     counts.all += 1;
-    if (asset.amount === null) {
+    if (!isValidDecimal(asset.amount)) {
       counts.invalid += 1;
-    } else if (asset.priceUsd === null || asset.valueUsd === null) {
+    } else if (!isValidDecimal(asset.priceUsd) || !isValidDecimal(asset.valueUsd)) {
       counts.unpriced += 1;
     } else {
       counts.priced += 1;
