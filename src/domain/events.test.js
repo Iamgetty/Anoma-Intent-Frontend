@@ -59,4 +59,51 @@ describe("intent event application", () => {
     expect(second.event_history.map((item) => item.event_id)).toEqual(["evt-1", "evt-2"]);
     expect(first.event_history).toHaveLength(1);
   });
+
+  test("deeply clones and freezes nested metadata without retaining caller references", () => {
+    const metadata = { source: "api", nested: { items: [{ value: 1 }] } };
+    const next = applyIntentEvent({ id: "intent-nested" }, event({ metadata }));
+    metadata.nested.items[0].value = 2;
+    expect(next.event_history[0].metadata.nested.items[0].value).toBe(1);
+    expect(Object.isFrozen(next.event_history[0].metadata.nested)).toBe(true);
+    expect(Object.isFrozen(next.event_history[0].metadata.nested.items)).toBe(true);
+    expect(Object.isFrozen(next.event_history[0].metadata.nested.items[0])).toBe(true);
+  });
+
+  test("rejects circular, accessor, non-JSON and excessively nested metadata safely", () => {
+    const circular = {};
+    circular.self = circular;
+    expect(() => applyIntentEvent({}, event({ metadata: circular }))).toThrow(IntentEventError);
+
+    const accessor = {};
+    Object.defineProperty(accessor, "value", { enumerable: true, get: () => "unsafe" });
+    expect(() => applyIntentEvent({}, event({ metadata: accessor }))).toThrow(IntentEventError);
+
+    expect(() => applyIntentEvent({}, event({ metadata: { value: 1n } }))).toThrow(IntentEventError);
+
+    let deeplyNested = "value";
+    for (let index = 0; index < 40; index += 1) deeplyNested = { child: deeplyNested };
+    expect(() => applyIntentEvent({}, event({ metadata: { deeplyNested } }))).toThrow(IntentEventError);
+  });
+
+  test("treats metadata with different key insertion order as the same event", () => {
+    const first = applyIntentEvent({ id: "intent-key-order" }, event({ metadata: { a: 1, b: 2 } }));
+    expect(applyIntentEvent(first, event({ metadata: { b: 2, a: 1 } }))).toBe(first);
+  });
+
+  test("rejects malformed existing event history without leaking serialization errors", () => {
+    const circular = {};
+    circular.self = circular;
+    const intent = {
+      status: "validated",
+      event_history: [{
+        event_id: "evt-1",
+        to_status: "validated",
+        occurred_at: "2026-12-22T12:00:00.000Z",
+        metadata: circular,
+      }],
+    };
+    expect(() => applyIntentEvent(intent, event())).toThrow(IntentEventError);
+  });
+
 });
