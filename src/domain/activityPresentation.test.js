@@ -48,6 +48,7 @@ describe("activity presentation fields", () => {
   test("omits oversized backend status text", () => {
     expect(getActivityStatus({ status: "pending" })).toBe("pending");
     expect(getActivityStatus({ status: "x".repeat(10000) })).toBeNull();
+    expect(getActivityStatus({ status: `${" ".repeat(1000)}pending` })).toBeNull();
   });
 
 });
