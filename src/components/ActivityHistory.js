@@ -271,6 +271,20 @@ export default function ActivityHistory({
       </p>
       {activityType === "timeline" && <>
         <h3 style={{ marginTop: "15px" }}>Unified timeline</h3>
+        {transactionsError && (
+          <div role="alert">
+            <p>Transaction feed unavailable: {transactionsError}</p>
+            {visibleTransactions.length > 0 && <p>Showing the last successfully loaded transfers.</p>}
+            <button type="button" onClick={onRetry}>Retry activity loading</button>
+          </div>
+        )}
+        {intentsError && (
+          <div role="alert">
+            <p>Intent feed unavailable: {intentsError}</p>
+            {visibleIntents.length > 0 && <p>Showing the last successfully loaded intents.</p>}
+            <button type="button" onClick={onRetry}>Retry activity loading</button>
+          </div>
+        )}
         {unifiedPagination.items.length > 0 ? (
           <ul aria-label="Unified activity" style={{ listStyle: "none", padding: 0 }}>
             {unifiedPagination.items.map((item, index) => <UnifiedActivityRow key={unifiedActivityKey(item, index)} item={item} index={index} />)}
