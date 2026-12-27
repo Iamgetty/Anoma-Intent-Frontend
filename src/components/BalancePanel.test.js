@@ -85,6 +85,20 @@ describe("BalancePanel", () => {
     expect(downloadPortfolioCsv).toHaveBeenCalledWith("portfolio-csv");
   });
 
+  test("shows a safe fallback when portfolio export rejects with a non-Error value", () => {
+    downloadPortfolioCsv.mockImplementationOnce(() => { throw null; });
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "1" } }}
+        prices={{}}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Export visible assets (CSV)" }));
+    expect(screen.getByRole("alert").textContent).toContain("Unable to export portfolio.");
+  });
+
   test("delegates the demo-funds action", () => {
     const onRequestDemoFunds = jest.fn();
     render(
