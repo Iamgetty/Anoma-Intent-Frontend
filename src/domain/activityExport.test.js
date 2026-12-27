@@ -110,4 +110,15 @@ describe("wallet activity CSV export", () => {
     expect(rows[1]).toContain('"1","ETH","","send"');
     expect(rows[2]).toContain('"2","ETH","confirmed","send"');
   });
+
+  test("exports oversized backend statuses as blank, consistently with activity display", () => {
+    const oversizedStatus = "x".repeat(10000);
+    const rows = createActivityCsv(
+      [{ id: "tx-long-status", status: oversizedStatus }],
+      [{ id: "intent-long-status", status: oversizedStatus }]
+    ).split("\r\n");
+    expect(rows[1]).toBe('"transfer","tx-long-status","","","","","","","",""');
+    expect(rows[2]).toBe('"intent","intent-long-status","","","","","","","",""');
+  });
+
 });

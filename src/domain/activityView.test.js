@@ -193,4 +193,16 @@ describe("buildActivityView", () => {
       missing: 0,
     });
   });
+
+  test("treats oversized backend status strings as missing", () => {
+    const transactions = [
+      { id: "tx-long-status", from: "alice", to: "bob", status: "x".repeat(10000) },
+      { id: "tx-padded-status", from: "alice", to: "bob", status: `${" ".repeat(1000)}pending` },
+    ];
+    expect(collectActivityStatuses(transactions, [])).toEqual([]);
+    expect(getActivityStatusCounts(transactions, [])).toMatchObject({ all: 2, missing: 2 });
+    expect(buildActivityView(transactions, [], "all", "newest", "", "", "__missing_status__").transactions)
+      .toHaveLength(2);
+  });
+
 });
