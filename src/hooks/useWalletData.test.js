@@ -288,6 +288,35 @@ describe("useWalletData", () => {
     unmount();
   });
 
+  test("lets an explicit manual refresh bypass a server retry delay", async () => {
+    getPrices
+      .mockRejectedValueOnce({
+        message: "Rate limit exceeded",
+        retryable: true,
+        retryAfterMs: 60000,
+      })
+      .mockResolvedValueOnce({ ethereum: { usd: 3500 } });
+
+    const { result, unmount } = renderHook(() => useWalletData("alice", 0));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(getPrices).toHaveBeenCalledTimes(1);
+    expect(result.current.pricesError).toContain("Rate limit exceeded");
+
+    await act(async () => {
+      result.current.refreshPrices();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(getPrices).toHaveBeenCalledTimes(2);
+    expect(result.current.prices.ethereum.usd).toBe(3500);
+    expect(result.current.pricesError).toBeNull();
+
+    unmount();
+  });
+
   test("retries only the selected wallet resource", async () => {
     const { result } = renderHook(() => useWalletData("alice", 0));
     await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
