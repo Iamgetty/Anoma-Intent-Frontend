@@ -20,7 +20,7 @@ export function getActivityTimestamp(record) {
 }
 
 export function getActivityStatus(record) {
-  if (!record || typeof record.status !== "string") return null;
+  if (!record || typeof record.status !== "string" || record.status.length > 128) return null;
   const status = record.status.trim();
-  return status && status.length <= 128 ? status : null;
+  return status || null;
 }
