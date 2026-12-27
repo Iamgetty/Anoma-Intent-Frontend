@@ -53,13 +53,13 @@ export default function TransferForm({
           value={token}
           onChange={(event) => onTokenChange(event.target.value)}
           style={fieldStyle}
-          disabled={pending}
+          disabled={isPending}
         >
           {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}
         </select>
-        <DecimalAmountInput label="Transfer amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={pending} />
+        <DecimalAmountInput label="Transfer amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={isPending} />
         <AvailableBalanceHint asset={balanceAsset || token} amount={availableBalance} />
-        {!balanceError && onRetryBalance && <button type="button" onClick={onRetryBalance} disabled={pending}>Refresh balance</button>}
+        {!balanceError && onRetryBalance && <button type="button" onClick={onRetryBalance} disabled={isPending}>Refresh balance</button>}
         {balanceError && (
           <div role="alert">
             <p>Balance refresh failed: {balanceError}. The last balance may be stale.</p>
