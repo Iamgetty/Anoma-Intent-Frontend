@@ -137,6 +137,7 @@ export default function ActivityHistory({
     setTransferPage(1);
     setIntentPage(1);
     setUnifiedPage(1);
+    setExportError("");
   }, [accountId]);
   function exportVisibleActivity() {
     try {
