@@ -30,6 +30,26 @@ describe("CopyableIdentifier", () => {
     expect((await screen.findByRole("status")).textContent).toBe("Permission denied");
   });
 
+  test("uses a safe fallback when clipboard rejects with a non-Error value", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: jest.fn().mockRejectedValue(null) },
+    });
+    render(<CopyableIdentifier value="intent-10" />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy ID" }));
+    expect((await screen.findByRole("status")).textContent).toBe("Unable to copy identifier.");
+  });
+
+  test("does not render object-valued clipboard error messages", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: jest.fn().mockRejectedValue({ message: { detail: "denied" } }) },
+    });
+    render(<CopyableIdentifier value="intent-11" />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy ID" }));
+    expect((await screen.findByRole("status")).textContent).toBe("Unable to copy identifier.");
+  });
+
   test("renders numeric identifiers as copyable strings", async () => {
     const writeText = jest.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
