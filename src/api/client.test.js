@@ -337,8 +337,7 @@ describe("API client", () => {
       signal: controller.signal,
       timeoutMs: 0,
     });
-    await Promise.resolve();
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(resolveBody).toBeDefined();
     controller.abort();
     resolveBody("{ invalid json");
