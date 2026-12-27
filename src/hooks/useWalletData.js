@@ -19,15 +19,16 @@ function invokeRequest(requestFactory) {
 export default function useWalletData(user, refreshIntervalMs = 15000) {
   const [dataUser, setDataUser] = useState(user);
   const [balance, setBalanceState] = useState(null);
+  const [balanceError, setBalanceError] = useState(null);
   const balanceRequestIdRef = useRef(0);
   const setBalance = useCallback((nextBalance) => {
     balanceRequestIdRef.current += 1;
     setBalanceState(nextBalance);
+    setBalanceError(null);
   }, []);
   const [prices, setPrices] = useState({});
   const [txs, setTxs] = useState([]);
   const [intents, setIntents] = useState([]);
-  const [balanceError, setBalanceError] = useState(null);
   const [transactionsError, setTransactionsError] = useState(null);
   const [intentsError, setIntentsError] = useState(null);
   const [pricesError, setPricesError] = useState(null);
