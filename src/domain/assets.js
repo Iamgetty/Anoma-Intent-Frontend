@@ -17,8 +17,10 @@ export const ASSET_CATALOG = Object.freeze({
 
 export const ASSET_SYMBOLS = Object.freeze(Object.keys(ASSET_CATALOG));
 
+const MAX_ASSET_SYMBOL_LENGTH = 32;
+
 export function getAsset(symbol) {
-  if (typeof symbol !== "string") return null;
+  if (typeof symbol !== "string" || symbol.length > MAX_ASSET_SYMBOL_LENGTH) return null;
   const normalized = symbol.trim().toUpperCase();
   return Object.prototype.hasOwnProperty.call(ASSET_CATALOG, normalized)
     ? ASSET_CATALOG[normalized]
