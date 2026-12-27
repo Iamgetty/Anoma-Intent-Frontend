@@ -58,10 +58,14 @@ describe("wallet screen integration", () => {
     await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.any(Object)));
 
     fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
+    fireEvent.change(screen.getByLabelText("Transfer asset"), { target: { value: "USDC" } });
     fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), { target: { value: "charlie" } });
     fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1.25" } });
 
     fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
+    const intentSelects = screen.getAllByRole("combobox");
+    fireEvent.change(intentSelects[1], { target: { value: "BTC" } });
+    fireEvent.change(intentSelects[2], { target: { value: "SOL" } });
     fireEvent.change(screen.getByLabelText("Intent amount"), { target: { value: "2.5" } });
 
     fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: "bob" } });
@@ -69,9 +73,12 @@ describe("wallet screen integration", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
     expect(screen.getByPlaceholderText("Recipient (bob)").value).toBe("");
+    expect(screen.getByLabelText("Transfer asset").value).toBe("ETH");
     expect(screen.getByLabelText("Transfer amount").value).toBe("");
 
     fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
+    expect(screen.getByLabelText("Input asset").value).toBe("ETH");
+    expect(screen.getByLabelText("Output asset").value).toBe("XAN");
     expect(screen.getByLabelText("Intent amount").value).toBe("");
   });
 
