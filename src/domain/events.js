@@ -16,6 +16,8 @@ const MAX_METADATA_DEPTH = 32;
 const MAX_METADATA_NODES = 10000;
 const MAX_METADATA_STRING_LENGTH = 16384;
 const MAX_METADATA_KEY_LENGTH = 256;
+const MAX_EVENT_ID_LENGTH = 256;
+const MAX_EVENT_HISTORY_LENGTH = 10000;
 
 function cloneMetadataValue(value, eventId, state, depth = 0) {
   state.nodes += 1;
@@ -86,14 +88,16 @@ function normalizeEvent(event) {
   if (!event || typeof event !== "object" || Array.isArray(event)) {
     throw new IntentEventError("Intent event must be an object.");
   }
-  const eventId = typeof event.event_id === "string" ? event.event_id.trim() : "";
+  const eventId = typeof event.event_id === "string" && event.event_id.length <= MAX_EVENT_ID_LENGTH
+    ? event.event_id.trim()
+    : "";
   if (!eventId) {
     throw new IntentEventError("Event identifier is required.");
   }
   if (!INTENT_STATUSES.includes(event.to_status)) {
     throw new IntentEventError("Event target status is unknown.", eventId);
   }
-  if (typeof event.occurred_at !== "string" ||
+  if (typeof event.occurred_at !== "string" || event.occurred_at.length > 40 ||
       Number.isNaN(Date.parse(event.occurred_at)) ||
       new Date(event.occurred_at).toISOString() !== event.occurred_at) {
     throw new IntentEventError("Event time must be a canonical ISO-8601 UTC timestamp.", eventId);
@@ -125,6 +129,9 @@ export function applyIntentEvent(intent, inputEvent) {
   }
   const event = normalizeEvent(inputEvent);
   const history = Array.isArray(intent.event_history) ? intent.event_history : [];
+  if (history.length > MAX_EVENT_HISTORY_LENGTH) {
+    throw new IntentEventError("Intent event history exceeds the supported size.");
+  }
   const existing = history.find((item) => item && item.event_id === event.event_id);
 
   if (existing) {
