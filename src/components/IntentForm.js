@@ -37,8 +37,8 @@ export default function IntentForm({
         Demo backend only: creating an intent records a pending request. It does not return a solver quote, match liquidity, or execute a swap.
       </p>
       <form aria-labelledby="intent-form-heading" aria-describedby="intent-backend-limit" onSubmit={onSubmit}>
-        <DecimalAmountInput label="Intent amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={isPending} />
-        <AvailableBalanceHint asset={fromAsset} amount={availableBalance} />
+        <DecimalAmountInput label="Intent amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={isPending} describedBy="intent-available-balance" />
+        <AvailableBalanceHint id="intent-available-balance" asset={fromAsset} amount={availableBalance} />
         {!balanceError && onRetryBalance && <button type="button" onClick={onRetryBalance} disabled={isPending}>Refresh balance</button>}
         {balanceError && (
           <div role="alert">
