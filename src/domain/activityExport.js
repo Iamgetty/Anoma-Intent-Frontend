@@ -7,23 +7,30 @@ const CSV_COLUMNS = [
   "amount", "asset", "status", "transfer_type", "timestamp",
 ];
 
+function csvScalar(value) {
+  if (typeof value === "string") return value;
+  return typeof value === "number" && Number.isFinite(value) ? value : "";
+}
+
 function recordId(record) {
-  return record.id || record.hash || record.tx_hash || record.intent_id || "";
+  return csvScalar(record.id || record.hash || record.tx_hash || record.intent_id);
 }
 
 function transferRow(transaction) {
   return [
-    "transfer", recordId(transaction), transaction.from, transaction.to, "",
-    transaction.amount, transaction.token, transaction.status, transaction.type,
-    getActivityTimestamp(transaction),
+    "transfer", recordId(transaction), csvScalar(transaction.from), csvScalar(transaction.to), "",
+    csvScalar(transaction.amount), csvScalar(transaction.token), csvScalar(transaction.status), csvScalar(transaction.type),
+    getActivityTimestamp(transaction) || "",
   ];
 }
 
 function intentRow(intent) {
+  const fromAsset = csvScalar(intent.from_asset);
+  const toAsset = csvScalar(intent.to_asset);
   return [
-    "intent", recordId(intent), "", "", intent.maker, intent.amount,
-    [intent.from_asset, intent.to_asset].filter(Boolean).join(" -> "),
-    intent.status, "", getActivityTimestamp(intent),
+    "intent", recordId(intent), "", "", csvScalar(intent.maker), csvScalar(intent.amount),
+    [fromAsset, toAsset].filter(Boolean).join(" -> "),
+    csvScalar(intent.status), "", getActivityTimestamp(intent) || "",
   ];
 }
 
