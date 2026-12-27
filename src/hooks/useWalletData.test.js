@@ -163,6 +163,43 @@ describe("useWalletData", () => {
     jest.useRealTimers();
   });
 
+  test("honors Retry-After before the next scheduled market-price poll", async () => {
+    jest.useFakeTimers();
+    getPrices
+      .mockRejectedValueOnce({
+        message: "Rate limit exceeded",
+        retryable: true,
+        retryAfterMs: 3000,
+      })
+      .mockResolvedValue({ ethereum: { usd: 3200 } });
+
+    const { result, unmount } = renderHook(() => useWalletData("alice", 1000));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(result.current.pricesError).toContain("Rate limit exceeded");
+    expect(result.current.pricesError).toContain("3 seconds");
+    expect(getPrices).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(getPrices).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(getPrices).toHaveBeenCalledTimes(2);
+    expect(result.current.prices.ethereum.usd).toBe(3200);
+    expect(result.current.pricesError).toBeNull();
+
+    unmount();
+    jest.useRealTimers();
+  });
+
   test("retries only the selected wallet resource", async () => {
     const { result } = renderHook(() => useWalletData("alice", 0));
     await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));

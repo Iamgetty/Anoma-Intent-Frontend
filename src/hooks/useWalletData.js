@@ -25,6 +25,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   const [pricesRefreshKey, setPricesRefreshKey] = useState(0);
   const priceRequestIdRef = useRef(0);
   const priceRequestInFlightRef = useRef(null);
+  const priceRetryAfterAtRef = useRef(null);
   const refresh = useCallback(() => setRefreshKey((value) => value + 1), []);
   const refreshBalance = useCallback(() => setBalanceRefreshKey((value) => value + 1), []);
   const refreshActivity = useCallback(() => setActivityRefreshKey((value) => value + 1), []);
@@ -68,12 +69,15 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
 
   const loadPrices = useCallback((signal, skipIfInFlight = false) => {
     if (skipIfInFlight && priceRequestInFlightRef.current !== null) return;
+    if (skipIfInFlight && priceRetryAfterAtRef.current !== null && Date.now() < priceRetryAfterAtRef.current) return;
+    priceRetryAfterAtRef.current = null;
     const requestId = ++priceRequestIdRef.current;
     priceRequestInFlightRef.current = requestId;
     getPrices({ signal })
       .then((data) => {
         if ((!signal || !signal.aborted) && requestId === priceRequestIdRef.current) {
           setPrices(data);
+          priceRetryAfterAtRef.current = null;
           setPricesFetchedAt(Date.now());
           setPricesError(null);
         }
@@ -82,6 +86,10 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
         if ((!signal || !signal.aborted) && requestId === priceRequestIdRef.current) {
           // Keep the last successful quote set visible; a failed refresh must not
           // turn previously priced holdings into apparently unpriced assets.
+          const retryAfterMs = error && error.retryAfterMs;
+          if (Number.isFinite(retryAfterMs) && retryAfterMs >= 0) {
+            priceRetryAfterAtRef.current = Date.now() + retryAfterMs;
+          }
           setPricesError(formatApiError(error, "Unable to refresh market prices."));
         }
       })
