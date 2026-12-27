@@ -95,8 +95,8 @@ function formatTimestamp(value) {
 
 function searchableText(record) {
   return Object.values(record || {})
-    .filter((value) => value !== null && value !== undefined)
-    .map((value) => typeof value === "object" ? JSON.stringify(value) : String(value))
+    .filter((value) => typeof value === "string" || typeof value === "number" || typeof value === "boolean")
+    .map(String)
     .join(" ")
     .toLocaleLowerCase();
 }
