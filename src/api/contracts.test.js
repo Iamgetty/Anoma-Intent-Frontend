@@ -149,4 +149,27 @@ describe("API response contracts", () => {
     })).toThrow(ApiContractError);
   });
 
+
+  test("requires a stable transaction ID in successful transfer submissions", () => {
+    const expected = { from: "alice", to: "bob", token: "ETH", amount: "1" };
+    const response = {
+      senderBalance: { balances: { ETH: "1" } },
+      tx: { from: "alice", to: "bob", token: "ETH", amount: "1" },
+    };
+    expect(() => parseTransferSubmissionResponse(expected, response)).toThrow(ApiContractError);
+    expect(() => parseTransferSubmissionResponse(expected, {
+      ...response,
+      tx: { ...response.tx, id: " " },
+    })).toThrow(ApiContractError);
+
+    const inheritedId = Object.assign(
+      Object.create({ id: "tx-inherited" }),
+      { from: "alice", to: "bob", token: "ETH", amount: "1" }
+    );
+    expect(() => parseTransferSubmissionResponse(expected, {
+      ...response,
+      tx: inheritedId,
+    })).toThrow(ApiContractError);
+  });
+
 });

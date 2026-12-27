@@ -88,6 +88,7 @@ export function parseTransferSubmissionResponse(expectedTransfer, value) {
   const expectedTo = ownValue(expectedTransfer, "to");
   const expectedToken = ownValue(expectedTransfer, "token");
   const expectedAmount = ownValue(expectedTransfer, "amount");
+  const transactionId = ownValue(tx, "id");
   let amountMatches = false;
   try {
     amountMatches = Boolean(expectedTransfer)
@@ -97,6 +98,7 @@ export function parseTransferSubmissionResponse(expectedTransfer, value) {
   }
   if (
     !expectedTransfer
+    || typeof transactionId !== "string" || !transactionId.trim()
     || typeof expectedFrom !== "string" || typeof expectedTo !== "string" || typeof expectedToken !== "string"
     || ownValue(tx, "from") !== expectedFrom
     || ownValue(tx, "to") !== expectedTo
