@@ -55,4 +55,13 @@ describe("asset catalog", () => {
     });
   });
 
+
+  test("does not read inherited price maps or inherited USD quote fields", () => {
+    const inheritedPrices = Object.create({ bitcoin: { usd: "60000" } });
+    expect(getAssetPriceDecimal(inheritedPrices, "BTC")).toBeNull();
+
+    const inheritedQuote = Object.create({ usd: "60000" });
+    expect(getAssetPriceDecimal({ bitcoin: inheritedQuote }, "BTC")).toBeNull();
+  });
+
 });
