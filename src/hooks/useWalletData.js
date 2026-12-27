@@ -8,6 +8,14 @@ import {
   getTransactions,
 } from "../api/client";
 
+function invokeRequest(requestFactory) {
+  try {
+    return Promise.resolve(requestFactory());
+  } catch (error) {
+    return Promise.reject(error);
+  }
+}
+
 export default function useWalletData(user, refreshIntervalMs = 15000) {
   const [dataUser, setDataUser] = useState(user);
   const [balance, setBalance] = useState(null);
@@ -32,7 +40,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   const refreshPrices = useCallback(() => setPricesRefreshKey((value) => value + 1), []);
 
   const loadBalance = useCallback((signal) => {
-    getBalance(user, { signal })
+    invokeRequest(() => getBalance(user, { signal }))
       .then((data) => {
         if (!signal || !signal.aborted) {
           setBalance(data);
@@ -45,7 +53,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   }, [user]);
 
   const loadActivity = useCallback((signal) => {
-    getTransactions({ signal })
+    invokeRequest(() => getTransactions({ signal }))
       .then((data) => {
         if (!signal || !signal.aborted) {
           setTxs(filterAccountTransactions(data, user));
@@ -55,7 +63,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
       .catch((error) => {
         if (!signal || !signal.aborted) setTransactionsError(formatApiError(error, "Unable to load transactions."));
       });
-    getIntents({ signal })
+    invokeRequest(() => getIntents({ signal }))
       .then((data) => {
         if (!signal || !signal.aborted) {
           setIntents(filterAccountIntents(data, user));
@@ -73,7 +81,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
     priceRetryAfterAtRef.current = null;
     const requestId = ++priceRequestIdRef.current;
     priceRequestInFlightRef.current = requestId;
-    getPrices({ signal })
+    invokeRequest(() => getPrices({ signal }))
       .then((data) => {
         if ((!signal || !signal.aborted) && requestId === priceRequestIdRef.current) {
           setPrices(data);
