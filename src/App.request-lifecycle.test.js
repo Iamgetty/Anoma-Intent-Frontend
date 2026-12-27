@@ -84,13 +84,13 @@ describe("wallet request lifecycle", () => {
       tx: { id: "alice-tx", from: "alice", to: "bob", token: "ETH", amount: 1 },
     }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Send" }).disabled).toBe(false));
-    expect(screen.getByText("Transfer submitted successfully.")).toBeTruthy();
+    expect(screen.getByText("Demo transfer recorded. No on-chain transaction was submitted.")).toBeTruthy();
 
     await act(async () => resolveBob({
       senderBalance: { balances: { ETH: "9" } },
       tx: { id: "bob-tx", from: "bob", to: "alice", token: "ETH", amount: 1 },
     }));
-    expect(screen.getByText("Transfer submitted successfully.")).toBeTruthy();
+    expect(screen.getByText("Demo transfer recorded. No on-chain transaction was submitted.")).toBeTruthy();
   });
 
   test("keeps intent locks per account while allowing other accounts to submit", async () => {

@@ -123,7 +123,7 @@ function App() {
       setBalance({ user: requestUser, balances: data.senderBalance.balances });
       setTxs((prev) => [...prev, data.tx]);
       setAmount("");
-      setTransferSuccess("Transfer submitted successfully.");
+      setTransferSuccess("Demo transfer recorded. No on-chain transaction was submitted.");
     } catch (error) {
       if (activeUserRef.current === requestUser) {
         setTransferError(formatApiError(error, "Transaction failed."));

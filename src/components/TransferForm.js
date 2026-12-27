@@ -32,7 +32,10 @@ export default function TransferForm({
   return (
     <section style={{ backgroundColor: "#1e293b", padding: "20px", borderRadius: "15px" }}>
       <h2 id="transfer-form-heading">Send Tokens</h2>
-      <form aria-labelledby="transfer-form-heading" onSubmit={onSubmit}>
+      <p id="transfer-backend-limit" style={{ color: "#cbd5e1", fontSize: "13px", lineHeight: 1.5 }}>
+        Demo backend only: transfers update the in-memory demo ledger. No on-chain transaction is submitted.
+      </p>
+      <form aria-labelledby="transfer-form-heading" aria-describedby="transfer-backend-limit" onSubmit={onSubmit}>
         <input
           type="text"
           aria-label="Recipient account ID"
