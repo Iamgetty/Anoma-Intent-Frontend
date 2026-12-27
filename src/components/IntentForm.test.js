@@ -71,4 +71,12 @@ describe("IntentForm", () => {
     expect(screen.getByRole("alert").textContent).toBe("Intent rejected");
     expect(screen.getByRole("status").textContent).toBe("Intent submitted successfully.");
   });
+
+  test("associates the intent amount with its available-balance description", () => {
+    render(<IntentForm {...props} availableBalance="3" />);
+    const amount = screen.getByRole("textbox", { name: "Intent amount" });
+    expect(amount.getAttribute("aria-describedby")).toBe("intent-available-balance");
+    expect(document.getElementById("intent-available-balance").textContent).toBe("Available: 3 ETH");
+  });
+
 });
