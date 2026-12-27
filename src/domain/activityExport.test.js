@@ -116,7 +116,7 @@ describe("wallet activity CSV export", () => {
     const rows = createActivityCsv(
       [{ id: "tx-long-status", status: oversizedStatus }],
       [{ id: "intent-long-status", status: oversizedStatus }]
-    ).split("\\r\\n");
+    ).split("\r\n");
     expect(rows[1]).toBe('"transfer","tx-long-status","","","","","","","",""');
     expect(rows[2]).toBe('"intent","intent-long-status","","","","","","","",""');
   });
