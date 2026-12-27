@@ -145,7 +145,7 @@ export default function ActivityHistory({
         : createActivityCsv(visibleTransactions, visibleIntents));
       setExportError("");
     } catch (error) {
-      setExportError(error.message || "Unable to export activity.");
+      setExportError(error && typeof error.message === "string" && error.message ? error.message : "Unable to export activity.");
     }
   }
   const normalizedQuery = query.trim().toLocaleLowerCase();

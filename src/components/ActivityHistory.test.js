@@ -1,6 +1,13 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import ActivityHistory from "./ActivityHistory";
+import { downloadActivityCsv } from "../domain/activityExport";
+
+jest.mock("../domain/activityExport", () => ({
+  createActivityCsv: jest.fn(() => "activity-csv"),
+  createUnifiedActivityCsv: jest.fn(() => "timeline-csv"),
+  downloadActivityCsv: jest.fn(),
+}));
 
 describe("ActivityHistory", () => {
   test("renders supplied transfer and intent records", () => {
@@ -105,6 +112,18 @@ describe("ActivityHistory", () => {
     expect(screen.getByText("Intent service unavailable")).toBeTruthy();
     expect(screen.getByText("Showing the last successfully loaded intents.")).toBeTruthy();
     expect(screen.getByText("alice wants to swap 1 ETH → XAN")).toBeTruthy();
+  });
+
+  test("shows a safe fallback when activity export rejects with a non-Error value", () => {
+    downloadActivityCsv.mockImplementationOnce(() => { throw null; });
+    render(
+      <ActivityHistory
+        transactions={[{ id: "tx-1", from: "alice", to: "bob", amount: 1, token: "ETH" }]}
+        intents={[]}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Export all filtered activity (CSV)" }));
+    expect(screen.getByRole("alert").textContent).toContain("Unable to export activity.");
   });
 
   test("renders empty states without inventing history", () => {

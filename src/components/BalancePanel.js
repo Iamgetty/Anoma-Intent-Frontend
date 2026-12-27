@@ -64,7 +64,7 @@ export default function BalancePanel({
       downloadPortfolioCsv(createPortfolioCsv(visibleAssets));
       setPortfolioExportError("");
     } catch (exportError) {
-      setPortfolioExportError(exportError.message || "Unable to export portfolio.");
+      setPortfolioExportError(exportError && typeof exportError.message === "string" && exportError.message ? exportError.message : "Unable to export portfolio.");
     }
   }
 
