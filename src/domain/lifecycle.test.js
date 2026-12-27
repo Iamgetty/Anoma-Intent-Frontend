@@ -64,4 +64,12 @@ describe("intent lifecycle", () => {
     });
   });
 
+
+  test("defaults only an absent status and rejects malformed current statuses", () => {
+    expect(transitionIntent({ id: "missing-status" }, "validated").status).toBe("validated");
+    ["", null, 0, false, "__proto__", "constructor"].forEach((status) => {
+      expect(() => transitionIntent({ status }, "validated")).toThrow(IntentTransitionError);
+    });
+  });
+
 });
