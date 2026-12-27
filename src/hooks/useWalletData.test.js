@@ -476,4 +476,66 @@ describe("useWalletData", () => {
     expect(result.current.pricesFetchedAt).toBe(1760000000000);
     nowSpy.mockRestore();
   });
+
+  test("ignores a balance refresh that resolves after a newer balance mutation result", async () => {
+    let resolveInitialBalance;
+    getBalance.mockImplementationOnce(() => new Promise((resolve) => { resolveInitialBalance = resolve; }));
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      result.current.setBalance({ user: "alice", balances: { ETH: "7" } });
+    });
+    await act(async () => {
+      resolveInitialBalance({ user: "alice", balances: { ETH: "99" } });
+    });
+
+    expect(result.current.balance).toMatchObject({
+      user: "alice",
+      balances: { ETH: "7" },
+    });
+  });
+
+  test("only applies the newest overlapping balance refresh response", async () => {
+    let resolveFirst;
+    let resolveSecond;
+    getBalance
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveSecond = resolve; }));
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
+
+    act(() => result.current.refreshBalance());
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      resolveSecond({ user: "alice", balances: { ETH: "8" } });
+    });
+    await waitFor(() => expect(result.current.balance?.balances.ETH).toBe("8"));
+
+    await act(async () => {
+      resolveFirst({ user: "alice", balances: { ETH: "2" } });
+    });
+    expect(result.current.balance).toMatchObject({
+      user: "alice",
+      balances: { ETH: "8" },
+    });
+  });
+
+
+  test("clears a previous balance error when a successful balance mutation updates the snapshot", async () => {
+    getBalance.mockRejectedValueOnce(new Error("Balance service unavailable"));
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(result.current.balanceError).toContain("Balance service unavailable"));
+
+    act(() => {
+      result.current.setBalance({ user: "alice", balances: { ETH: "4" } });
+    });
+
+    expect(result.current.balanceError).toBeNull();
+    expect(result.current.balance).toMatchObject({
+      user: "alice",
+      balances: { ETH: "4" },
+    });
+  });
+
 });
