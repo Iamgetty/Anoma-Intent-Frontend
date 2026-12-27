@@ -6,6 +6,7 @@
  */
 
 export const MAX_DECIMAL_LENGTH = 1024;
+const MAX_PARSED_DECIMAL_SIZE = MAX_DECIMAL_LENGTH * 2;
 
 export class DecimalValidationError extends Error {
   constructor(message, value) {
@@ -77,7 +78,8 @@ function align(left, right) {
 
 export function formatDecimal(value) {
   const parsed = typeof value === "string" || typeof value === "number" ? parseDecimal(value) : value;
-  if (!parsed || typeof parsed.coefficient !== "string" || !Number.isInteger(parsed.scale) || parsed.scale < 0) {
+  if (!parsed || typeof parsed.coefficient !== "string" || parsed.coefficient.length > MAX_PARSED_DECIMAL_SIZE ||
+      !Number.isInteger(parsed.scale) || parsed.scale < 0 || parsed.scale > MAX_PARSED_DECIMAL_SIZE) {
     throw new DecimalValidationError("Invalid parsed decimal value.", value);
   }
   const coefficient = BigInt(parsed.coefficient);
