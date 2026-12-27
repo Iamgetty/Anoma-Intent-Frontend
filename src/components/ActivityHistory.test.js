@@ -318,7 +318,8 @@ describe("ActivityHistory", () => {
     );
     expect(screen.getByLabelText("Transaction ID").textContent).toBe("tx-copy-1");
     expect(screen.getByLabelText("Intent ID").textContent).toBe("intent-copy-1");
-    expect(screen.getAllByRole("button", { name: "Copy ID" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Copy Transaction ID: tx-copy-1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy Intent ID: intent-copy-1" })).toBeTruthy();
   });
 
   test("shows transfers and intents together in chronological unified timeline", () => {
@@ -381,7 +382,7 @@ describe("ActivityHistory", () => {
       );
       fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "timeline" } });
       const list = screen.getByRole("list", { name: "Unified activity" });
-      fireEvent.click(within(list.querySelectorAll("li")[0]).getByRole("button", { name: "Copy ID" }));
+      fireEvent.click(within(list.querySelectorAll("li")[0]).getByRole("button", { name: "Copy Transaction ID: tx-new" }));
       await waitFor(() => expect(within(list.querySelectorAll("li")[0]).getByText("Copied")).toBeTruthy());
 
       fireEvent.change(screen.getByRole("combobox", { name: "Activity sort order" }), { target: { value: "oldest" } });
