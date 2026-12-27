@@ -121,4 +121,33 @@ describe("wallet activity CSV export", () => {
     expect(rows[2]).toBe('"intent","intent-long-status","","","","","","","",""');
   });
 
+
+  test("does not export inherited activity fields or identifiers", () => {
+    const transaction = Object.create({
+      id: "inherited-tx",
+      from: "alice",
+      amount: "5",
+      token: "ETH",
+      status: "confirmed",
+      time: "2026-12-27T12:00:00Z",
+    });
+    transaction.to = "bob";
+    const intent = Object.create({
+      id: "inherited-intent",
+      maker: "alice",
+      amount: "2",
+      from_asset: "ETH",
+      to_asset: "USDC",
+      status: "pending",
+    });
+    const csv = createActivityCsv([transaction], [intent]);
+    expect(csv).not.toContain("inherited-tx");
+    expect(csv).not.toContain("inherited-intent");
+    expect(csv).not.toContain("alice");
+    expect(csv).not.toContain("confirmed");
+    expect(csv).not.toContain("pending");
+    expect(csv).toContain('"transfer","","","bob"');
+    expect(csv).toContain('"intent","","","",""');
+  });
+
 });
