@@ -138,6 +138,28 @@ describe("ActivityHistory", () => {
     expect(screen.getByText("No intents yet")).toBeTruthy();
   });
 
+  test("shows independent feed errors while the unified timeline retains last-loaded records", () => {
+    const onRetry = jest.fn();
+    render(
+      <ActivityHistory
+        transactions={[{ id: "tx-stale", from: "alice", to: "bob", amount: 1, token: "ETH" }]}
+        intents={[{ id: "intent-stale", maker: "alice", amount: 2, from_asset: "ETH", to_asset: "XAN" }]}
+        transactionsError="Transaction feed offline"
+        intentsError="Intent feed offline"
+        onRetry={onRetry}
+      />
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "timeline" } });
+    expect(screen.getByText("Transaction feed unavailable: Transaction feed offline")).toBeTruthy();
+    expect(screen.getByText("Intent feed unavailable: Intent feed offline")).toBeTruthy();
+    expect(screen.getByText("Showing the last successfully loaded transfers.")).toBeTruthy();
+    expect(screen.getByText("Showing the last successfully loaded intents.")).toBeTruthy();
+    expect(screen.getByText("alice → bob")).toBeTruthy();
+    expect(screen.getByText("alice wants to swap 2 ETH → XAN")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Retry activity loading" })[0]);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   test("shows independent transaction and intent errors with a retry action", () => {
     const onRetry = jest.fn();
     render(
