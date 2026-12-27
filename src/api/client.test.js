@@ -229,7 +229,7 @@ describe("API client", () => {
   test("normalizes network failures without inventing an HTTP status", async () => {
     global.fetch.mockRejectedValue(new Error("offline"));
     await expect(requestJson("balance", { baseUrl: "https://api.example/api" }))
-      .rejects.toMatchObject({ name: "ApiNetworkError", status: null });
+      .rejects.toMatchObject({ name: "ApiNetworkError", status: null, retryable: true });
   });
 
   test("does not start a fetch when the caller signal is already aborted", async () => {
@@ -262,7 +262,9 @@ describe("API client", () => {
     }));
     const request = requestJson("slow", { baseUrl: "https://api.example/api", timeoutMs: 25 });
     jest.advanceTimersByTime(25);
-    await expect(request).rejects.toBeInstanceOf(ApiTimeoutError);
+    const error = await request.catch((caught) => caught);
+    expect(error).toBeInstanceOf(ApiTimeoutError);
+    expect(error.retryable).toBe(true);
     jest.useRealTimers();
   });
 

@@ -27,7 +27,7 @@ export class ApiError extends Error {
 
 export class ApiNetworkError extends ApiError {
   constructor(cause) {
-    super("Unable to reach the API. Check your connection and try again.", null, null, cause);
+    super("Unable to reach the API. Check your connection and try again.", null, null, cause, { retryable: true });
     this.name = "ApiNetworkError";
   }
 }
