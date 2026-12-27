@@ -485,6 +485,20 @@ describe("BalancePanel", () => {
     expect(onRetryPrices).toHaveBeenCalledTimes(1);
   });
 
+  test("omits an out-of-range market fetch timestamp instead of crashing", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "1" } }}
+        prices={{ ethereum: { usd: 3000 } }}
+        pricesFetchedAt={Number.MAX_VALUE}
+        tokenLogos={{}}
+        onRequestDemoFunds={jest.fn()}
+      />
+    );
+    expect(screen.queryByText(/Market feed last fetched:/)).toBeNull();
+    expect(screen.getByLabelText("ETH balance")).toBeTruthy();
+  });
+
   test("labels the local time the market feed was last fetched", () => {
     const fetchedAt = Date.parse("2026-12-24T06:30:00.000Z");
     render(
