@@ -42,6 +42,7 @@ export default function TransferForm({
           type="text"
           aria-label="Recipient account ID"
           placeholder="Recipient (bob)"
+            maxLength={256}
           value={recipient}
           onChange={(event) => onRecipientChange(event.target.value)}
           style={fieldStyle}
