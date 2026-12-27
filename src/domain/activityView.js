@@ -34,7 +34,7 @@ function sortRecords(records, direction) {
 function statusOf(record) {
   if (!record || typeof record.status !== "string") return null;
   const status = record.status.trim();
-  return status || null;
+  return status && status.length <= 128 ? status : null;
 }
 
 export function collectActivityStatuses(transactions, intents) {
