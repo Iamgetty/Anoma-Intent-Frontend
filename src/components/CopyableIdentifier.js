@@ -7,7 +7,6 @@ export default function CopyableIdentifier({ value, label = "Record ID" }) {
 
   const identifier = typeof value === "string" || typeof value === "number" ? String(value) : "";
   useEffect(() => {
-    requestIdRef.current += 1;
     setStatus("");
     setPending(false);
     return () => {
