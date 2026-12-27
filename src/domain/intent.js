@@ -75,28 +75,32 @@ export function normalizeAmount(value, field = "amount") {
   return amount;
 }
 
+function ownValue(record, field) {
+  return Object.prototype.hasOwnProperty.call(record, field) ? record[field] : undefined;
+}
+
 export function createIntent(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new IntentValidationError("Intent input must be an object.", "input");
   }
 
-  const action = typeof input.action === "string" && input.action.length <= MAX_INTENT_ACTION_LENGTH
-    ? input.action.trim().toLowerCase()
+  const action = typeof ownValue(input, "action") === "string" && ownValue(input, "action").length <= MAX_INTENT_ACTION_LENGTH
+    ? ownValue(input, "action").trim().toLowerCase()
     : "";
   if (!INTENT_ACTIONS.includes(action)) {
     throw new IntentValidationError(`Action must be one of: ${INTENT_ACTIONS.join(", ")}.`, "action");
   }
 
-  const maker = typeof input.maker === "string" && input.maker.length <= MAX_INTENT_MAKER_LENGTH
-    ? input.maker.trim()
+  const maker = typeof ownValue(input, "maker") === "string" && ownValue(input, "maker").length <= MAX_INTENT_MAKER_LENGTH
+    ? ownValue(input, "maker").trim()
     : "";
   if (!maker) {
     throw new IntentValidationError("Maker is required.", "maker");
   }
 
-  const amount = normalizeAmount(input.amount);
-  const fromAsset = normalizeAssetId(input.from_asset, "from_asset");
-  const toAsset = normalizeAssetId(input.to_asset, "to_asset");
+  const amount = normalizeAmount(ownValue(input, "amount"));
+  const fromAsset = normalizeAssetId(ownValue(input, "from_asset"), "from_asset");
+  const toAsset = normalizeAssetId(ownValue(input, "to_asset"), "to_asset");
 
   if (action === "swap" && fromAsset === toAsset) {
     throw new IntentValidationError("A swap must use two different assets.", "to_asset");
