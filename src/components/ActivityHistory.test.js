@@ -648,4 +648,27 @@ describe("ActivityHistory", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+
+  test("ignores deeply nested malformed fields when building searchable activity text", () => {
+    let nestedValue = "deep-search-value";
+    for (let index = 0; index < 20000; index += 1) {
+      nestedValue = { child: nestedValue };
+    }
+    render(
+      <ActivityHistory
+        transactions={[{
+          id: "tx-deep",
+          from: "alice",
+          to: "bob",
+          amount: 1,
+          token: "ETH",
+          metadata: nestedValue,
+        }]}
+        intents={[]}
+      />
+    );
+    expect(screen.getByText("alice → bob")).toBeTruthy();
+    expect(screen.getByRole("searchbox")).toBeTruthy();
+  });
+
 });
