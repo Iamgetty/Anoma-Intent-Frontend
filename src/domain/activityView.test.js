@@ -30,6 +30,12 @@ describe("buildActivityView", () => {
     expect(view.intents).toHaveLength(0);
   });
 
+  test("keeps both feeds for the unified timeline mode", () => {
+    const view = buildActivityView(transfers, intents, "timeline");
+    expect(view.transactions).toHaveLength(transfers.length);
+    expect(view.intents).toHaveLength(intents.length);
+  });
+
   test("filters to intents only", () => {
     const view = buildActivityView(transfers, intents, "intents");
     expect(view.transactions).toHaveLength(0);
