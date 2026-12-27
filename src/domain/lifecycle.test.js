@@ -72,4 +72,13 @@ describe("intent lifecycle", () => {
     });
   });
 
+
+  test("does not use an inherited status as the current intent state", () => {
+    const intent = Object.create({ status: "settled" });
+    intent.id = "inherited-status";
+    const next = transitionIntent(intent, "validated");
+    expect(next.previous_status).toBe("draft");
+    expect(next.status).toBe("validated");
+  });
+
 });
