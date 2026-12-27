@@ -310,4 +310,24 @@ describe("wallet screen integration", () => {
     expect(await screen.findByRole("button", { name: "Request demo funds" })).toBeTruthy();
   });
 
+
+  test("blocks intent preflight while the account balance is being updated", async () => {
+    let resolveFaucet;
+    requestFaucet.mockImplementation(() => new Promise((resolve) => { resolveFaucet = resolve; }));
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "Request demo funds" }));
+    await waitFor(() => expect(requestFaucet).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
+    expect(screen.getByRole("button", { name: "Updating balance…" }).disabled).toBe(true);
+    fireEvent.submit(screen.getByRole("form", { name: "Create Intent" }));
+    expect(submitIntent).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveFaucet({ user: "alice", balances: { ETH: 3 } });
+    });
+    expect(await screen.findByRole("button", { name: "Create Intent" })).toBeTruthy();
+  });
+
 });

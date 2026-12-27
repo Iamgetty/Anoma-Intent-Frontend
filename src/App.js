@@ -156,7 +156,7 @@ function App() {
   async function createIntent(e) {
     e.preventDefault();
     const requestUser = user;
-    if (intentLocksRef.current.has(requestUser)) return;
+    if (intentLocksRef.current.has(requestUser) || balanceMutationLocksRef.current.has(requestUser)) return;
     intentLocksRef.current.add(requestUser);
     setIntentPending(true);
     setIntentError("");
@@ -286,6 +286,7 @@ function App() {
             tokenSymbols={Object.keys(tokenLogos)}
             onSubmit={createIntent}
             pending={intentPending}
+            balanceMutationPending={balanceMutationPending}
             error={intentError}
             successMessage={intentSuccess}
           />

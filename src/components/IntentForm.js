@@ -25,9 +25,11 @@ export default function IntentForm({
   tokenSymbols,
   onSubmit,
   pending = false,
+  balanceMutationPending = false,
   error = "",
   successMessage = "",
 }) {
+  const isPending = pending || balanceMutationPending;
   return (
     <section style={{ backgroundColor: "#1e293b", padding: "20px", borderRadius: "15px" }}>
       <h2 id="intent-form-heading">Create Intent</h2>
@@ -35,9 +37,9 @@ export default function IntentForm({
         Demo backend only: creating an intent records a pending request. It does not return a solver quote, match liquidity, or execute a swap.
       </p>
       <form aria-labelledby="intent-form-heading" aria-describedby="intent-backend-limit" onSubmit={onSubmit}>
-        <DecimalAmountInput label="Intent amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={pending} />
+        <DecimalAmountInput label="Intent amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={isPending} />
         <AvailableBalanceHint asset={fromAsset} amount={availableBalance} />
-        {!balanceError && onRetryBalance && <button type="button" onClick={onRetryBalance} disabled={pending}>Refresh balance</button>}
+        {!balanceError && onRetryBalance && <button type="button" onClick={onRetryBalance} disabled={isPending}>Refresh balance</button>}
         {balanceError && (
           <div role="alert">
             <p>Balance refresh failed: {balanceError}. The last balance may be stale.</p>
@@ -50,7 +52,7 @@ export default function IntentForm({
           value={fromAsset}
           onChange={(event) => onFromAssetChange(event.target.value)}
           style={fieldStyle}
-          disabled={pending}
+          disabled={isPending}
         >
           {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}
         </select>
@@ -59,7 +61,7 @@ export default function IntentForm({
           value={toAsset}
           onChange={(event) => onToAssetChange(event.target.value)}
           style={fieldStyle}
-          disabled={pending}
+          disabled={isPending}
         >
           {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}
         </select>
@@ -67,7 +69,7 @@ export default function IntentForm({
         {successMessage && <p role="status">{successMessage}</p>}
         <button
           type="submit"
-          disabled={pending || Boolean(balanceError)}
+          disabled={isPending || Boolean(balanceError)}
           style={{
             width: "100%",
             padding: "12px",
@@ -79,7 +81,7 @@ export default function IntentForm({
             cursor: "pointer",
           }}
         >
-          {pending ? "Creating…" : "Create Intent"}
+          {pending ? "Creating…" : balanceMutationPending ? "Updating balance…" : "Create Intent"}
         </button>
       </form>
     </section>
