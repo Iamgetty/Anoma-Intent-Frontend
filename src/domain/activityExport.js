@@ -29,7 +29,7 @@ function recordId(record) {
 function transferRow(transaction) {
   return [
     "transfer", recordId(transaction), csvScalar(ownValue(transaction, "from")), csvScalar(ownValue(transaction, "to")), "",
-    csvScalar(ownValue(transaction, "amount")), csvScalar(ownValue(transaction, "to")ken), csvScalar(getActivityStatus(transaction)), csvScalar(ownValue(transaction, "type")),
+    csvScalar(ownValue(transaction, "amount")), csvScalar(ownValue(transaction, "token")), csvScalar(getActivityStatus(transaction)), csvScalar(ownValue(transaction, "type")),
     getActivityTimestamp(transaction) || "",
   ];
 }
