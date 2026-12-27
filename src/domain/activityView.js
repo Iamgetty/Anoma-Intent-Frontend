@@ -102,7 +102,7 @@ export function buildActivityView(
   directionFilter = "all",
   accountId = null
 ) {
-  if (!["all", "transfers", "intents"].includes(type)) {
+  if (!["all", "transfers", "intents", "timeline"].includes(type)) {
     return { transactions: [], intents: [] };
   }
   if (!["newest", "oldest"].includes(order)) {
