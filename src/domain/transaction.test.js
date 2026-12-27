@@ -100,4 +100,19 @@ describe("wallet form domain validation", () => {
     )).toThrow(/Insufficient ETH balance/);
   });
 
+
+  test("requires own transfer and wallet-balance fields during preflight", () => {
+    const inheritedWallet = Object.create({ balances: { ETH: "100" } });
+    expect(() => validateSufficientBalance(
+      { token: "ETH", amount: "1" },
+      inheritedWallet
+    )).toThrow(/balance cannot be verified/i);
+
+    const inheritedTransfer = Object.create({ token: "ETH", amount: "1" });
+    expect(() => validateSufficientBalance(
+      inheritedTransfer,
+      { balances: { ETH: "100" } }
+    )).toThrow(/Transfer is invalid/);
+  });
+
 });
