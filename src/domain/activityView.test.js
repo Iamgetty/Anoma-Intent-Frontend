@@ -202,7 +202,7 @@ describe("buildActivityView", () => {
     expect(collectActivityStatuses(transactions, [])).toEqual([]);
     expect(getActivityStatusCounts(transactions, [])).toMatchObject({ all: 2, missing: 2 });
     expect(buildActivityView(transactions, [], "all", "newest", "", "", "__missing_status__").transactions)
-      .toHaveLength(1);
+      .toHaveLength(2);
   });
 
 });
