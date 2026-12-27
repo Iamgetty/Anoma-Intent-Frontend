@@ -250,7 +250,7 @@ export default function ActivityHistory({
         <h3 style={{ marginTop: "15px" }}>Unified timeline</h3>
         {unifiedPagination.items.length > 0 ? (
           <ul aria-label="Unified activity" style={{ listStyle: "none", padding: 0 }}>
-            {unifiedPagination.items.map((item, index) => <UnifiedActivityRow key={item.record.id || item.record.intent_id || index} item={item} index={index} />)}
+            {unifiedPagination.items.map((item, index) => <UnifiedActivityRow key={`${item.kind}-${item.record.id || item.record.intent_id || index}`} item={item} index={index} />)}
           </ul>
         ) : (
           <p>No activity matches your filters.</p>
