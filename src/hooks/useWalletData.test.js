@@ -133,6 +133,36 @@ describe("useWalletData", () => {
     jest.useRealTimers();
   });
 
+  test("skips scheduled price polls while a previous request is still pending", async () => {
+    jest.useFakeTimers();
+    let resolveFirstPriceRequest;
+    getPrices
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveFirstPriceRequest = resolve; }))
+      .mockResolvedValue({ ethereum: { usd: 3200 } });
+
+    const { result, unmount } = renderHook(() => useWalletData("alice", 1000));
+    expect(getPrices).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+    expect(getPrices).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveFirstPriceRequest({ ethereum: { usd: 3100 } });
+    });
+    expect(result.current.prices.ethereum.usd).toBe(3100);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(getPrices).toHaveBeenCalledTimes(2);
+    expect(result.current.prices.ethereum.usd).toBe(3200);
+
+    unmount();
+    jest.useRealTimers();
+  });
+
   test("retries only the selected wallet resource", async () => {
     const { result } = renderHook(() => useWalletData("alice", 0));
     await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
