@@ -84,18 +84,23 @@ export function parseTransferResponse(value) {
 export function parseTransferSubmissionResponse(expectedTransfer, value) {
   const response = parseTransferResponse(value);
   const tx = ownValue(response, "tx");
+  const expectedFrom = ownValue(expectedTransfer, "from");
+  const expectedTo = ownValue(expectedTransfer, "to");
+  const expectedToken = ownValue(expectedTransfer, "token");
+  const expectedAmount = ownValue(expectedTransfer, "amount");
   let amountMatches = false;
   try {
     amountMatches = Boolean(expectedTransfer)
-      && compareDecimals(ownValue(tx, "amount"), expectedTransfer.amount) === 0;
+      && compareDecimals(ownValue(tx, "amount"), expectedAmount) === 0;
   } catch {
     amountMatches = false;
   }
   if (
     !expectedTransfer
-    || ownValue(tx, "from") !== expectedTransfer.from
-    || ownValue(tx, "to") !== expectedTransfer.to
-    || ownValue(tx, "token") !== expectedTransfer.token
+    || typeof expectedFrom !== "string" || typeof expectedTo !== "string" || typeof expectedToken !== "string"
+    || ownValue(tx, "from") !== expectedFrom
+    || ownValue(tx, "to") !== expectedTo
+    || ownValue(tx, "token") !== expectedToken
     || !amountMatches
   ) {
     throw new ApiContractError("send", "returned transaction does not match the submitted transfer.", response);
@@ -106,19 +111,26 @@ export function parseTransferSubmissionResponse(expectedTransfer, value) {
 export function parseIntentSubmissionResponse(expectedIntent, value) {
   const response = rejectErrorEnvelope("intent", requireObject("intent", value));
   const returnedIntent = requireObject("intent.intent", ownValue(response, "intent"));
+  const expectedMaker = ownValue(expectedIntent, "maker");
+  const expectedAction = ownValue(expectedIntent, "action");
+  const expectedFromAsset = ownValue(expectedIntent, "from_asset");
+  const expectedToAsset = ownValue(expectedIntent, "to_asset");
+  const expectedAmount = ownValue(expectedIntent, "amount");
   let amountMatches = false;
   try {
     amountMatches = Boolean(expectedIntent)
-      && compareDecimals(ownValue(returnedIntent, "amount"), expectedIntent.amount) === 0;
+      && compareDecimals(ownValue(returnedIntent, "amount"), expectedAmount) === 0;
   } catch {
     amountMatches = false;
   }
   if (
     !expectedIntent
-    || ownValue(returnedIntent, "maker") !== expectedIntent.maker
-    || ownValue(returnedIntent, "action") !== expectedIntent.action
-    || ownValue(returnedIntent, "from_asset") !== expectedIntent.from_asset
-    || ownValue(returnedIntent, "to_asset") !== expectedIntent.to_asset
+    || typeof expectedMaker !== "string" || typeof expectedAction !== "string"
+    || typeof expectedFromAsset !== "string" || typeof expectedToAsset !== "string"
+    || ownValue(returnedIntent, "maker") !== expectedMaker
+    || ownValue(returnedIntent, "action") !== expectedAction
+    || ownValue(returnedIntent, "from_asset") !== expectedFromAsset
+    || ownValue(returnedIntent, "to_asset") !== expectedToAsset
     || !amountMatches
   ) {
     throw new ApiContractError("intent", "returned intent does not match the submitted intent.", response);
