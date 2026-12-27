@@ -221,6 +221,16 @@ describe("API client", () => {
       .rejects.toMatchObject({ name: "ApiNetworkError", status: null });
   });
 
+  test("does not start a fetch when the caller signal is already aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(requestJson("health", {
+      baseUrl: "https://api.example/api",
+      signal: controller.signal,
+    })).rejects.toMatchObject({ name: "AbortError" });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
   test("forwards caller cancellation signals", async () => {
     const controller = new AbortController();
     global.fetch.mockResolvedValue({ ok: true, status: 200, text: async () => JSON.stringify({ ok: true }) });
