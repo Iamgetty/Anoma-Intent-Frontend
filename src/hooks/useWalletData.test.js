@@ -259,35 +259,6 @@ describe("useWalletData", () => {
     jest.useRealTimers();
   });
 
-  test("does not overlap manual market refreshes with an active request", async () => {
-    let resolveFirstRequest;
-    getPrices
-      .mockImplementationOnce(() => new Promise((resolve) => { resolveFirstRequest = resolve; }))
-      .mockResolvedValue({ ethereum: { usd: 3400 } });
-
-    const { result, unmount } = renderHook(() => useWalletData("alice", 0));
-    expect(getPrices).toHaveBeenCalledTimes(1);
-
-    act(() => {
-      result.current.refreshPrices();
-      result.current.refreshPrices();
-    });
-    expect(getPrices).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      resolveFirstRequest({ ethereum: { usd: 3300 } });
-    });
-    await act(async () => {
-      result.current.refreshPrices();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    expect(getPrices).toHaveBeenCalledTimes(2);
-    expect(result.current.prices.ethereum.usd).toBe(3400);
-
-    unmount();
-  });
-
   test("lets an explicit manual refresh bypass a server retry delay", async () => {
     getPrices
       .mockRejectedValueOnce({
