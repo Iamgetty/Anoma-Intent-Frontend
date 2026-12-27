@@ -538,4 +538,76 @@ describe("useWalletData", () => {
     });
   });
 
+
+  test("does not let an older transaction feed refresh erase a newly recorded transfer", async () => {
+    let resolveInitialTransactions;
+    getTransactions.mockImplementationOnce(() => new Promise((resolve) => { resolveInitialTransactions = resolve; }));
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(getTransactions).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      result.current.setTxs((previous) => [...previous, { id: "new-transfer", from: "alice", to: "bob" }]);
+    });
+    await act(async () => {
+      resolveInitialTransactions([{ id: "old-feed", from: "alice", to: "carol" }]);
+    });
+
+    expect(result.current.txs.map((item) => item.id)).toEqual(["new-transfer"]);
+  });
+
+  test("does not let an older intent feed refresh erase a newly recorded intent", async () => {
+    let resolveInitialIntents;
+    getIntents.mockImplementationOnce(() => new Promise((resolve) => { resolveInitialIntents = resolve; }));
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => expect(getIntents).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      result.current.setIntents((previous) => [...previous, { id: "new-intent", maker: "alice" }]);
+    });
+    await act(async () => {
+      resolveInitialIntents([{ id: "old-feed", maker: "alice" }]);
+    });
+
+    expect(result.current.intents.map((item) => item.id)).toEqual(["new-intent"]);
+  });
+
+  test("only applies the newest overlapping transaction and intent feed refreshes", async () => {
+    let resolveFirstTransactions;
+    let resolveSecondTransactions;
+    let resolveFirstIntents;
+    let resolveSecondIntents;
+    getTransactions
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveFirstTransactions = resolve; }))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveSecondTransactions = resolve; }));
+    getIntents
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveFirstIntents = resolve; }))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveSecondIntents = resolve; }));
+    const { result } = renderHook(() => useWalletData("alice", 0));
+    await waitFor(() => {
+      expect(getTransactions).toHaveBeenCalledTimes(1);
+      expect(getIntents).toHaveBeenCalledTimes(1);
+    });
+
+    act(() => result.current.refreshActivity());
+    await waitFor(() => {
+      expect(getTransactions).toHaveBeenCalledTimes(2);
+      expect(getIntents).toHaveBeenCalledTimes(2);
+    });
+    await act(async () => {
+      resolveSecondTransactions([{ id: "latest-tx", from: "alice", to: "bob" }]);
+      resolveSecondIntents([{ id: "latest-intent", maker: "alice" }]);
+    });
+    await waitFor(() => {
+      expect(result.current.txs.map((item) => item.id)).toEqual(["latest-tx"]);
+      expect(result.current.intents.map((item) => item.id)).toEqual(["latest-intent"]);
+    });
+
+    await act(async () => {
+      resolveFirstTransactions([{ id: "stale-tx", from: "alice", to: "bob" }]);
+      resolveFirstIntents([{ id: "stale-intent", maker: "alice" }]);
+    });
+    expect(result.current.txs.map((item) => item.id)).toEqual(["latest-tx"]);
+    expect(result.current.intents.map((item) => item.id)).toEqual(["latest-intent"]);
+  });
+
 });

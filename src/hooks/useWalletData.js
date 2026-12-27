@@ -27,8 +27,18 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
     setBalanceError(null);
   }, []);
   const [prices, setPrices] = useState({});
-  const [txs, setTxs] = useState([]);
-  const [intents, setIntents] = useState([]);
+  const [txs, setTxsState] = useState([]);
+  const [intents, setIntentsState] = useState([]);
+  const transactionsRequestIdRef = useRef(0);
+  const intentsRequestIdRef = useRef(0);
+  const setTxs = useCallback((nextTransactions) => {
+    transactionsRequestIdRef.current += 1;
+    setTxsState(nextTransactions);
+  }, []);
+  const setIntents = useCallback((nextIntents) => {
+    intentsRequestIdRef.current += 1;
+    setIntentsState(nextIntents);
+  }, []);
   const [transactionsError, setTransactionsError] = useState(null);
   const [intentsError, setIntentsError] = useState(null);
   const [pricesError, setPricesError] = useState(null);
@@ -60,25 +70,27 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   }, [user]);
 
   const loadActivity = useCallback((signal) => {
+    const transactionsRequestId = ++transactionsRequestIdRef.current;
+    const intentsRequestId = ++intentsRequestIdRef.current;
     invokeRequest(() => getTransactions({ signal }))
       .then((data) => {
-        if (!signal || !signal.aborted) {
-          setTxs(filterAccountTransactions(data, user));
+        if ((!signal || !signal.aborted) && transactionsRequestId === transactionsRequestIdRef.current) {
+          setTxsState(filterAccountTransactions(data, user));
           setTransactionsError(null);
         }
       })
       .catch((error) => {
-        if (!signal || !signal.aborted) setTransactionsError(formatApiError(error, "Unable to load transactions."));
+        if ((!signal || !signal.aborted) && transactionsRequestId === transactionsRequestIdRef.current) setTransactionsError(formatApiError(error, "Unable to load transactions."));
       });
     invokeRequest(() => getIntents({ signal }))
       .then((data) => {
-        if (!signal || !signal.aborted) {
-          setIntents(filterAccountIntents(data, user));
+        if ((!signal || !signal.aborted) && intentsRequestId === intentsRequestIdRef.current) {
+          setIntentsState(filterAccountIntents(data, user));
           setIntentsError(null);
         }
       })
       .catch((error) => {
-        if (!signal || !signal.aborted) setIntentsError(formatApiError(error, "Unable to load intents."));
+        if ((!signal || !signal.aborted) && intentsRequestId === intentsRequestIdRef.current) setIntentsError(formatApiError(error, "Unable to load intents."));
       });
   }, [user]);
 
@@ -119,8 +131,10 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
     setDataUser(user);
     balanceRequestIdRef.current += 1;
     setBalanceState(null);
-    setTxs([]);
-    setIntents([]);
+    transactionsRequestIdRef.current += 1;
+    intentsRequestIdRef.current += 1;
+    setTxsState([]);
+    setIntentsState([]);
     setBalanceError(null);
     setTransactionsError(null);
     setIntentsError(null);
