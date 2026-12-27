@@ -64,4 +64,10 @@ describe("asset catalog", () => {
     expect(getAssetPriceDecimal({ bitcoin: inheritedQuote }, "BTC")).toBeNull();
   });
 
+
+  test("rejects oversized asset symbols before normalization", () => {
+    expect(getAsset("A".repeat(1000000))).toBeNull();
+    expect(getAsset("ETH")).toMatchObject({ symbol: "ETH" });
+  });
+
 });
