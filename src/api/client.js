@@ -78,7 +78,10 @@ export function buildApiUrl(path, query = {}, baseUrl = DEFAULT_API_BASE_URL) {
 function parseRetryAfter(value) {
   if (typeof value !== "string" || !value.trim()) return null;
   const seconds = Number(value);
-  if (Number.isFinite(seconds) && seconds >= 0) return Math.round(seconds * 1000);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    const milliseconds = seconds * 1000;
+    return Number.isFinite(milliseconds) ? Math.round(milliseconds) : null;
+  }
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp) ? Math.max(0, timestamp - Date.now()) : null;
 }
