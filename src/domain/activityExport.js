@@ -7,6 +7,12 @@ const CSV_COLUMNS = [
   "amount", "asset", "status", "transfer_type", "timestamp",
 ];
 
+function ownValue(record, field) {
+  return record && typeof record === "object" && Object.prototype.hasOwnProperty.call(record, field)
+    ? record[field]
+    : undefined;
+}
+
 function csvScalar(value) {
   if (typeof value === "string") return value;
   return typeof value === "number" && Number.isFinite(value) ? value : "";
@@ -14,7 +20,7 @@ function csvScalar(value) {
 
 function recordId(record) {
   for (const field of ["id", "hash", "tx_hash", "intent_id"]) {
-    const value = csvScalar(record[field]);
+    const value = csvScalar(ownValue(record, field));
     if (value !== "") return value;
   }
   return "";
@@ -22,17 +28,17 @@ function recordId(record) {
 
 function transferRow(transaction) {
   return [
-    "transfer", recordId(transaction), csvScalar(transaction.from), csvScalar(transaction.to), "",
-    csvScalar(transaction.amount), csvScalar(transaction.token), csvScalar(getActivityStatus(transaction)), csvScalar(transaction.type),
+    "transfer", recordId(transaction), csvScalar(ownValue(transaction, "from")), csvScalar(ownValue(transaction, "to")), "",
+    csvScalar(ownValue(transaction, "amount")), csvScalar(ownValue(transaction, "token")), csvScalar(getActivityStatus(transaction)), csvScalar(ownValue(transaction, "type")),
     getActivityTimestamp(transaction) || "",
   ];
 }
 
 function intentRow(intent) {
-  const fromAsset = csvScalar(intent.from_asset);
-  const toAsset = csvScalar(intent.to_asset);
+  const fromAsset = csvScalar(ownValue(intent, "from_asset"));
+  const toAsset = csvScalar(ownValue(intent, "to_asset"));
   return [
-    "intent", recordId(intent), "", "", csvScalar(intent.maker), csvScalar(intent.amount),
+    "intent", recordId(intent), "", "", csvScalar(ownValue(intent, "maker")), csvScalar(ownValue(intent, "amount")),
     [fromAsset, toAsset].filter(Boolean).join(" -> "),
     csvScalar(getActivityStatus(intent)), "", getActivityTimestamp(intent) || "",
   ];
