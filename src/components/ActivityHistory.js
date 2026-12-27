@@ -264,6 +264,7 @@ export default function ActivityHistory({
       <button type="button" onClick={exportVisibleActivity} disabled={!visibleTransactions.length && !visibleIntents.length} style={{ marginTop: "10px" }}>
         Export all filtered activity (CSV)
       </button>
+      {onRetry && <button type="button" onClick={onRetry}>Refresh activity</button>}
       {exportError && <p role="alert">{exportError}</p>}
       <p role="status" aria-live="polite">
         Matching {visibleTransactions.length} transfers and {visibleIntents.length} intents
