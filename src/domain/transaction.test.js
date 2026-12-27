@@ -106,7 +106,7 @@ describe("wallet form domain validation", () => {
     expect(() => validateSufficientBalance(
       { token: "ETH", amount: "1" },
       inheritedWallet
-    )).toThrow(/Balance cannot be verified/);
+    )).toThrow(/balance cannot be verified/i);
 
     const inheritedTransfer = Object.create({ token: "ETH", amount: "1" });
     expect(() => validateSufficientBalance(
