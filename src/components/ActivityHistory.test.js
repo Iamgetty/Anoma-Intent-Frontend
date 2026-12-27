@@ -625,4 +625,27 @@ describe("ActivityHistory", () => {
       "settled (1)",
     ]);
   });
+
+  test("clears an export error when the selected account changes", () => {
+    downloadActivityCsv.mockImplementationOnce(() => { throw new Error("Export failed"); });
+    const { rerender } = render(
+      <ActivityHistory
+        accountId="alice"
+        transactions={[{ id: "alice-tx", from: "alice", to: "bob", amount: 1, token: "ETH" }]}
+        intents={[]}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    expect(screen.getByRole("alert").textContent).toContain("Export failed");
+
+    rerender(
+      <ActivityHistory
+        accountId="bob"
+        transactions={[]}
+        intents={[]}
+      />
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
 });
