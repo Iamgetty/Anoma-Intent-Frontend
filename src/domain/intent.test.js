@@ -86,4 +86,16 @@ describe("intent domain", () => {
     })).toThrow(IntentValidationError);
   });
 
+
+  test("requires own action, maker, amount and asset fields", () => {
+    const inheritedIntent = Object.create({
+      action: "swap",
+      maker: "alice",
+      amount: "1",
+      from_asset: "ETH",
+      to_asset: "USDC",
+    });
+    expect(() => createIntent(inheritedIntent)).toThrow(IntentValidationError);
+  });
+
 });
