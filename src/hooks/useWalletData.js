@@ -76,7 +76,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   }, [user]);
 
   const loadPrices = useCallback((signal, skipIfInFlight = false) => {
-    if (priceRequestInFlightRef.current !== null) return;
+    if (skipIfInFlight && priceRequestInFlightRef.current !== null) return;
     if (skipIfInFlight && priceRetryAfterAtRef.current !== null && Date.now() < priceRetryAfterAtRef.current) return;
     priceRetryAfterAtRef.current = null;
     const requestId = ++priceRequestIdRef.current;
