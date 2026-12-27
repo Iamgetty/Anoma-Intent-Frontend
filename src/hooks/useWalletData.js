@@ -1,6 +1,13 @@
 import { filterAccountIntents, filterAccountTransactions } from "../domain/activity";
 import { formatApiError } from "../domain/apiErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  getBalance,
+  getIntents,
+  getPrices,
+  getTransactions,
+} from "../api/client";
+
 function invokeRequest(requestFactory) {
   try {
     return Promise.resolve(requestFactory());
@@ -8,13 +15,6 @@ function invokeRequest(requestFactory) {
     return Promise.reject(error);
   }
 }
-
-import {
-  getBalance,
-  getIntents,
-  getPrices,
-  getTransactions,
-} from "../api/client";
 
 export default function useWalletData(user, refreshIntervalMs = 15000) {
   const [dataUser, setDataUser] = useState(user);
