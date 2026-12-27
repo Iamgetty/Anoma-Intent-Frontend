@@ -52,6 +52,14 @@ function UnifiedActivityRow({ item, index }) {
   );
 }
 
+function unifiedActivityKey(item, index) {
+  const record = item.record || {};
+  const identifier = item.kind === "transfer"
+    ? record.id || record.hash || record.tx_hash
+    : record.id || record.intent_id;
+  return `${item.kind}-${identifier || index}`;
+}
+
 function transactionKey(transaction, index) {
   const stableId = transaction.id || transaction.hash || transaction.tx_hash;
   const timestamp = transaction.time || transaction.ts || transaction.created_at || "transaction";
@@ -250,7 +258,7 @@ export default function ActivityHistory({
         <h3 style={{ marginTop: "15px" }}>Unified timeline</h3>
         {unifiedPagination.items.length > 0 ? (
           <ul aria-label="Unified activity" style={{ listStyle: "none", padding: 0 }}>
-            {unifiedPagination.items.map((item, index) => <UnifiedActivityRow key={`${item.kind}-${item.record.id || item.record.intent_id || index}`} item={item} index={index} />)}
+            {unifiedPagination.items.map((item, index) => <UnifiedActivityRow key={unifiedActivityKey(item, index)} item={item} index={index} />)}
           </ul>
         ) : (
           <p>No activity matches your filters.</p>
