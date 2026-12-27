@@ -1,6 +1,12 @@
 import { compareDecimals } from "./decimal";
 import { getAsset } from "./assets";
 
+function ownValue(record, field) {
+  return record && typeof record === "object" && Object.prototype.hasOwnProperty.call(record, field)
+    ? record[field]
+    : undefined;
+}
+
 function isValidDecimal(value) {
   if (typeof value !== "string" && typeof value !== "number") return false;
   try {
@@ -33,15 +39,19 @@ export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", h
   const safeAssets = Array.isArray(assets) ? assets : [];
   const normalizedQuery = typeof query === "string" ? query.trim().slice(0, 256).toLowerCase() : "";
   const filtered = safeAssets.filter((asset) => {
-    if (!asset || typeof asset.symbol !== "string") return false;
-    const assetName = getAsset(asset.symbol)?.name || "";
-    const searchableText = `${asset.symbol} ${assetName}`.toLowerCase();
+    if (!asset || typeof ownValue(asset, "symbol") !== "string") return false;
+    const symbol = ownValue(asset, "symbol");
+    const amount = ownValue(asset, "amount");
+    const priceUsd = ownValue(asset, "priceUsd");
+    const valueUsd = ownValue(asset, "valueUsd");
+    const assetName = getAsset(symbol)?.name || "";
+    const searchableText = `${symbol} ${assetName}`.toLowerCase();
     if (!searchableText.includes(normalizedQuery)) return false;
-    const amountValid = isValidDecimal(asset.amount);
-    if (hideZeroBalances && amountValid && compareDecimals(asset.amount, "0") === 0) return false;
+    const amountValid = isValidDecimal(amount);
+    if (hideZeroBalances && amountValid && compareDecimals(amount, "0") === 0) return false;
     const valuationStatus = !amountValid
       ? "invalid"
-      : !isValidDecimal(asset.priceUsd) || !isValidDecimal(asset.valueUsd)
+      : !isValidDecimal(priceUsd) || !isValidDecimal(valueUsd)
         ? "unpriced"
         : "priced";
     if (valuationFilter !== "all" && valuationStatus !== valuationFilter) return false;
@@ -52,17 +62,17 @@ export function buildPortfolioAssetView(assets, query = "", sortBy = "symbol", h
     .sort((left, right) => {
       let comparison = 0;
       if (sortBy === "balance") {
-        comparison = compareNullableDecimals(left.asset.amount, right.asset.amount, "desc");
+        comparison = compareNullableDecimals(ownValue(left.asset, "amount"), ownValue(right.asset, "amount"), "desc");
       } else if (sortBy === "value") {
-        comparison = compareNullableDecimals(left.asset.valueUsd, right.asset.valueUsd, "desc");
+        comparison = compareNullableDecimals(ownValue(left.asset, "valueUsd"), ownValue(right.asset, "valueUsd"), "desc");
       } else if (sortBy === "allocation") {
-        comparison = compareNullableDecimals(left.asset.allocationPercent, right.asset.allocationPercent, "desc");
+        comparison = compareNullableDecimals(ownValue(left.asset, "allocationPercent"), ownValue(right.asset, "allocationPercent"), "desc");
       } else if (sortBy === "name") {
-        const leftName = getAsset(left.asset.symbol)?.name || left.asset.symbol;
-        const rightName = getAsset(right.asset.symbol)?.name || right.asset.symbol;
+        const leftName = getAsset(ownValue(left.asset, "symbol"))?.name || ownValue(left.asset, "symbol");
+        const rightName = getAsset(ownValue(right.asset, "symbol"))?.name || ownValue(right.asset, "symbol");
         comparison = leftName.localeCompare(rightName);
       } else {
-        comparison = left.asset.symbol.localeCompare(right.asset.symbol);
+        comparison = ownValue(left.asset, "symbol").localeCompare(ownValue(right.asset, "symbol"));
       }
       return comparison || left.index - right.index;
     })
@@ -75,9 +85,9 @@ export function getPortfolioStatusCounts(assets) {
   (Array.isArray(assets) ? assets : []).forEach((asset) => {
     if (!asset || typeof asset !== "object") return;
     counts.all += 1;
-    if (!isValidDecimal(asset.amount)) {
+    if (!isValidDecimal(ownValue(asset, "amount"))) {
       counts.invalid += 1;
-    } else if (!isValidDecimal(asset.priceUsd) || !isValidDecimal(asset.valueUsd)) {
+    } else if (!isValidDecimal(ownValue(asset, "priceUsd")) || !isValidDecimal(ownValue(asset, "valueUsd"))) {
       counts.unpriced += 1;
     } else {
       counts.priced += 1;
