@@ -137,7 +137,9 @@ export function applyIntentEvent(intent, inputEvent) {
     throw new IntentEventError("Intent must be an object.");
   }
   const event = normalizeEvent(inputEvent);
-  const rawHistory = intent.event_history;
+  const rawHistory = Object.prototype.hasOwnProperty.call(intent, "event_history")
+    ? intent.event_history
+    : undefined;
   if (rawHistory !== undefined && rawHistory !== null && !Array.isArray(rawHistory)) {
     throw new IntentEventError("Intent event history must be an array.", event.event_id);
   }
