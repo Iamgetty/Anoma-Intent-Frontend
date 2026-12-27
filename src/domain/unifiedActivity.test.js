@@ -29,6 +29,14 @@ describe("buildUnifiedActivity", () => {
     ]);
   });
 
+  test("returns no timeline for an unsupported sort order", () => {
+    expect(buildUnifiedActivity(
+      [{ id: "tx", time: "2026-01-01T00:00:00Z" }],
+      [{ id: "intent", time: "2026-02-01T00:00:00Z" }],
+      "random"
+    )).toEqual([]);
+  });
+
   test("preserves stable ordering for equal timestamps", () => {
     const items = buildUnifiedActivity(
       [{ id: "tx", time: "2026-01-01T00:00:00Z" }],
