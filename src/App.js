@@ -81,8 +81,11 @@ function App() {
     setIntentSuccess("");
     // Drafts belong to the account that created them; never carry them across accounts.
     setAmount("");
+    setToken("ETH");
     setTo("");
     setIntentAmount("");
+    setFromAsset("ETH");
+    setToAsset("XAN");
     setUser(nextUser);
   }
 
