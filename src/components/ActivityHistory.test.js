@@ -54,6 +54,7 @@ describe("ActivityHistory", () => {
           amount: { value: 1 },
           from_asset: ["ETH"],
           to_asset: { symbol: "XAN" },
+          status: { state: "pending" },
         }]}
       />
     );
@@ -62,6 +63,7 @@ describe("ActivityHistory", () => {
     const intentRow = screen.getByRole("list", { name: "Intents" }).querySelector("li");
     expect(transferRow.textContent).toContain("— → —");
     expect(intentRow.textContent).toContain("— wants to swap — — → —");
+    expect(intentRow.textContent).not.toContain("[object Object]");
 
     fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "timeline" } });
     const timelineRows = Array.from(screen.getByRole("list", { name: "Unified activity" }).querySelectorAll("li"));
