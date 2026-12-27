@@ -5,12 +5,14 @@
 export function filterAccountTransactions(transactions, accountId) {
   if (!Array.isArray(transactions) || typeof accountId !== "string" || !accountId) return [];
   return transactions.filter((transaction) =>
-    transaction &&
-    (transaction.from === accountId || transaction.to === accountId)
+    transaction && typeof transaction === "object" &&
+    ((Object.prototype.hasOwnProperty.call(transaction, "from") && transaction.from === accountId) ||
+      (Object.prototype.hasOwnProperty.call(transaction, "to") && transaction.to === accountId))
   );
 }
 
 export function filterAccountIntents(intents, accountId) {
   if (!Array.isArray(intents) || typeof accountId !== "string" || !accountId) return [];
-  return intents.filter((intent) => intent && intent.maker === accountId);
+  return intents.filter((intent) => intent && typeof intent === "object" &&
+    Object.prototype.hasOwnProperty.call(intent, "maker") && intent.maker === accountId);
 }
