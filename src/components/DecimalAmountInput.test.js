@@ -9,6 +9,7 @@ describe("DecimalAmountInput", () => {
     const input = screen.getByRole("textbox", { name: "Amount" });
     expect(input.type).toBe("text");
     expect(input.getAttribute("inputmode")).toBe("decimal");
+    expect(input.maxLength).toBe(1024);
     expect(input.value).toBe("0.00000001");
     fireEvent.change(input, { target: { value: "1.000000000000000001" } });
     expect(onChange).toHaveBeenCalledWith("1.000000000000000001");

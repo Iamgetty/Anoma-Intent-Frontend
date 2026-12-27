@@ -6,6 +6,7 @@ import {
   formatDecimal,
   formatDecimalFixed,
   multiplyDecimals,
+  MAX_DECIMAL_LENGTH,
   parseDecimal,
   subtractDecimals,
 } from "./decimal";
@@ -78,4 +79,11 @@ describe("exact decimal arithmetic", () => {
     expect(compareDecimals(1e-7, "0.0000001")).toBe(0);
     expect(multiplyDecimals(1e-7, "10")).toBe("0.000001");
   });
+
+  test("bounds decimal input length before constructing large integers", () => {
+    expect(parseDecimal("9".repeat(MAX_DECIMAL_LENGTH)).coefficient).toHaveLength(MAX_DECIMAL_LENGTH);
+    expect(() => parseDecimal("9".repeat(MAX_DECIMAL_LENGTH + 1))).toThrow(DecimalValidationError);
+    expect(() => parseDecimal(" ".repeat(MAX_DECIMAL_LENGTH + 1) + "1")).toThrow(DecimalValidationError);
+  });
+
 });
