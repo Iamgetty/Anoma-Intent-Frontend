@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import ActivityHistory from "./ActivityHistory";
 
 describe("ActivityHistory", () => {
@@ -241,6 +241,39 @@ describe("ActivityHistory", () => {
       expect(consoleError.mock.calls.flat().join(" ")).not.toContain("same key");
     } finally {
       consoleError.mockRestore();
+    }
+  });
+
+  test("preserves transfer row state when hash-only records are reordered", async () => {
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const writeText = jest.fn().mockResolvedValue();
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    try {
+      render(
+        <ActivityHistory
+          transactions={[
+            { hash: "tx-old", from: "alice", to: "bob", amount: 1, token: "ETH", time: "2026-01-01T00:00:00Z" },
+            { hash: "tx-new", from: "carol", to: "dave", amount: 2, token: "ETH", time: "2026-02-01T00:00:00Z" },
+          ]}
+        />
+      );
+      fireEvent.change(screen.getByRole("combobox", { name: "Activity type" }), { target: { value: "timeline" } });
+      const list = screen.getByRole("list", { name: "Unified activity" });
+      fireEvent.click(within(list.querySelectorAll("li")[0]).getByRole("button", { name: "Copy ID" }));
+      await waitFor(() => expect(within(list.querySelectorAll("li")[0]).getByText("Copied")).toBeTruthy());
+
+      fireEvent.change(screen.getByRole("combobox", { name: "Activity sort order" }), { target: { value: "oldest" } });
+      const rows = Array.from(list.querySelectorAll("li"));
+      expect(rows[0].textContent).toContain("tx-old");
+      expect(rows[1].textContent).toContain("tx-new");
+      expect(within(rows[1]).getByText("Copied")).toBeTruthy();
+      expect(writeText).toHaveBeenCalledWith("tx-new");
+    } finally {
+      if (originalClipboard) Object.defineProperty(navigator, "clipboard", originalClipboard);
+      else delete navigator.clipboard;
     }
   });
 
