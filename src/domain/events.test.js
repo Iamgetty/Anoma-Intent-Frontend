@@ -118,4 +118,19 @@ describe("intent event application", () => {
     expect(() => applyIntentEvent({ event_history: history }, event())).toThrow(IntentEventError);
   });
 
+
+  test("rejects malformed and duplicate existing event history entries", () => {
+    expect(() => applyIntentEvent({ event_history: {} }, event())).toThrow(IntentEventError);
+    expect(() => applyIntentEvent({ event_history: [null] }, event())).toThrow(IntentEventError);
+    expect(() => applyIntentEvent({ event_history: [{ event_id: " " }] }, event())).toThrow(IntentEventError);
+    expect(() => applyIntentEvent({
+      event_history: [{ event_id: "evt-1" }, { event_id: "evt-1" }],
+    }, event())).toThrow(IntentEventError);
+  });
+
+  test("accepts absent or null event history as an empty history", () => {
+    expect(applyIntentEvent({ id: "intent-no-history", event_history: null }, event()).event_history)
+      .toHaveLength(1);
+  });
+
 });
