@@ -113,7 +113,7 @@ describe("intent event application", () => {
       .toThrow(IntentEventError);
   });
 
-  test("rejects oversized event histories before scanning for replay identifiers", () => {
+  test("rejects oversized event histories before replay lookup", () => {
     const history = Array.from({ length: 10001 }, (_, index) => ({ event_id: `evt-${index}` }));
     expect(() => applyIntentEvent({ event_history: history }, event())).toThrow(IntentEventError);
   });
