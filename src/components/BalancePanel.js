@@ -117,6 +117,7 @@ export default function BalancePanel({
               <input
                 type="search"
                 aria-label="Search portfolio assets"
+                maxLength={256}
                 value={assetQuery}
                 onChange={(event) => setAssetQuery(event.target.value)}
                 placeholder="Search symbol or name"
