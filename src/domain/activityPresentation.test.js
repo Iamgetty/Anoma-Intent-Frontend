@@ -36,4 +36,12 @@ describe("activity presentation fields", () => {
     expect(getActivityStatus({ status: 2 })).toBeNull();
     expect(getActivityStatus(null)).toBeNull();
   });
+
+  test("rejects oversized timestamp strings before date parsing", () => {
+    const oversizedTimestamp = `2026-12-27T12:00:00.${"1".repeat(10000)}Z`;
+    expect(getActivityTimestamp({ time: oversizedTimestamp })).toBeNull();
+    expect(getActivityTimestamp({ time: oversizedTimestamp, created_at: "2026-12-27T12:00:00Z" }))
+      .toBe("2026-12-27T12:00:00Z");
+  });
+
 });
