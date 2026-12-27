@@ -24,6 +24,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
   const [activityRefreshKey, setActivityRefreshKey] = useState(0);
   const [pricesRefreshKey, setPricesRefreshKey] = useState(0);
   const priceRequestIdRef = useRef(0);
+  const priceRequestInFlightRef = useRef(null);
   const refresh = useCallback(() => setRefreshKey((value) => value + 1), []);
   const refreshBalance = useCallback(() => setBalanceRefreshKey((value) => value + 1), []);
   const refreshActivity = useCallback(() => setActivityRefreshKey((value) => value + 1), []);
@@ -65,8 +66,10 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
       });
   }, [user]);
 
-  const loadPrices = useCallback((signal) => {
+  const loadPrices = useCallback((signal, skipIfInFlight = false) => {
+    if (skipIfInFlight && priceRequestInFlightRef.current !== null) return;
     const requestId = ++priceRequestIdRef.current;
+    priceRequestInFlightRef.current = requestId;
     getPrices({ signal })
       .then((data) => {
         if ((!signal || !signal.aborted) && requestId === priceRequestIdRef.current) {
@@ -80,6 +83,11 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
           // Keep the last successful quote set visible; a failed refresh must not
           // turn previously priced holdings into apparently unpriced assets.
           setPricesError(formatApiError(error, "Unable to refresh market prices."));
+        }
+      })
+      .finally(() => {
+        if (priceRequestInFlightRef.current === requestId) {
+          priceRequestInFlightRef.current = null;
         }
       });
   }, []);
@@ -110,7 +118,7 @@ export default function useWalletData(user, refreshIntervalMs = 15000) {
     const controller = new AbortController();
     loadPrices(controller.signal);
     const interval = refreshIntervalMs > 0
-      ? setInterval(() => loadPrices(controller.signal), refreshIntervalMs)
+      ? setInterval(() => loadPrices(controller.signal, true), refreshIntervalMs)
       : null;
     return () => {
       controller.abort();
