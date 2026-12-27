@@ -133,4 +133,13 @@ describe("intent event application", () => {
       .toHaveLength(1);
   });
 
+
+  test("caps aggregate metadata text across individually valid strings", () => {
+    const withinLimit = { values: Array.from({ length: 15 }, () => "x".repeat(16384)) };
+    expect(() => applyIntentEvent({}, event({ metadata: withinLimit }))).not.toThrow();
+
+    const overLimit = { values: Array.from({ length: 16 }, () => "x".repeat(16384)) };
+    expect(() => applyIntentEvent({}, event({ metadata: overLimit }))).toThrow(IntentEventError);
+  });
+
 });
