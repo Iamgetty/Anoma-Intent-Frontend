@@ -178,7 +178,8 @@ describe("useWalletData", () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    expect(result.current.pricesError).toBe("Rate limit exceeded");
+    expect(result.current.pricesError).toContain("Rate limit exceeded");
+    expect(result.current.pricesError).toContain("3 seconds");
     expect(getPrices).toHaveBeenCalledTimes(1);
 
     await act(async () => {
