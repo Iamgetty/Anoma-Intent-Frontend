@@ -57,8 +57,8 @@ export default function TransferForm({
         >
           {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}
         </select>
-        <DecimalAmountInput label="Transfer amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={isPending} />
-        <AvailableBalanceHint asset={balanceAsset || token} amount={availableBalance} />
+        <DecimalAmountInput label="Transfer amount" value={amount} onChange={onAmountChange} style={fieldStyle} disabled={isPending} describedBy="transfer-available-balance" />
+        <AvailableBalanceHint id="transfer-available-balance" asset={balanceAsset || token} amount={availableBalance} />
         {!balanceError && onRetryBalance && <button type="button" onClick={onRetryBalance} disabled={isPending}>Refresh balance</button>}
         {balanceError && (
           <div role="alert">

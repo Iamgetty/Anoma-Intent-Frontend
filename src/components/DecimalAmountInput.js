@@ -9,6 +9,7 @@ export default function DecimalAmountInput({
   style,
   required = true,
   disabled = false,
+  describedBy,
 }) {
   return (
     <input
@@ -18,6 +19,7 @@ export default function DecimalAmountInput({
       spellCheck={false}
       maxLength={MAX_DECIMAL_LENGTH}
       aria-label={label}
+      aria-describedby={describedBy}
       placeholder={placeholder}
       value={value}
       onChange={(event) => onChange(event.target.value)}
