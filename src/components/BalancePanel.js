@@ -56,6 +56,8 @@ export default function BalancePanel({
   const portfolio = calculatePortfolio(balance && balance.balances, prices);
   const visibleAssets = buildPortfolioAssetView(portfolio.assets, assetQuery, assetSort, hideZeroBalances, valuationFilter);
   const valuationCounts = getPortfolioStatusCounts(portfolio.assets);
+  const fetchedAtDate = Number.isFinite(pricesFetchedAt) ? new Date(pricesFetchedAt) : null;
+  const hasValidFetchedAtDate = fetchedAtDate !== null && Number.isFinite(fetchedAtDate.getTime());
 
   function exportVisibleAssets() {
     try {
@@ -82,11 +84,11 @@ export default function BalancePanel({
             <button type="button" onClick={onRetry}>Refresh balances</button>
           )}
           <PortfolioSummary portfolio={portfolio} />
-          {Number.isFinite(pricesFetchedAt) && (
+          {hasValidFetchedAtDate && (
             <p role="status" style={{ margin: "0 0 12px", color: "#94a3b8", fontSize: "12px" }}>
               Market feed last fetched:{" "}
-              <time dateTime={new Date(pricesFetchedAt).toISOString()}>
-                {new Date(pricesFetchedAt).toLocaleString()}
+              <time dateTime={fetchedAtDate.toISOString()}>
+                {fetchedAtDate.toLocaleString()}
               </time>
             </p>
           )}
