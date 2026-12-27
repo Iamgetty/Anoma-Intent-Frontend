@@ -6,6 +6,12 @@ import { getActivityStatus, getActivityTimestamp } from "../domain/activityPrese
 import { paginateRecords } from "../domain/pagination";
 import { buildUnifiedActivity } from "../domain/unifiedActivity";
 
+function ownValue(record, field) {
+  return record && typeof record === "object" && Object.prototype.hasOwnProperty.call(record, field)
+    ? record[field]
+    : undefined;
+}
+
 function stableIdentifier(...values) {
   for (const value of values) {
     if (typeof value === "string" && value.trim()) return value;
@@ -40,8 +46,8 @@ function UnifiedActivityRow({ item, index }) {
   const record = item.record;
   const isTransfer = item.kind === "transfer";
   const identifier = isTransfer
-    ? stableIdentifier(record.id, record.hash, record.tx_hash)
-    : stableIdentifier(record.id, record.intent_id);
+    ? stableIdentifier(ownValue(record, "id"), ownValue(record, "hash"), ownValue(record, "tx_hash"))
+    : stableIdentifier(ownValue(record, "id"), ownValue(record, "intent_id"));
   const timestamp = getActivityTimestamp(record);
   const status = getActivityStatus(record);
   const key = identifier || `${item.kind}-${timestamp || "undated"}-${index}`;
@@ -51,12 +57,12 @@ function UnifiedActivityRow({ item, index }) {
       <strong>{isTransfer ? "Transfer" : "Intent"}</strong>
       {isTransfer ? (
         <>
-          <p style={{ margin: "4px 0" }}>{displayScalar(record.from)} → {displayScalar(record.to)}</p>
-          <p style={{ margin: "4px 0" }}>{displayScalar(record.amount)} {displayScalar(record.token, "")}</p>
+          <p style={{ margin: "4px 0" }}>{displayScalar(ownValue(record, "from"))} → {displayScalar(ownValue(record, "to"))}</p>
+          <p style={{ margin: "4px 0" }}>{displayScalar(ownValue(record, "amount"))} {displayScalar(ownValue(record, "token"), "")}</p>
         </>
       ) : (
         <>
-          <p style={{ margin: "4px 0" }}>{displayScalar(record.maker)} wants to swap {displayScalar(record.amount)} {displayScalar(record.from_asset)} → {displayScalar(record.to_asset)}</p>
+          <p style={{ margin: "4px 0" }}>{displayScalar(ownValue(record, "maker"))} wants to swap {displayScalar(ownValue(record, "amount"))} {displayScalar(ownValue(record, "from_asset"))} → {displayScalar(ownValue(record, "to_asset"))}</p>
         </>
       )}
       {status && <p style={{ margin: "4px 0", color: "#fbbf24", fontSize: "12px" }}>Status: {status}</p>}
@@ -69,20 +75,20 @@ function UnifiedActivityRow({ item, index }) {
 function unifiedActivityKey(item, index) {
   const record = item.record || {};
   const identifier = item.kind === "transfer"
-    ? stableIdentifier(record.id, record.hash, record.tx_hash)
-    : stableIdentifier(record.id, record.intent_id);
+    ? stableIdentifier(ownValue(record, "id"), ownValue(record, "hash"), ownValue(record, "tx_hash"))
+    : stableIdentifier(ownValue(record, "id"), ownValue(record, "intent_id"));
   return `${item.kind}-${identifier || index}`;
 }
 
 function transactionKey(transaction, index) {
-  const stableId = stableIdentifier(transaction.id, transaction.hash, transaction.tx_hash);
-  const timestamp = stableIdentifier(transaction.time, transaction.ts, transaction.created_at) || "transaction";
+  const stableId = stableIdentifier(ownValue(transaction, "id"), ownValue(transaction, "hash"), ownValue(transaction, "tx_hash"));
+  const timestamp = stableIdentifier(ownValue(transaction, "time"), ownValue(transaction, "ts"), ownValue(transaction, "created_at")) || "transaction";
   return stableId || `${timestamp}-${index}`;
 }
 
 function intentKey(intent, index) {
-  const stableId = stableIdentifier(intent.id, intent.intent_id);
-  const timestamp = stableIdentifier(intent.time, intent.created_at) || "intent";
+  const stableId = stableIdentifier(ownValue(intent, "id"), ownValue(intent, "intent_id"));
+  const timestamp = stableIdentifier(ownValue(intent, "time"), ownValue(intent, "created_at")) || "intent";
   return stableId || `${timestamp}-${index}`;
 }
 
@@ -328,9 +334,9 @@ export default function ActivityHistory({
               }}
             >
               <div>
-                <span>{displayScalar(transaction.from)} → {displayScalar(transaction.to)}</span>
+                <span>{displayScalar(ownValue(transaction, "from"))} → {displayScalar(ownValue(transaction, "to"))}</span>
                 {displayScalar(transaction.type, "") !== "" && <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "12px" }}>{displayScalar(transaction.type, "")}</p>}
-                <CopyableIdentifier value={stableIdentifier(transaction.id, transaction.hash, transaction.tx_hash)} label="Transaction ID" />
+                <CopyableIdentifier value={stableIdentifier(ownValue(transaction, "id"), ownValue(transaction, "hash"), ownValue(transaction, "tx_hash"))} label="Transaction ID" />
                 {getActivityStatus(transaction) && <p style={{ margin: "4px 0 0", color: "#fbbf24", fontSize: "12px" }}>Status: {getActivityStatus(transaction)}</p>}
                 {getActivityTimestamp(transaction) && (
                   <time dateTime={getActivityTimestamp(transaction)} style={{ display: "block", marginTop: "4px", color: "#94a3b8", fontSize: "12px" }}>
@@ -338,7 +344,7 @@ export default function ActivityHistory({
                   </time>
                 )}
               </div>
-              <span>{displayScalar(transaction.amount)} {displayScalar(transaction.token, "")}</span>
+              <span>{displayScalar(ownValue(transaction, "amount"))} {displayScalar(ownValue(transaction, "token"), "")}</span>
             </li>
           ))}
         </ul>
@@ -369,9 +375,9 @@ export default function ActivityHistory({
               }}
             >
               <div>
-                <p style={{ margin: 0 }}>{displayScalar(intent.maker)} wants to swap {displayScalar(intent.amount)} {displayScalar(intent.from_asset)} → {displayScalar(intent.to_asset)}</p>
+                <p style={{ margin: 0 }}>{displayScalar(ownValue(intent, "maker"))} wants to swap {displayScalar(ownValue(intent, "amount"))} {displayScalar(ownValue(intent, "from_asset"))} → {displayScalar(ownValue(intent, "to_asset"))}</p>
                 {getActivityStatus(intent) && <p style={{ margin: "4px 0 0", color: "#fbbf24", fontSize: "12px" }}>Status: {getActivityStatus(intent)}</p>}
-                <CopyableIdentifier value={stableIdentifier(intent.id, intent.intent_id)} label="Intent ID" />
+                <CopyableIdentifier value={stableIdentifier(ownValue(intent, "id"), ownValue(intent, "intent_id"))} label="Intent ID" />
                 {getActivityTimestamp(intent) && (
                   <time dateTime={getActivityTimestamp(intent)} style={{ display: "block", marginTop: "4px", color: "#94a3b8", fontSize: "12px" }}>
                     {formatTimestamp(getActivityTimestamp(intent))}
