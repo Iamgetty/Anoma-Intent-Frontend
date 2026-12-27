@@ -694,4 +694,22 @@ describe("ActivityHistory", () => {
     expect(screen.getByText("alice → bob")).toBeTruthy();
   });
 
+
+  test("does not render inherited transaction fields or identifiers", () => {
+    const inheritedTransaction = Object.create({
+      id: "inherited-tx-id",
+      from: "alice",
+      amount: "5",
+      token: "ETH",
+      status: "confirmed",
+      time: "2026-12-27T12:00:00Z",
+    });
+    inheritedTransaction.to = "bob";
+    render(<ActivityHistory transactions={[inheritedTransaction]} intents={[]} />);
+    expect(screen.getByText("— → bob")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Copy Transaction ID: inherited-tx-id" })).toBeNull();
+    expect(screen.queryByText("Status: confirmed")).toBeNull();
+    expect(screen.queryByText("5 ETH")).toBeNull();
+  });
+
 });
