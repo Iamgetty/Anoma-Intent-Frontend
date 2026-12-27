@@ -56,4 +56,12 @@ describe("intent lifecycle", () => {
       .toThrow(IntentTransitionError);
     expect(() => getAllowedIntentTransitions("mystery")).toThrow(IntentTransitionError);
   });
+
+  test("returns false for prototype property names and unknown statuses", () => {
+    ["__proto__", "constructor", "toString", "hasOwnProperty", "unknown"].forEach((status) => {
+      expect(canTransitionIntent(status, "validated")).toBe(false);
+      expect(canTransitionIntent("draft", status)).toBe(false);
+    });
+  });
+
 });
