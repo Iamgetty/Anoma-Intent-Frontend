@@ -93,9 +93,10 @@ export function parseTransferSubmissionResponse(expectedTransfer, value) {
   }
   if (
     !expectedTransfer
-    || ownValue(tx, "from") !== expectedTransfer.from
-    || ownValue(tx, "to") !== expectedTransfer.to
-    || ownValue(tx, "token") !== expectedTransfer.token
+    || typeof expectedFrom !== "string" || typeof expectedTo !== "string" || typeof expectedToken !== "string"
+    || ownValue(tx, "from") !== expectedFrom
+    || ownValue(tx, "to") !== expectedTo
+    || ownValue(tx, "token") !== expectedToken
     || !amountMatches
   ) {
     throw new ApiContractError("send", "returned transaction does not match the submitted transfer.", response);
@@ -115,10 +116,12 @@ export function parseIntentSubmissionResponse(expectedIntent, value) {
   }
   if (
     !expectedIntent
-    || ownValue(returnedIntent, "maker") !== expectedIntent.maker
-    || ownValue(returnedIntent, "action") !== expectedIntent.action
-    || ownValue(returnedIntent, "from_asset") !== expectedIntent.from_asset
-    || ownValue(returnedIntent, "to_asset") !== expectedIntent.to_asset
+    || typeof expectedMaker !== "string" || typeof expectedAction !== "string"
+    || typeof expectedFromAsset !== "string" || typeof expectedToAsset !== "string"
+    || ownValue(returnedIntent, "maker") !== expectedMaker
+    || ownValue(returnedIntent, "action") !== expectedAction
+    || ownValue(returnedIntent, "from_asset") !== expectedFromAsset
+    || ownValue(returnedIntent, "to_asset") !== expectedToAsset
     || !amountMatches
   ) {
     throw new ApiContractError("intent", "returned intent does not match the submitted intent.", response);
