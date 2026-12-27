@@ -29,4 +29,12 @@ describe("account activity filtering", () => {
     expect(filterAccountTransactions([{ from: "alice" }], "")).toEqual([]);
     expect(filterAccountIntents({}, "alice")).toEqual([]);
   });
+
+  test("does not attribute activity using inherited account fields", () => {
+    const inheritedTransaction = Object.create({ from: "alice" });
+    const inheritedIntent = Object.create({ maker: "alice" });
+    expect(filterAccountTransactions([inheritedTransaction], "alice")).toEqual([]);
+    expect(filterAccountIntents([inheritedIntent], "alice")).toEqual([]);
+  });
+
 });
