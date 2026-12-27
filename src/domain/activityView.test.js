@@ -205,4 +205,11 @@ describe("buildActivityView", () => {
       .toHaveLength(2);
   });
 
+
+  test("does not count inherited status fields", () => {
+    const inheritedStatus = Object.create({ status: "confirmed" });
+    expect(collectActivityStatuses([inheritedStatus], [])).toEqual([]);
+    expect(getActivityStatusCounts([inheritedStatus], [])).toMatchObject({ all: 1, missing: 1 });
+  });
+
 });
