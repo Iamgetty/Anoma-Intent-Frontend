@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  connectBitcoinWallet,
+  normalizeBitcoinAddress,
+  normalizeBitcoinNetwork,
+  readBitcoinBalance,
+  sendBitcoinTransaction,
+} from "../wallet/bitcoin/provider";
+
+export function getInjectedBitcoinProvider() {
+  if (typeof window === "undefined") return null;
+  const provider = window.unisat;
+  return provider && typeof provider.requestAccounts === "function" ? provider : null;
+}
+
+function errorMessage(error, fallback) {
+  return error && typeof error.message === "string" && error.message.trim()
+    ? error.message
+    : fallback;
+}
+
+export default function useBitcoinWallet() {
+  const [provider, setProvider] = useState(null);
+  const [account, setAccount] = useState("");
+  const [network, setNetwork] = useState("");
+  const [balance, setBalance] = useState(null);
+  const [balanceError, setBalanceError] = useState("");
+  const [error, setError] = useState("");
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [transaction, setTransaction] = useState(null);
+  const requestIdRef = useRef(0);
+  const providerRef = useRef(null);
+  const accountRef = useRef("");
+  const networkRef = useRef("");
+
+  const loadBalance = useCallback(async (walletProvider, walletAddress) => {
+    if (!walletProvider || !walletAddress) return null;
+    const requestId = ++requestIdRef.current;
+    setIsRefreshing(true);
+    setBalanceError("");
+    try {
+      const result = await readBitcoinBalance(walletProvider, walletAddress);
+      if (requestId === requestIdRef.current) {
+        setBalance(result);
+        setBalanceError("");
+      }
+      return result;
+    } catch (loadError) {
+      if (requestId === requestIdRef.current) {
+        setBalance(null);
+        setBalanceError(errorMessage(loadError, "Unable to read Bitcoin balance."));
+      }
+      return null;
+    } finally {
+      if (requestId === requestIdRef.current) setIsRefreshing(false);
+    }
+  }, []);
+
+  const refreshBalance = useCallback(() => {
+    return loadBalance(providerRef.current, accountRef.current);
+  }, [loadBalance]);
+
+  const connect = useCallback(async () => {
+    const injectedProvider = getInjectedBitcoinProvider();
+    if (!injectedProvider) {
+      setError("No compatible Bitcoin wallet was detected. Install or unlock Unisat, then try again.");
+      return null;
+    }
+    setIsConnecting(true);
+    setError("");
+    providerRef.current = injectedProvider;
+    setProvider(injectedProvider);
+    try {
+      const connected = await connectBitcoinWallet(injectedProvider);
+      accountRef.current = connected.address;
+      networkRef.current = connected.network;
+      setAccount(connected.address);
+      setNetwork(connected.network);
+      setTransaction(null);
+      await loadBalance(injectedProvider, connected.address);
+      return connected;
+    } catch (connectError) {
+      setError(errorMessage(connectError, "Unable to connect the Bitcoin wallet."));
+      return null;
+    } finally {
+      setIsConnecting(false);
+    }
+  }, [loadBalance]);
+
+  const disconnect = useCallback(() => {
+    requestIdRef.current += 1;
+    providerRef.current = null;
+    accountRef.current = "";
+    networkRef.current = "";
+    setProvider(null);
+    setAccount("");
+    setNetwork("");
+    setBalance(null);
+    setBalanceError("");
+    setError("");
+    setTransaction(null);
+    setIsRefreshing(false);
+  }, []);
+
+  const send = useCallback(async ({ to, amount }) => {
+    if (!providerRef.current || !accountRef.current || !networkRef.current) {
+      setError("Connect a Bitcoin wallet before sending.");
+      return null;
+    }
+    setIsSubmitting(true);
+    setError("");
+    try {
+      const result = await sendBitcoinTransaction(providerRef.current, {
+        from: accountRef.current,
+        to,
+        amount,
+      });
+      setTransaction(result);
+      return result;
+    } catch (sendError) {
+      setError(errorMessage(sendError, "Bitcoin transaction was not submitted."));
+      return null;
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!provider) return undefined;
+    const onAccountsChanged = (accounts) => {
+      requestIdRef.current += 1;
+      if (!Array.isArray(accounts) || accounts.length === 0) {
+        accountRef.current = "";
+        setAccount("");
+        setBalance(null);
+        setTransaction(null);
+        return;
+      }
+      try {
+        const address = normalizeBitcoinAddress(accounts[0], networkRef.current);
+        accountRef.current = address;
+        setAccount(address);
+        setTransaction(null);
+        loadBalance(provider, address);
+      } catch (accountError) {
+        setError(errorMessage(accountError, "Wallet returned an invalid Bitcoin address."));
+      }
+    };
+    const onNetworkChanged = (nextNetwork) => {
+      requestIdRef.current += 1;
+      try {
+        const normalizedNetwork = normalizeBitcoinNetwork(nextNetwork);
+        networkRef.current = normalizedNetwork;
+        setNetwork(normalizedNetwork);
+        setBalance(null);
+        setTransaction(null);
+        if (accountRef.current) {
+          const address = normalizeBitcoinAddress(accountRef.current, normalizedNetwork);
+          loadBalance(provider, address);
+        }
+      } catch (networkError) {
+        setNetwork("");
+        setBalance(null);
+        setError(errorMessage(networkError, "Wallet switched to an unsupported Bitcoin network."));
+      }
+    };
+    if (typeof provider.on === "function") {
+      provider.on("accountsChanged", onAccountsChanged);
+      provider.on("networkChanged", onNetworkChanged);
+    }
+    return () => {
+      if (typeof provider.removeListener === "function") {
+        provider.removeListener("accountsChanged", onAccountsChanged);
+        provider.removeListener("networkChanged", onNetworkChanged);
+      } else if (typeof provider.off === "function") {
+        provider.off("accountsChanged", onAccountsChanged);
+        provider.off("networkChanged", onNetworkChanged);
+      }
+    };
+  }, [provider, loadBalance]);
+
+  return {
+    account,
+    network,
+    balance,
+    balanceError,
+    error,
+    hasProvider: Boolean(provider),
+    isConnected: Boolean(provider && account && network),
+    isConnecting,
+    isRefreshing,
+    isSubmitting,
+    transaction,
+    connect,
+    disconnect,
+    refreshBalance,
+    send,
+  };
+}
