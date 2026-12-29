@@ -1,24 +1,42 @@
 # Anoma Intent Wallet — Frontend
 
-A React client for exploring intent-based asset workflows. The application currently provides wallet balance display, transfer submission, intent creation and activity history through a configured backend API.
+A non-custodial, multi-chain wallet interface built with React. The active application connects directly to user-controlled wallet providers; it does not use the legacy in-memory demo ledger.
 
-> **Execution boundary:** this repository is a client application. It does not independently custody assets, validate chain settlement, authenticate solver claims, or prove that a displayed quote is executable. The backend and chain remain authoritative for account state and execution.
+## Live wallet capabilities
 
-## Current capabilities
+| Network family | Wallet provider | Live capabilities |
+|---|---|---|
+| EVM | EIP-1193 injected wallets | Connect account, switch among supported EVM networks, read native balance, submit native transfers, inspect transaction receipts |
+| Solana | Phantom-compatible injected wallet | Connect account, read SOL balance, submit native SOL transfers, inspect signature status |
+| Bitcoin | Unisat-compatible injected wallet | Connect account, read confirmed/unconfirmed balances, submit BTC payments |
 
-- Wallet views for balances, transfers, intent creation and history.
-- Shared JSON API client with structured HTTP errors.
-- Domain validation for intent and transfer inputs.
-- Deterministic intent lifecycle transition rules.
-- Idempotent in-memory event reconciliation for UI state.
-- Asset display catalog and explicit handling of unpriced holdings.
-- Unit tests for domain modules, API behavior and wallet interactions.
+### Supported EVM networks
+
+Ethereum, BNB Chain, Polygon, Arbitrum One, Optimism, Base, Avalanche C-Chain, Gnosis, Linea, zkSync Era, Scroll and Mantle.
+
+### Solana networks
+
+Mainnet-beta, devnet and testnet. The application uses official public RPC endpoints by default and supports network-specific RPC overrides.
+
+### Bitcoin networks
+
+Mainnet, testnet, signet and regtest address/network validation. Explorer links are provided for mainnet and testnet transactions.
+
+## Security boundaries
+
+- Private keys and seed phrases stay inside the user's wallet provider. The frontend never requests or stores them.
+- Transactions are submitted only after the wallet provider requests user approval.
+- EVM confirmation is shown only after a successful transaction receipt.
+- Solana confirmation is shown only after RPC signature status reports confirmed or finalized.
+- Bitcoin transaction IDs are labelled submitted; this UI does not infer confirmation from a returned txid.
+- Balances are read from the connected wallet/RPC network, not sample accounts or hard-coded values.
+- A wallet provider's network, address and response data are treated as untrusted input.
 
 ## Requirements
 
-- Node.js 20 or later recommended.
+- Node.js 18 or later.
 - npm.
-- A reachable Anoma intent backend implementing the endpoints listed below.
+- A supported browser wallet provider for the network being used.
 
 ## Local development
 
@@ -27,26 +45,24 @@ npm ci
 npm start
 ```
 
-Create React App exposes the development server at `http://localhost:3000`.
+Create React App serves the development UI at `http://localhost:3000`.
 
-### Environment
+## Solana RPC configuration
 
-Set `REACT_APP_API_URL` to the backend API root, including its `/api` path where required. For compatibility, `NEXT_PUBLIC_API_URL` is also read by the current client. Do not place secrets in either variable: Create React App embeds client-side environment values into the browser bundle.
+Optional environment variables:
 
-`REACT_APP_API_URL` (or the documented compatibility variable `NEXT_PUBLIC_API_URL`) must be explicitly configured. The client has no built-in production backend fallback. Missing configuration fails before a network request; never point a live build at the legacy demo backend.
+- `REACT_APP_SOLANA_MAINNET_RPC_URL`
+- `REACT_APP_SOLANA_DEVNET_RPC_URL`
+- `REACT_APP_SOLANA_TESTNET_RPC_URL`
+- `REACT_APP_SOLANA_RPC_URL` (mainnet compatibility fallback)
 
-## Backend endpoint surface currently used
+When an override is absent, the application uses the corresponding official public Solana RPC endpoint. Create React App embeds these values in the browser bundle. Do not place private credentials or secret API keys in public environment variables; use public, restricted RPC credentials only.
 
-| Method | Path | Client operation |
-|---|---|---|
-| GET | `/balance?user=...` | `getBalance` |
-| GET | `/txs` | `getTransactions` |
-| GET | `/intents` | `getIntents` |
-| GET | `/prices` | `getPrices` |
-| POST | `/send` | `sendTransaction` |
-| POST | `/intent` | `submitIntent` |
+## Backend status
 
-These paths reflect the frontend's current integration and are not a substitute for a versioned OpenAPI contract. Confirm request and response schemas against the backend before changing payloads.
+The wallet UI no longer calls the old `/balance`, `/txs`, `/intents`, `/faucet`, `/send` or `/intent` demo endpoints. The backend now returns explicit `410 CAPABILITY_NOT_AVAILABLE` responses for those legacy ledger operations. See [the backend boundary](docs/architecture/CURRENT_BACKEND_API.md).
+
+Intent marketplace, solver discovery, quote generation and settlement orchestration are not presented as live features in this wallet surface.
 
 ## Quality gates
 
@@ -55,30 +71,23 @@ npm test -- --watchAll=false
 npm run build
 ```
 
-Every behavior change should include focused tests. CI currently exercises Node.js 18, 20 and 22; Node.js 20+ is the recommended local baseline.
+CI exercises Node.js 18, 20 and 22. Wallet-provider and RPC behavior should be covered with tests before integration changes are merged.
 
 ## Repository map
 
-- `src/App.js` — current wallet composition and screen-level orchestration.
-- `src/api/` — HTTP transport and backend endpoint functions.
-- `src/domain/` — pure validation, lifecycle, asset and portfolio rules.
-- `src/hooks/` — reusable React hooks as the application is decomposed.
-- `docs/architecture/` — system boundaries and domain contracts.
-- `docs/roadmap/` — staged engineering milestones and measurement policy.
+- `src/App.js` — EVM, Solana and Bitcoin wallet-family navigation.
+- `src/components/` — active wallet screens.
+- `src/hooks/` — wallet connection and transaction lifecycle state.
+- `src/wallet/` — chain registries, provider adapters and RPC helpers.
+- `docs/architecture/` — wallet and backend trust boundaries.
 
 ## Engineering principles
 
-1. Keep domain rules pure and independently testable.
-2. Treat backend and chain responses as untrusted input.
-3. Never infer settlement from a client-side status change.
-4. Never fabricate prices, balances, solver quotes, network support or transaction history.
-5. Do not retry state-changing requests unless the backend supports explicit idempotency.
-6. Keep secrets out of frontend code and build-time public environment variables.
-7. Prefer small, reviewable pull requests with meaningful tests.
-8. Preserve compatibility until backend contracts are verified and versioned.
-
-## Security and production notes
-
-The current demo account selector and browser-side API calls are not a production authentication or custody model. Before production wallet functionality, the system needs authenticated principals, server-enforced authorization, secure key custody/signing boundaries, chain/network verification, transaction simulation and confirmation tracking, rate limiting, abuse protection, and independent backend settlement evidence.
-
-See [the frontend architecture](docs/architecture/FRONTEND_SYSTEM.md), [intent lifecycle](docs/architecture/INTENT_LIFECYCLE.md), and [engineering scale roadmap](docs/roadmap/ENGINEERING_SCALE.md).
+1. Never fabricate balances, prices, wallet identities, transaction history or settlement.
+2. Use exact integer arithmetic for token base units.
+3. Treat provider and RPC responses as untrusted input.
+4. Keep signing inside the user's wallet.
+5. Do not label a transaction confirmed without chain evidence.
+6. Keep RPC credentials out of browser bundles.
+7. Merge only after relevant Node-version tests and production builds pass.
+8. Do not perform production deployment without explicit approval.
