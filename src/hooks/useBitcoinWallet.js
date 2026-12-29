@@ -165,7 +165,9 @@ export default function useBitcoinWallet() {
           loadBalance(provider, address);
         }
       } catch (networkError) {
+        accountRef.current = "";
         networkRef.current = "";
+        setAccount("");
         setNetwork("");
         setBalance(null);
         setError(errorMessage(networkError, "Wallet switched to an unsupported Bitcoin network."));
