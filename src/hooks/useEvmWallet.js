@@ -274,6 +274,7 @@ export default function useEvmWallet() {
     balance,
     balanceError,
     error,
+    hasProvider: Boolean(provider),
     isConnected: Boolean(provider && account && chain),
     isConnecting,
     isSwitchingNetwork,
