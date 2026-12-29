@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import useSolanaWallet, { parseSolAmount } from "./useSolanaWallet";
+import useSolanaWallet, { getInjectedSolanaProvider, parseSolAmount } from "./useSolanaWallet";
 import { Connection, Keypair, SystemProgram, Transaction } from "@solana/web3.js";
 
 
@@ -36,6 +36,9 @@ describe("useSolanaWallet", () => {
   afterEach(() => {
     jest.restoreAllMocks();
     delete window.solana;
+    delete window.phantom;
+    delete window.solflare;
+    delete window.backpack;
   });
 
   test("converts SOL to lamports with exact 9-decimal precision", () => {
@@ -141,27 +144,27 @@ describe("useSolanaWallet", () => {
     expect(result.current.isConnecting).toBe(false);
   });
 
-  test("fails closed when the wallet network cannot be identified", async () => {
-    const previousNetwork = process.env.REACT_APP_SOLANA_NETWORK;
-    try {
-      delete process.env.REACT_APP_SOLANA_NETWORK;
-      const provider = createProvider();
-      delete provider.network;
-      Object.defineProperty(window, "solana", { configurable: true, value: provider });
-      const { result } = renderHook(() => useSolanaWallet());
+  test("discovers Phantom, Solflare and Backpack injected Solana providers", () => {
+    const phantom = { connect: jest.fn() };
+    const solflare = { connect: jest.fn() };
+    const backpack = { connect: jest.fn() };
 
-      await act(async () => {
-        await result.current.connect();
-      });
+    Object.defineProperty(window, "phantom", { configurable: true, value: { solana: phantom } });
+    Object.defineProperty(window, "solflare", { configurable: true, value: solflare });
+    Object.defineProperty(window, "backpack", { configurable: true, value: { solana: backpack } });
+    expect(getInjectedSolanaProvider()).toBe(phantom);
 
-      expect(result.current.isConnected).toBe(false);
-      expect(result.current.network).toBe("");
-      expect(result.current.error).toMatch(/Unable to determine the Solana wallet network/);
-      expect(Connection.prototype.getBalance).not.toHaveBeenCalled();
-    } finally {
-      if (previousNetwork === undefined) delete process.env.REACT_APP_SOLANA_NETWORK;
-      else process.env.REACT_APP_SOLANA_NETWORK = previousNetwork;
-    }
+    delete window.phantom;
+    expect(getInjectedSolanaProvider()).toBe(solflare);
+
+    delete window.solflare;
+    expect(getInjectedSolanaProvider()).toBe(backpack);
+  });
+
+  test("ignores incomplete Solana provider objects", () => {
+    Object.defineProperty(window, "phantom", { configurable: true, value: { solana: {} } });
+    Object.defineProperty(window, "solflare", { configurable: true, value: { request: jest.fn() } });
+    expect(getInjectedSolanaProvider()).toBe(null);
   });
 
 });

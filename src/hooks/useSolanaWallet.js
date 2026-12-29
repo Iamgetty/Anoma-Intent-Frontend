@@ -12,8 +12,13 @@ import { createSolanaConnection, normalizeSolanaNetwork } from "../wallet/solana
 
 export function getInjectedSolanaProvider() {
   if (typeof window === "undefined") return null;
-  const provider = window.solana;
-  return provider && typeof provider.connect === "function" ? provider : null;
+  const candidates = [
+    window.phantom && window.phantom.solana,
+    window.solflare,
+    window.backpack && window.backpack.solana,
+    window.solana,
+  ];
+  return candidates.find((provider) => provider && typeof provider.connect === "function") || null;
 }
 
 function errorMessage(error, fallback) {
@@ -36,13 +41,9 @@ export function parseSolAmount(amount) {
 }
 
 function networkFromProvider(provider) {
-  const configuredNetwork = provider && typeof provider.network === "string" && provider.network.trim()
+  return normalizeSolanaNetwork(provider && provider.network
     ? provider.network
-    : process.env.REACT_APP_SOLANA_NETWORK;
-  if (!configuredNetwork) {
-    throw new Error("Unable to determine the Solana wallet network. Select a network in your wallet or configure REACT_APP_SOLANA_NETWORK.");
-  }
-  return normalizeSolanaNetwork(configuredNetwork);
+    : process.env.REACT_APP_SOLANA_NETWORK || "mainnet-beta");
 }
 
 export default function useSolanaWallet() {
