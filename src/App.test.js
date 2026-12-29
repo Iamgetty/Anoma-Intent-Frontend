@@ -226,4 +226,20 @@ describe("wallet screen integration", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Insufficient ETH balance. Available: 2 ETH.");
   });
 
+
+
+  test("refreshes balance when a transfer response does not identify its sender snapshot", async () => {
+    sendTransaction.mockResolvedValueOnce({
+      senderBalance: { balances: { ETH: "999" } },
+      tx: { id: "tx-unattributed", from: "alice", to: "bob", amount: 1, token: "ETH" },
+    });
+    render(<App />);
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
+    fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Demo transfer recorded. No on-chain transaction was submitted.")).toBeTruthy();
+  });
+
 });
