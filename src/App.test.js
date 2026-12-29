@@ -400,4 +400,33 @@ describe("live EVM wallet application", () => {
     expect(screen.getByRole("button", { name: "Connect EVM wallet" })).toBeTruthy();
   });
 
+
+
+  test("does not reconnect after the Bitcoin provider disconnects during account approval", async () => {
+    let resolveAccounts;
+    const address = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+    const listeners = {};
+    const provider = {
+      requestAccounts: jest.fn(() => new Promise((resolve) => { resolveAccounts = resolve; })),
+      getAccounts: jest.fn().mockResolvedValue([address]),
+      getNetwork: jest.fn().mockResolvedValue("livenet"),
+      getBalance: jest.fn().mockResolvedValue({ confirmed: 100000000, unconfirmed: 0, total: 100000000 }),
+      sendBitcoin: jest.fn().mockResolvedValue("a".repeat(64)),
+      on: jest.fn((event, listener) => { listeners[event] = listener; }),
+      removeListener: jest.fn(),
+    };
+    window.unisat = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Bitcoin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Bitcoin wallet" }));
+    await waitFor(() => expect(provider.on).toHaveBeenCalledWith("disconnect", expect.any(Function)));
+
+    act(() => listeners.disconnect());
+    await act(async () => resolveAccounts([address]));
+
+    expect(screen.queryByText(/Bitcoin wallet connected/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Connect Bitcoin wallet" })).toBeTruthy();
+    expect(provider.getBalance).not.toHaveBeenCalled();
+  });
+
 });
