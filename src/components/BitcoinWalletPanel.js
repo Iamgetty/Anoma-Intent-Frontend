@@ -156,7 +156,7 @@ export default function BitcoinWalletPanel() {
               <p style={{ color: "#94a3b8", fontSize: "12px", lineHeight: 1.5 }}>
                 Your wallet will calculate the network fee and request your approval. This app does not mark a payment confirmed from the returned transaction ID alone.
               </p>
-              <button type="submit" disabled={wallet.isSubmitting || Boolean(wallet.balanceError)}>
+              <button type="submit" disabled={wallet.isSubmitting || wallet.isRefreshing || !wallet.balance || Boolean(wallet.balanceError)}>
                 {wallet.isSubmitting ? "Waiting for wallet…" : "Review and send BTC"}
               </button>
             </form>
