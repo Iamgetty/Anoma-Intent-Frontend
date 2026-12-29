@@ -5,6 +5,7 @@ const MAINNET_BASE58 = /^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$/;
 const TESTNET_BASE58 = /^[mn2][a-km-zA-HJ-NP-Z1-9]{25,34}$/;
 const TXID_PATTERN = /^[0-9a-f]{64}$/i;
 const MAX_BTC_SATOSHIS = 21000000n * 100000000n;
+const BECH32_ALPHABET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
 
 export class BitcoinWalletError extends Error {
   constructor(message, code = "BITCOIN_WALLET_ERROR", cause) {
@@ -13,6 +14,63 @@ export class BitcoinWalletError extends Error {
     this.code = code;
     if (cause !== undefined) this.cause = cause;
   }
+}
+
+function bech32Polymod(values) {
+  const generators = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+  let checksum = 1;
+  for (const value of values) {
+    const top = checksum >>> 25;
+    checksum = ((checksum & 0x1ffffff) << 5) ^ value;
+    for (let index = 0; index < generators.length; index += 1) {
+      if ((top >>> index) & 1) checksum ^= generators[index];
+    }
+  }
+  return checksum >>> 0;
+}
+
+function convertWitnessProgram(data) {
+  let accumulator = 0;
+  let bits = 0;
+  const output = [];
+  for (const value of data) {
+    accumulator = (accumulator << 5) | value;
+    bits += 5;
+    while (bits >= 8) {
+      bits -= 8;
+      output.push((accumulator >>> bits) & 255);
+    }
+  }
+  if (bits >= 5 || ((accumulator << (8 - bits)) & 255) !== 0) return null;
+  return output;
+}
+
+function validateWitnessAddress(address, expectedHrp) {
+  if (address !== address.toLowerCase() && address !== address.toUpperCase()) return false;
+  const normalized = address.toLowerCase();
+  const separator = normalized.lastIndexOf("1");
+  if (separator < 1 || normalized.slice(0, separator) !== expectedHrp) return false;
+  const dataText = normalized.slice(separator + 1);
+  const data = [];
+  for (const character of dataText) {
+    const value = BECH32_ALPHABET.indexOf(character);
+    if (value < 0) return false;
+    data.push(value);
+  }
+  if (data.length < 7) return false;
+  const expandedHrp = [
+    ...Array.from(expectedHrp, (character) => character.charCodeAt(0) >>> 5),
+    0,
+    ...Array.from(expectedHrp, (character) => character.charCodeAt(0) & 31),
+  ];
+  const checksum = bech32Polymod([...expandedHrp, ...data]);
+  const version = data[0];
+  if (version > 16) return false;
+  if (version === 0 && checksum !== 1) return false;
+  if (version > 0 && checksum !== 0x2bc830a3) return false;
+  const program = convertWitnessProgram(data.slice(1, -6));
+  if (!program || program.length < 2 || program.length > 40) return false;
+  return version !== 0 || program.length === 20 || program.length === 32;
 }
 
 function requireProvider(provider) {
@@ -37,11 +95,11 @@ export function normalizeBitcoinAddress(address, network) {
     throw new BitcoinWalletError("Wallet returned an invalid Bitcoin address.", "INVALID_ADDRESS");
   }
   const valid = normalizedNetwork === "mainnet"
-    ? MAINNET_BECH32.test(address) || MAINNET_BASE58.test(address)
+    ? (MAINNET_BECH32.test(address) && validateWitnessAddress(address, "bc")) || MAINNET_BASE58.test(address)
     : normalizedNetwork === "regtest"
-      ? REGTEST_BECH32.test(address)
-      : TESTNET_BECH32.test(address) || TESTNET_BASE58.test(address);
-  if (!valid) throw new BitcoinWalletError("Bitcoin address does not match the connected network.", "NETWORK_MISMATCH");
+      ? REGTEST_BECH32.test(address) && validateWitnessAddress(address, "bcrt")
+      : (TESTNET_BECH32.test(address) && validateWitnessAddress(address, "tb")) || TESTNET_BASE58.test(address);
+  if (!valid) throw new BitcoinWalletError("Bitcoin address does not match the connected network or has an invalid checksum.", "NETWORK_MISMATCH");
   return address;
 }
 
