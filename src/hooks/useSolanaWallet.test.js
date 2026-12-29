@@ -1,17 +1,19 @@
 import { act, renderHook } from "@testing-library/react";
 import useSolanaWallet, { parseSolAmount } from "./useSolanaWallet";
-import { Connection } from "@solana/web3.js";
+import { Connection, Keypair } from "@solana/web3.js";
 
 
 
-const ADDRESS = "11111111111111111111111111111111";
-const RECIPIENT = "11111111111111111111111111111112";
+const WALLET_KEYPAIR = Keypair.fromSeed(new Uint8Array(32).fill(1));
+const RECIPIENT_KEYPAIR = Keypair.fromSeed(new Uint8Array(32).fill(2));
+const ADDRESS = WALLET_KEYPAIR.publicKey.toBase58();
+const RECIPIENT = RECIPIENT_KEYPAIR.publicKey.toBase58();
 const SIGNATURE = "1".repeat(64);
 
 function createProvider() {
   return {
     network: "mainnet-beta",
-    connect: jest.fn().mockResolvedValue({ publicKey: { toBase58: () => ADDRESS } }),
+    connect: jest.fn().mockResolvedValue({ publicKey: WALLET_KEYPAIR.publicKey }),
     signAndSendTransaction: jest.fn().mockResolvedValue({ signature: SIGNATURE }),
     on: jest.fn(),
     removeListener: jest.fn(),
@@ -68,10 +70,14 @@ describe("useSolanaWallet", () => {
     await act(async () => {
       await result.current.connect();
     });
+    expect(result.current.balance).toBeTruthy();
+    let sentTransaction;
     await act(async () => {
-      await result.current.send({ to: RECIPIENT, amount: "0.1" });
+      sentTransaction = await result.current.send({ to: RECIPIENT, amount: "0.1" });
     });
 
+    expect(result.current.error).toBe("");
+    expect(sentTransaction).toBeTruthy();
     expect(provider.signAndSendTransaction).toHaveBeenCalledTimes(1);
     expect(result.current.transaction.signature).toBe(SIGNATURE);
     expect(result.current.transactionState).toBe("submitted");
