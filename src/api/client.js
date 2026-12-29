@@ -9,7 +9,7 @@ import {
 const DEFAULT_API_BASE_URL =
   process.env.REACT_APP_API_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
-  "https://anoma-intent-backend-production.up.railway.app/api";
+  "";
 const DEFAULT_TIMEOUT_MS = 15000;
 
 export class ApiError extends Error {
