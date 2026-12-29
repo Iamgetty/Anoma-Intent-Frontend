@@ -117,7 +117,7 @@ export default function EvmWalletPanel() {
         <>
           <section style={cardStyle} aria-labelledby="native-balance-heading">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-              <h2 id="native-balance-heading" style={{ margin: 0 }}>Native balance</h2>
+              <h2 id="native-balance-heading" style={{ margin: 0 }}>On-chain balance</h2>
               <button type="button" onClick={wallet.refreshBalance} disabled={wallet.isRefreshingBalance}>
                 {wallet.isRefreshingBalance ? "Refreshing…" : "Refresh"}
               </button>
