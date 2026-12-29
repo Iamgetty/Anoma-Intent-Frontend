@@ -61,4 +61,18 @@ describe("getBitcoinTransactionStatus", () => {
     await expect(getBitcoinTransactionStatus(TXID, "mainnet", fetchImpl))
       .rejects.toThrow(/rate limit/);
   });
+  test("maps an aborted explorer request to a retryable timeout error", async () => {
+    const timeout = new Error("request aborted");
+    timeout.name = "AbortError";
+    const fetchImpl = jest.fn().mockRejectedValue(timeout);
+    await expect(getBitcoinTransactionStatus(TXID, "mainnet", fetchImpl))
+      .rejects.toThrow(/timed out/);
+  });
+
+  test("does not treat generic explorer failures as pending transactions", async () => {
+    const fetchImpl = jest.fn().mockResolvedValue({ ok: false, status: 503 });
+    await expect(getBitcoinTransactionStatus(TXID, "testnet", fetchImpl))
+      .rejects.toThrow(/provider is unavailable/);
+  });
+
 });
