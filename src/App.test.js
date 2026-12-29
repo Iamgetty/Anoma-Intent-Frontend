@@ -118,7 +118,7 @@ describe("live EVM wallet application", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
     expect(await screen.findByText("Pending confirmation")).toBeTruthy();
 
-    provider.setReceipt({ status: "0x1", blockNumber: "0x10" });
+    provider.setReceipt({ status: "0x1", blockNumber: "0x10", transactionHash: HASH });
     fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
     expect(await screen.findByText("Confirmed on chain")).toBeTruthy();
   });
@@ -190,7 +190,7 @@ describe("live EVM wallet application", () => {
       on: jest.fn(),
       removeListener: jest.fn(),
     };
-    window.solana = provider;
+    Object.defineProperty(window, "solana", { configurable: true, value: provider });
     render(<App />);
     fireEvent.click(screen.getByRole("tab", { name: "Solana" }));
     fireEvent.click(screen.getByRole("button", { name: "Connect Solana wallet" }));
