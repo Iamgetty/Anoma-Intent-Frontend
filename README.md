@@ -33,7 +33,7 @@ Create React App exposes the development server at `http://localhost:3000`.
 
 Set `REACT_APP_API_URL` to the backend API root, including its `/api` path where required. For compatibility, `NEXT_PUBLIC_API_URL` is also read by the current client. Do not place secrets in either variable: Create React App embeds client-side environment values into the browser bundle.
 
-If no environment variable is set, the client currently uses the legacy configured backend fallback in `src/api/client.js`. Production environment configuration should be explicit and verified before release.
+`REACT_APP_API_URL` (or the documented compatibility variable `NEXT_PUBLIC_API_URL`) must be explicitly configured. The client has no built-in production backend fallback. Missing configuration fails before a network request; never point a live build at the legacy demo backend.
 
 ## Backend endpoint surface currently used
 

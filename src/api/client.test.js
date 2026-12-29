@@ -351,4 +351,12 @@ describe("API client", () => {
     await expect(requestJson("", { baseUrl: "https://api.example/api" })).rejects.toBeInstanceOf(TypeError);
     expect(global.fetch).not.toHaveBeenCalled();
   });
+
+  test("requires explicit API configuration and never falls back to the legacy demo backend", async () => {
+    await expect(requestJson("balance", { baseUrl: "" })).rejects.toThrow(
+      "API base URL and endpoint path are required."
+    );
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
 });
