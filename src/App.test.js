@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
 
 const ACCOUNT = "0x1111111111111111111111111111111111111111";
@@ -29,6 +29,7 @@ function createWalletProvider({ chainId = "0x1" } = {}) {
     removeListener: jest.fn((event) => { delete listeners[event]; }),
     emit(event, value) { if (listeners[event]) listeners[event](value); },
     setReceipt(value) { receipt = value; },
+    setChainId(value) { currentChainId = value; if (listeners.chainChanged) listeners.chainChanged(value); },
     setAccounts(value) { currentAccounts = value; },
   };
   return provider;
@@ -101,7 +102,7 @@ describe("live EVM wallet application", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
     expect(await screen.findByText("Pending confirmation")).toBeTruthy();
 
-    provider.setReceipt({ status: "0x1", blockNumber: "0x10" });
+    provider.setReceipt({ status: "0x1", blockNumber: "0x10", transactionHash: HASH });
     fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
     expect(await screen.findByText("Confirmed on chain")).toBeTruthy();
   });
@@ -176,6 +177,26 @@ describe("live EVM wallet application", () => {
     expect(await screen.findByRole("button", { name: "Connect EVM wallet" })).toBeTruthy();
     expect(screen.queryByText("Wallet connected")).toBeNull();
     expect(screen.queryByLabelText("Connected wallet address")).toBeNull();
+  });
+
+
+
+  test("preserves pending transaction details across network changes and blocks cross-chain receipt checks", async () => {
+    const provider = createWalletProvider();
+    window.ethereum = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
+    fireEvent.change(screen.getByLabelText("Recipient address"), { target: { value: RECIPIENT } });
+    fireEvent.change(screen.getByLabelText("Native amount"), { target: { value: "0.1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
+    await screen.findByText(/Submitted; confirmation not yet checked/);
+
+    act(() => provider.setChainId("0x38"));
+    expect(screen.getByText(HASH)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Switch to Ethereum to check confirmation.");
+    expect(provider.request).not.toHaveBeenCalledWith(expect.objectContaining({ method: "eth_getTransactionReceipt" }));
   });
 
 });
