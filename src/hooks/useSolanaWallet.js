@@ -155,6 +155,7 @@ export default function useSolanaWallet() {
     setTransactionState("idle");
     setTransactionError("");
     setIsRefreshing(false);
+    setIsConnecting(false);
   }, []);
 
   const send = useCallback(async ({ to, amount }) => {
