@@ -16,7 +16,11 @@ export function normalizeSolanaNetwork(value) {
 
 export function getSolanaRpcUrl(network) {
   const normalizedNetwork = normalizeSolanaNetwork(network);
-  const configured = process.env.REACT_APP_SOLANA_RPC_URL;
+  const configured = normalizedNetwork === "devnet"
+    ? process.env.REACT_APP_SOLANA_DEVNET_RPC_URL
+    : normalizedNetwork === "testnet"
+      ? process.env.REACT_APP_SOLANA_TESTNET_RPC_URL
+      : process.env.REACT_APP_SOLANA_MAINNET_RPC_URL || process.env.REACT_APP_SOLANA_RPC_URL;
   if (configured) {
     let parsed;
     try {
