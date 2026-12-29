@@ -1,6 +1,14 @@
 import { downloadCsv, serializeCsvRows } from "./csv";
 import { getAsset } from "./assets";
 
+function ownDataValue(record, field) {
+  if (!record || typeof record !== "object") return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(record, field);
+  return descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+    ? descriptor.value
+    : undefined;
+}
+
 const PORTFOLIO_COLUMNS = [
   "asset",
   "asset_name",
@@ -19,16 +27,21 @@ export function createPortfolioCsv(assets = []) {
   const rows = [PORTFOLIO_COLUMNS];
   (Array.isArray(assets) ? assets : []).forEach((asset) => {
     if (!asset || typeof asset !== "object") return;
-    const amountValid = typeof asset.amount === "string" && asset.amount.length > 0;
-    const priceAvailable = asset.priceUsd !== null && asset.priceUsd !== undefined;
-    const valueAvailable = asset.valueUsd !== null && asset.valueUsd !== undefined;
+    const symbol = ownDataValue(asset, "symbol");
+    const amount = ownDataValue(asset, "amount");
+    const priceUsd = ownDataValue(asset, "priceUsd");
+    const valueUsd = ownDataValue(asset, "valueUsd");
+    const allocationPercent = ownDataValue(asset, "allocationPercent");
+    const amountValid = typeof amount === "string" && amount.length > 0;
+    const priceAvailable = priceUsd !== null && priceUsd !== undefined;
+    const valueAvailable = valueUsd !== null && valueUsd !== undefined;
     rows.push([
-      asset.symbol,
-      getAsset(asset.symbol)?.name || "",
-      amountValid ? asset.amount : "",
-      priceAvailable ? asset.priceUsd : "",
-      valueAvailable ? asset.valueUsd : "",
-      asset.allocationPercent === null || asset.allocationPercent === undefined ? "" : asset.allocationPercent,
+      symbol,
+      getAsset(symbol)?.name || "",
+      amountValid ? amount : "",
+      priceAvailable ? priceUsd : "",
+      valueAvailable ? valueUsd : "",
+      allocationPercent === null || allocationPercent === undefined ? "" : allocationPercent,
       !amountValid ? "invalid_balance" : !priceAvailable || !valueAvailable ? "price_unavailable" : "priced",
     ]);
   });
