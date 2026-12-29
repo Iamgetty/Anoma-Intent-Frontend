@@ -445,4 +445,47 @@ describe("live EVM wallet application", () => {
     expect(screen.queryByText(firstTxid)).toBeNull();
   });
 
+  test("ignores a late EVM send response after disconnect and reconnect", async () => {
+    const provider = createWalletProvider();
+    const originalRequest = provider.request;
+    const firstHash = `0x${"b".repeat(64)}`;
+    const secondHash = `0x${"c".repeat(64)}`;
+    let sendCount = 0;
+    let resolveOldSend;
+    provider.request = jest.fn(async (request) => {
+      if (request.method === "eth_sendTransaction") {
+        sendCount += 1;
+        if (sendCount === 1) {
+          return new Promise((resolve) => { resolveOldSend = resolve; });
+        }
+        return secondHash;
+      }
+      return originalRequest(request);
+    });
+    window.ethereum = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
+
+    fireEvent.change(screen.getByLabelText("Recipient address"), { target: { value: RECIPIENT } });
+    fireEvent.change(screen.getByLabelText("Native amount"), { target: { value: "0.1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
+    await waitFor(() => expect(sendCount).toBe(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect this app" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
+    fireEvent.change(screen.getByLabelText("Recipient address"), { target: { value: RECIPIENT } });
+    fireEvent.change(screen.getByLabelText("Native amount"), { target: { value: "0.2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
+    expect(await screen.findByText(secondHash)).toBeTruthy();
+
+    await act(async () => {
+      resolveOldSend(firstHash);
+    });
+
+    expect(screen.getByText(secondHash)).toBeTruthy();
+    expect(screen.queryByText(firstHash)).toBeNull();
+  });
+
 });
