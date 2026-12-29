@@ -112,4 +112,33 @@ describe("useSolanaWallet", () => {
     });
     expect(result.current.transactionState).toBe("confirmed");
   });
+  test("ignores a wallet connection that resolves after the app disconnects", async () => {
+    let resolveConnection;
+    const provider = createProvider();
+    provider.connect.mockImplementation(() => new Promise((resolve) => {
+      resolveConnection = resolve;
+    }));
+    Object.defineProperty(window, "solana", { configurable: true, value: provider });
+    const { result } = renderHook(() => useSolanaWallet());
+    let connectionPromise;
+
+    act(() => {
+      connectionPromise = result.current.connect();
+    });
+    expect(result.current.isConnecting).toBe(true);
+
+    act(() => {
+      result.current.disconnect();
+      resolveConnection({ publicKey: WALLET_KEYPAIR.publicKey });
+    });
+    await act(async () => {
+      await connectionPromise;
+    });
+
+    expect(result.current.isConnected).toBe(false);
+    expect(result.current.account).toBe("");
+    expect(result.current.balance).toBe(null);
+    expect(result.current.isConnecting).toBe(false);
+  });
+
 });
