@@ -20,6 +20,14 @@ const MAX_METADATA_KEY_LENGTH = 256;
 const MAX_EVENT_ID_LENGTH = 256;
 const MAX_EVENT_HISTORY_LENGTH = 10000;
 
+function ownDataValue(record, field) {
+  if (!record || typeof record !== "object") return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(record, field);
+  return descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+    ? descriptor.value
+    : undefined;
+}
+
 function cloneMetadataValue(value, eventId, state, depth = 0) {
   state.nodes += 1;
   if (state.nodes > MAX_METADATA_NODES || depth > MAX_METADATA_DEPTH) {
@@ -46,7 +54,14 @@ function cloneMetadataValue(value, eventId, state, depth = 0) {
   if (state.seen.has(value)) throw new IntentEventError("Event metadata cannot contain circular references.", eventId);
   state.seen.add(value);
   if (Array.isArray(value)) {
-    const cloned = value.map((item) => cloneMetadataValue(item, eventId, state, depth + 1));
+    const cloned = [];
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new IntentEventError("Event metadata arrays cannot contain holes or accessor properties.", eventId);
+      }
+      cloned.push(cloneMetadataValue(descriptor.value, eventId, state, depth + 1));
+    }
     state.seen.delete(value);
     return Object.freeze(cloned);
   }
@@ -97,36 +112,41 @@ function normalizeEvent(event) {
   if (!event || typeof event !== "object" || Array.isArray(event)) {
     throw new IntentEventError("Intent event must be an object.");
   }
-  const eventId = typeof event.event_id === "string" && event.event_id.length <= MAX_EVENT_ID_LENGTH
-    ? event.event_id.trim()
+  const rawEventId = ownDataValue(event, "event_id");
+  const toStatus = ownDataValue(event, "to_status");
+  const occurredAt = ownDataValue(event, "occurred_at");
+  const rawMetadata = ownDataValue(event, "metadata");
+  const eventId = typeof rawEventId === "string" && rawEventId.length <= MAX_EVENT_ID_LENGTH
+    ? rawEventId.trim()
     : "";
   if (!eventId) {
     throw new IntentEventError("Event identifier is required.");
   }
-  if (!INTENT_STATUSES.includes(event.to_status)) {
+  if (!INTENT_STATUSES.includes(toStatus)) {
     throw new IntentEventError("Event target status is unknown.", eventId);
   }
-  if (typeof event.occurred_at !== "string" || event.occurred_at.length > 40 ||
-      Number.isNaN(Date.parse(event.occurred_at)) ||
-      new Date(event.occurred_at).toISOString() !== event.occurred_at) {
+  if (typeof occurredAt !== "string" || occurredAt.length > 40 ||
+      Number.isNaN(Date.parse(occurredAt)) ||
+      new Date(occurredAt).toISOString() !== occurredAt) {
     throw new IntentEventError("Event time must be a canonical ISO-8601 UTC timestamp.", eventId);
   }
-  const metadata = normalizeMetadata(event.metadata === undefined ? {} : event.metadata, eventId);
+  const metadata = normalizeMetadata(rawMetadata === undefined ? {} : rawMetadata, eventId);
 
   return Object.freeze({
     event_id: eventId,
-    to_status: event.to_status,
-    occurred_at: event.occurred_at,
+    to_status: toStatus,
+    occurred_at: occurredAt,
     metadata,
   });
 }
 
 function sameEvent(left, right) {
-  if (left.event_id !== right.event_id || left.to_status !== right.to_status || left.occurred_at !== right.occurred_at) {
-    return false;
-  }
+  const eventId = ownDataValue(left, "event_id");
+  if (eventId !== ownDataValue(right, "event_id") ||
+      ownDataValue(left, "to_status") !== ownDataValue(right, "to_status") ||
+      ownDataValue(left, "occurred_at") !== ownDataValue(right, "occurred_at")) return false;
   try {
-    return JSON.stringify(normalizeMetadata(left.metadata, left.event_id)) === JSON.stringify(right.metadata);
+    return JSON.stringify(normalizeMetadata(ownDataValue(left, "metadata"), eventId)) === JSON.stringify(ownDataValue(right, "metadata"));
   } catch {
     return false;
   }
@@ -137,9 +157,7 @@ export function applyIntentEvent(intent, inputEvent) {
     throw new IntentEventError("Intent must be an object.");
   }
   const event = normalizeEvent(inputEvent);
-  const rawHistory = Object.prototype.hasOwnProperty.call(intent, "event_history")
-    ? intent.event_history
-    : undefined;
+  const rawHistory = ownDataValue(intent, "event_history");
   if (rawHistory !== undefined && rawHistory !== null && !Array.isArray(rawHistory)) {
     throw new IntentEventError("Intent event history must be an array.", event.event_id);
   }
@@ -151,15 +169,17 @@ export function applyIntentEvent(intent, inputEvent) {
   let existing = null;
   for (const item of history) {
     if (!item || typeof item !== "object" || Array.isArray(item) ||
-        typeof item.event_id !== "string" || !item.event_id || item.event_id.length > MAX_EVENT_ID_LENGTH ||
-        item.event_id !== item.event_id.trim()) {
+        typeof ownDataValue(item, "event_id") !== "string" || !ownDataValue(item, "event_id") ||
+        ownDataValue(item, "event_id").length > MAX_EVENT_ID_LENGTH ||
+        ownDataValue(item, "event_id") !== ownDataValue(item, "event_id").trim()) {
       throw new IntentEventError("Intent event history contains an invalid event identifier.", event.event_id);
     }
-    if (seenEventIds.has(item.event_id)) {
-      throw new IntentEventError("Intent event history contains duplicate event identifiers.", item.event_id);
+    const itemEventId = ownDataValue(item, "event_id");
+    if (seenEventIds.has(itemEventId)) {
+      throw new IntentEventError("Intent event history contains duplicate event identifiers.", itemEventId);
     }
-    seenEventIds.add(item.event_id);
-    if (item.event_id === event.event_id) existing = item;
+    seenEventIds.add(itemEventId);
+    if (itemEventId === event.event_id) existing = item;
   }
 
   if (existing) {
