@@ -57,6 +57,7 @@ export default function useSolanaWallet() {
   const [transactionState, setTransactionState] = useState("idle");
   const [transactionError, setTransactionError] = useState("");
   const requestIdRef = useRef(0);
+  const connectionGenerationRef = useRef(0);
   const providerRef = useRef(null);
   const accountRef = useRef("");
   const publicKeyRef = useRef(null);
@@ -91,6 +92,8 @@ export default function useSolanaWallet() {
   }, [loadBalance]);
 
   const connect = useCallback(async () => {
+    const connectionGeneration = ++connectionGenerationRef.current;
+    requestIdRef.current += 1;
     const injectedProvider = getInjectedSolanaProvider();
     if (!injectedProvider) {
       setError("No compatible Solana wallet was detected. Install or unlock Phantom, then try again.");
@@ -102,6 +105,7 @@ export default function useSolanaWallet() {
     setProvider(injectedProvider);
     try {
       const connected = await connectSolanaWallet(injectedProvider);
+      if (connectionGeneration !== connectionGenerationRef.current) return null;
       const nextNetwork = networkFromProvider(injectedProvider);
       const nextConnection = createSolanaConnection(nextNetwork);
       providerRef.current = injectedProvider;
@@ -119,16 +123,20 @@ export default function useSolanaWallet() {
       setTransactionState("idle");
       setTransactionError("");
       await loadBalance(nextConnection, publicKeyRef.current);
+      if (connectionGeneration !== connectionGenerationRef.current) return null;
       return connected;
     } catch (connectError) {
-      setError(errorMessage(connectError, "Unable to connect the Solana wallet."));
+      if (connectionGeneration === connectionGenerationRef.current) {
+        setError(errorMessage(connectError, "Unable to connect the Solana wallet."));
+      }
       return null;
     } finally {
-      setIsConnecting(false);
+      if (connectionGeneration === connectionGenerationRef.current) setIsConnecting(false);
     }
   }, [loadBalance]);
 
   const disconnect = useCallback(() => {
+    connectionGenerationRef.current += 1;
     requestIdRef.current += 1;
     providerRef.current = null;
     accountRef.current = "";
@@ -147,6 +155,7 @@ export default function useSolanaWallet() {
     setTransactionState("idle");
     setTransactionError("");
     setIsRefreshing(false);
+    setIsConnecting(false);
   }, []);
 
   const send = useCallback(async ({ to, amount }) => {
