@@ -38,7 +38,7 @@ The application uses the native currency decimals from the chain registry. It do
 
 - Uses an Unisat-compatible injected provider at `window.unisat`.
 - Supports `mainnet`, `testnet` / `testnet4`, `signet` and `regtest` network identifiers returned by the wallet.
-- Validates the address against the selected Bitcoin network before reading balances or sending.
+- Checks Bitcoin address format and network prefixes before reading balances or sending. Bech32/Bech32m checksums are verified client-side; Base58 addresses receive format/prefix checks, with the wallet provider remaining the final validation authority.
 - Parses BTC amounts to satoshis with up to 8 decimal places and checks the Bitcoin supply/satoshi bounds.
 - Displays confirmed and unconfirmed balances separately.
 - The wallet approves each payment. The app displays the returned transaction ID but does not independently verify Bitcoin confirmation.
