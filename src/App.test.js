@@ -1,23 +1,7 @@
 import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
-import { getLastConnection } from "./wallet/solana/connection";
 
-jest.mock("./wallet/solana/connection", () => {
-  let connection;
-  return {
-    createSolanaConnection: jest.fn(() => {
-      connection = {
-        getBalance: jest.fn().mockResolvedValue(1000000000),
-        getLatestBlockhash: jest.fn().mockResolvedValue({ blockhash: "11111111111111111111111111111111", lastValidBlockHeight: 100 }),
-        getSignatureStatuses: jest.fn().mockResolvedValue({ value: [null] }),
-      };
-      return connection;
-    }),
-    normalizeSolanaNetwork: jest.fn((network) => network || "mainnet-beta"),
-    getLastConnection: () => connection,
-  };
-});
 
 const ACCOUNT = "0x1111111111111111111111111111111111111111";
 const RECIPIENT = "0x2222222222222222222222222222222222222222";
