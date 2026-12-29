@@ -167,4 +167,18 @@ describe("wallet form domain validation", () => {
     expect(() => validateSwapIntentInput(input)).toThrow(IntentValidationError);
   });
 
+
+
+  test("rejects non-positive and malformed amounts during balance preflight", () => {
+    const wallet = { balances: { ETH: "100" } };
+    expect(() => validateSufficientBalance({ token: "ETH", amount: "0" }, wallet))
+      .toThrow("Transfer amount must be greater than zero.");
+    expect(() => validateSufficientBalance({ token: "ETH", amount: "-1" }, wallet))
+      .toThrow("Transfer amount must be greater than zero.");
+    expect(() => validateSufficientBalance({ token: "ETH", amount: "not-a-number" }, wallet))
+      .toThrow("Transfer is invalid.");
+    expect(() => validateSufficientBalance({ token: 123, amount: "1" }, wallet))
+      .toThrow("Transfer is invalid.");
+  });
+
 });
