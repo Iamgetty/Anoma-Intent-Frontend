@@ -1,14 +1,13 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
-import { getBalance, getIntents, getPrices, getTransactions, requestFaucet, sendTransaction, submitIntent } from "./api/client";
+import { getBalance, getIntents, getPrices, getTransactions, sendTransaction, submitIntent } from "./api/client";
 
 jest.mock("./api/client", () => ({
   getBalance: jest.fn(),
   getIntents: jest.fn(),
   getPrices: jest.fn(),
   getTransactions: jest.fn(),
-  requestFaucet: jest.fn(),
   sendTransaction: jest.fn(),
   submitIntent: jest.fn(),
 }));
