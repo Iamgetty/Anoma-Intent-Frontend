@@ -138,4 +138,27 @@ describe("Bitcoin wallet adapter", () => {
     });
   });
 
+
+
+  test("normalizes uppercase Bech32 accounts before balance and send authorization checks", async () => {
+    const uppercaseAddress = MAINNET_ADDRESS.toUpperCase();
+    const provider = createProvider({
+      requestAccounts: jest.fn().mockResolvedValue([uppercaseAddress]),
+      getAccounts: jest.fn().mockResolvedValue([uppercaseAddress]),
+    });
+    await expect(connectBitcoinWallet(provider)).resolves.toEqual({
+      address: MAINNET_ADDRESS,
+      network: "mainnet",
+    });
+    await expect(readBitcoinBalance(provider, MAINNET_ADDRESS)).resolves.toMatchObject({
+      address: MAINNET_ADDRESS,
+      network: "mainnet",
+    });
+    await expect(sendBitcoinTransaction(provider, {
+      from: MAINNET_ADDRESS,
+      to: OTHER_MAINNET_ADDRESS,
+      amount: "0.001",
+    })).resolves.toMatchObject({ network: "mainnet", satoshis: "100000" });
+  });
+
 });
