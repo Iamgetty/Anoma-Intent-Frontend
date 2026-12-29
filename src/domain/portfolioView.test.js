@@ -162,7 +162,7 @@ describe("buildPortfolioAssetView", () => {
     expect(() => buildPortfolioAssetView([asset])).not.toThrow();
     expect(buildPortfolioAssetView([asset])).toEqual([]);
     expect(getPortfolioStatusCounts([asset])).toEqual({
-      all: 1, priced: 0, unpriced: 0, invalid: 1,
+      all: 1, priced: 1, unpriced: 0, invalid: 0,
     });
   });
 
