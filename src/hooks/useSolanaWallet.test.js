@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import useSolanaWallet, { parseSolAmount } from "./useSolanaWallet";
-import { Connection, Keypair } from "@solana/web3.js";
+import { Connection, Keypair, SystemProgram, Transaction } from "@solana/web3.js";
 
 
 
@@ -29,6 +29,8 @@ describe("useSolanaWallet", () => {
       lastValidBlockHeight: 100,
     });
     jest.spyOn(Connection.prototype, "getSignatureStatuses").mockResolvedValue({ value: [null] });
+    jest.spyOn(SystemProgram, "transfer").mockReturnValue({});
+    jest.spyOn(Transaction.prototype, "add").mockReturnThis();
   });
 
   afterEach(() => {
@@ -78,6 +80,8 @@ describe("useSolanaWallet", () => {
 
     expect(result.current.error).toBe("");
     expect(sentTransaction).toBeTruthy();
+    expect(SystemProgram.transfer).toHaveBeenCalledWith(expect.objectContaining({ lamports: 100000000 }));
+    expect(Transaction.prototype.add).toHaveBeenCalledTimes(1);
     expect(provider.signAndSendTransaction).toHaveBeenCalledTimes(1);
     expect(result.current.transaction.signature).toBe(SIGNATURE);
     expect(result.current.transactionState).toBe("submitted");
