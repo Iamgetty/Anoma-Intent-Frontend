@@ -81,4 +81,32 @@ describe("intent lifecycle", () => {
     expect(next.status).toBe("validated");
   });
 
+
+
+  test("rejects accessor-backed intent status and copied intent fields", () => {
+    const statusAccessor = {};
+    Object.defineProperty(statusAccessor, "status", {
+      enumerable: true,
+      get() { throw new Error("status getter executed"); },
+    });
+    expect(() => transitionIntent(statusAccessor, "validated")).toThrow(IntentTransitionError);
+
+    const fieldAccessor = { status: "draft" };
+    Object.defineProperty(fieldAccessor, "secret", {
+      enumerable: true,
+      get() { throw new Error("secret getter executed"); },
+    });
+    expect(() => transitionIntent(fieldAccessor, "validated")).toThrow(IntentTransitionError);
+  });
+
+  test("rejects accessor-backed transition metadata", () => {
+    const metadata = {};
+    Object.defineProperty(metadata, "execution_ref", {
+      enumerable: true,
+      get() { throw new Error("metadata getter executed"); },
+    });
+    expect(() => transitionIntent({ status: "accepted" }, "executing", metadata))
+      .toThrow(IntentTransitionError);
+  });
+
 });
