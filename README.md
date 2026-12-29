@@ -1,14 +1,15 @@
 # Anoma Intent Wallet — Multi-Chain Frontend
 
-A non-custodial React interface for connecting injected EVM and Bitcoin wallets, reading native balances, submitting native-asset transfers with wallet approval, and reviewing transaction status.
+A non-custodial React interface for connecting injected EVM, Solana and Bitcoin wallets, reading native balances, submitting native-asset transfers with wallet approval, and reviewing transaction status.
 
 ## Current application capabilities
 
-- Connects to an injected EVM wallet through `window.ethereum` and an Unisat-compatible Bitcoin wallet through `window.unisat`.
-- Reads the selected EVM account's native balance and the Bitcoin account's confirmed/unconfirmed satoshi balance.
-- Supports native-asset transfers only: EVM native coins and BTC. The wallet presents the transaction and network fee for user approval.
+- Connects to an injected EVM wallet through `window.ethereum`, a Solana wallet through `window.solana`, and an Unisat-compatible Bitcoin wallet through `window.unisat`.
+- Reads the selected EVM account's native balance, the connected Solana account's SOL balance through Solana RPC, and the Bitcoin account's confirmed/unconfirmed satoshi balance.
+- Supports native-asset transfers only: EVM native coins, SOL and BTC. The wallet presents the transaction and network fee for user approval.
 - Displays submitted EVM transaction hashes and Bitcoin transaction IDs.
 - Checks EVM transaction receipts on the transaction's original network and verifies that the receipt hash matches the submitted hash.
+- Checks Solana signature status through the selected RPC connection before reporting confirmation; missing status remains pending.
 - Does not claim Bitcoin confirmation from the transaction ID alone; Bitcoin confirmation is checked externally in an explorer.
 - Handles account changes, network changes, unsupported networks and app-level disconnects.
 - Never asks for or stores a seed phrase or private key.
@@ -33,6 +34,15 @@ The frontend's current registry is defined in `src/wallet/evm/chains.js`.
 | Mantle | 5000 | MNT |
 
 The application uses the native currency decimals from the chain registry. It does not currently send ERC-20 tokens or interact with smart contracts.
+
+## Solana wallet support
+
+- Uses an injected Solana wallet through `window.solana` and delegates signing/submission to `signAndSendTransaction`.
+- Reads SOL balances through Solana JSON-RPC with confirmed commitment.
+- Supports mainnet-beta, devnet and testnet RPC endpoints; environment variables can override the default endpoints.
+- Sends native SOL only, with exact decimal-to-lamport conversion and recipient public-key validation.
+- Does not request or store private keys. The wallet signs and submits each transfer.
+- A returned signature is not treated as confirmation; the app queries signature status and keeps missing status pending.
 
 ## Bitcoin wallet support
 
@@ -88,5 +98,5 @@ CI exercises Node.js 18, 20 and 22. Every behavior change should include focused
 - The connected wallet provider is the source for account, chain, balance and receipt data. Provider responses are treated as untrusted and validated before use.
 - Transaction confirmation is user-triggered; the application does not claim a transaction is confirmed merely because a hash was returned.
 - Receipt checks are bound to the original chain and transaction hash.
-- The current application supports native-asset transfers only: EVM native coins and BTC. ERC-20 transfers, NFTs, swaps, solver execution, intent creation and backend account authentication are not part of the current UI.
+- The current application supports native-asset transfers only: EVM native coins, SOL and BTC. ERC-20 transfers, NFTs, swaps, solver execution, intent creation and backend account authentication are not part of the current UI.
 - This frontend is not a custody service, exchange, or substitute for reviewing transaction details before signing.
