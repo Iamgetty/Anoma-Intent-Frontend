@@ -150,4 +150,22 @@ describe("wallet activity CSV export", () => {
     expect(csv).toContain('"intent","","","",""');
   });
 
+
+
+  test("does not execute accessor-backed fields while exporting activity", () => {
+    const transaction = { to: "bob", amount: "1", token: "ETH" };
+    Object.defineProperty(transaction, "from", {
+      enumerable: true,
+      get() { throw new Error("sender getter executed"); },
+    });
+    Object.defineProperty(transaction, "id", {
+      enumerable: true,
+      get() { throw new Error("id getter executed"); },
+    });
+    expect(() => createActivityCsv([transaction], [])).not.toThrow();
+    const csv = createActivityCsv([transaction], []);
+    expect(csv).toContain('"transfer","","","bob"');
+    expect(csv).not.toContain("sender getter executed");
+  });
+
 });
