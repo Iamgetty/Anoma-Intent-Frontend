@@ -251,6 +251,7 @@ export default function useEvmWallet() {
         accountRef.current = "";
         setAccount("");
         setBalance(null);
+        setError("");
         setBalanceError("");
         setIsRefreshingBalance(false);
         return;
