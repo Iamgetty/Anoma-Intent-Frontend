@@ -141,4 +141,26 @@ describe("useSolanaWallet", () => {
     expect(result.current.isConnecting).toBe(false);
   });
 
+  test("fails closed when the wallet network cannot be identified", async () => {
+    const previousNetwork = process.env.REACT_APP_SOLANA_NETWORK;
+    delete process.env.REACT_APP_SOLANA_NETWORK;
+    const provider = createProvider();
+    delete provider.network;
+    Object.defineProperty(window, "solana", { configurable: true, value: provider });
+    const { result } = renderHook(() => useSolanaWallet());
+
+    await act(async () => {
+      await result.current.connect();
+    });
+
+    expect(result.current.isConnected).toBe(false);
+    expect(result.current.connection).toBeUndefined();
+    expect(result.current.network).toBe("");
+    expect(result.current.error).toMatch(/Unable to determine the Solana wallet network/);
+    expect(Connection.prototype.getBalance).not.toHaveBeenCalled();
+
+    if (previousNetwork === undefined) delete process.env.REACT_APP_SOLANA_NETWORK;
+    else process.env.REACT_APP_SOLANA_NETWORK = previousNetwork;
+  });
+
 });
