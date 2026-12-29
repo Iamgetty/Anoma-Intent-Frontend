@@ -30,7 +30,6 @@ describe("BalancePanel", () => {
       <BalancePanel
         balance={{ balances }}
         prices={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getByLabelText("constructor balance")).toBeTruthy();
@@ -352,34 +351,6 @@ describe("BalancePanel", () => {
     );
     expect(screen.getByText("9007199254740993.123456789")).toBeTruthy();
     expect(screen.getByText("≈ $0.00")).toBeTruthy();
-  });
-
-  test("disables demo funding while pending and announces faucet failures", () => {
-    const onRequestDemoFunds = jest.fn();
-    const { rerender } = render(
-      <BalancePanel
-        balance={{ balances: {} }}
-        prices={{}}
-        tokenLogos={{}}
-        onRequestDemoFunds={onRequestDemoFunds}
-        faucetPending
-      />
-    );
-    const button = screen.getByRole("button", { name: "Requesting…" });
-    expect(button.disabled).toBe(true);
-    fireEvent.click(button);
-    expect(onRequestDemoFunds).not.toHaveBeenCalled();
-
-    rerender(
-      <BalancePanel
-        balance={{ balances: {} }}
-        prices={{}}
-        tokenLogos={{}}
-        onRequestDemoFunds={onRequestDemoFunds}
-        faucetError="Demo faucet unavailable"
-      />
-    );
-    expect(screen.getByRole("alert").textContent).toContain("Demo faucet unavailable");
   });
 
   test("shows an exact total when every asset has a valid market quote", () => {
