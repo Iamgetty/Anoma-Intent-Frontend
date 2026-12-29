@@ -167,4 +167,45 @@ describe("useSolanaWallet", () => {
     expect(getInjectedSolanaProvider()).toBe(null);
   });
 
+  test("ignores a delayed Solana status response after disconnect and reconnect", async () => {
+    const provider = createProvider();
+    Object.defineProperty(window, "solana", { configurable: true, value: provider });
+    const { result } = renderHook(() => useSolanaWallet());
+
+    await act(async () => {
+      await result.current.connect();
+    });
+    await act(async () => {
+      await result.current.send({ to: RECIPIENT, amount: "0.1" });
+    });
+
+    let resolveOldStatus;
+    Connection.prototype.getSignatureStatuses.mockImplementationOnce(() => new Promise((resolve) => {
+      resolveOldStatus = resolve;
+    }));
+    let oldStatusPromise;
+    act(() => {
+      oldStatusPromise = result.current.refreshTransactionStatus();
+    });
+
+    act(() => {
+      result.current.disconnect();
+    });
+    await act(async () => {
+      await result.current.connect();
+    });
+    await act(async () => {
+      await result.current.send({ to: RECIPIENT, amount: "0.2" });
+    });
+    expect(result.current.transactionState).toBe("submitted");
+
+    await act(async () => {
+      resolveOldStatus({ value: [{ err: null, confirmationStatus: "finalized" }] });
+      await oldStatusPromise;
+    });
+
+    expect(result.current.transactionState).toBe("submitted");
+    expect(result.current.transaction.signature).toBe(SIGNATURE);
+  });
+
 });
