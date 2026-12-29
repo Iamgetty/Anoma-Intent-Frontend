@@ -32,6 +32,10 @@ function createProvider() {
 }
 
 describe("useSolanaWallet", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   afterEach(() => {
     delete window.solana;
   });
