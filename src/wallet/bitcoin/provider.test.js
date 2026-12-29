@@ -138,4 +138,55 @@ describe("Bitcoin wallet adapter", () => {
     });
   });
 
+
+
+  test("normalizes uppercase Bech32 accounts before balance and send authorization checks", async () => {
+    const uppercaseAddress = MAINNET_ADDRESS.toUpperCase();
+    const provider = createProvider({
+      requestAccounts: jest.fn().mockResolvedValue([uppercaseAddress]),
+      getAccounts: jest.fn().mockResolvedValue([uppercaseAddress]),
+    });
+    await expect(connectBitcoinWallet(provider)).resolves.toEqual({
+      address: MAINNET_ADDRESS,
+      network: "mainnet",
+    });
+    await expect(readBitcoinBalance(provider, MAINNET_ADDRESS)).resolves.toMatchObject({
+      address: MAINNET_ADDRESS,
+      network: "mainnet",
+    });
+    await expect(sendBitcoinTransaction(provider, {
+      from: MAINNET_ADDRESS,
+      to: OTHER_MAINNET_ADDRESS,
+      amount: "0.001",
+    })).resolves.toMatchObject({ network: "mainnet", satoshis: "100000" });
+  });
+
+
+
+  test("rejects balance reads and sends when the wallet account changes during preflight", async () => {
+    let balanceAccountRead = 0;
+    const changingBalanceProvider = createProvider({
+      getAccounts: jest.fn().mockImplementation(() => {
+        balanceAccountRead += 1;
+        return balanceAccountRead === 1 ? [MAINNET_ADDRESS] : [OTHER_MAINNET_ADDRESS];
+      }),
+    });
+    await expect(readBitcoinBalance(changingBalanceProvider, MAINNET_ADDRESS))
+      .rejects.toMatchObject({ code: "ACCOUNT_NOT_AUTHORIZED" });
+
+    let sendAccountRead = 0;
+    const changingSendProvider = createProvider({
+      getAccounts: jest.fn().mockImplementation(() => {
+        sendAccountRead += 1;
+        return sendAccountRead === 1 ? [MAINNET_ADDRESS] : [OTHER_MAINNET_ADDRESS];
+      }),
+    });
+    await expect(sendBitcoinTransaction(changingSendProvider, {
+      from: MAINNET_ADDRESS,
+      to: OTHER_MAINNET_ADDRESS,
+      amount: "0.001",
+    })).rejects.toMatchObject({ code: "ACCOUNT_NOT_AUTHORIZED" });
+    expect(changingSendProvider.sendBitcoin).not.toHaveBeenCalled();
+  });
+
 });
