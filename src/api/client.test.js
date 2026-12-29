@@ -351,7 +351,7 @@ describe("API client", () => {
 
 
   test("rejects endpoint paths that can escape or alter the configured API route", () => {
-    [ "../admin", "balance/../admin", "balance?admin=true", "balance#fragment", "balance\\\\..\\\\admin" ].forEach((path) => {
+    [ "../admin", "balance/../admin", "balance?admin=true", "balance#fragment", "balance\\..\\admin", "balance/%2e%2e/admin", "balance/%2Fadmin" ].forEach((path) => {
       expect(() => buildApiUrl(path, {}, "https://api.example/v1")).toThrow(/endpoint path/);
     });
   });
