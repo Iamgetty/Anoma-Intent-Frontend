@@ -118,6 +118,11 @@ export function parseIntentSubmissionResponse(expectedIntent, value) {
   const expectedFromAsset = ownValue(expectedIntent, "from_asset");
   const expectedToAsset = ownValue(expectedIntent, "to_asset");
   const expectedAmount = ownValue(expectedIntent, "amount");
+  const intentId = ownValue(returnedIntent, "id");
+  const alternateIntentId = ownValue(returnedIntent, "intent_id");
+  const hasStableIntentId = [intentId, alternateIntentId].some(
+    (candidate) => typeof candidate === "string" && candidate.trim()
+  );
   let amountMatches = false;
   try {
     amountMatches = Boolean(expectedIntent)
@@ -127,6 +132,7 @@ export function parseIntentSubmissionResponse(expectedIntent, value) {
   }
   if (
     !expectedIntent
+    || !hasStableIntentId
     || typeof expectedMaker !== "string" || typeof expectedAction !== "string"
     || typeof expectedFromAsset !== "string" || typeof expectedToAsset !== "string"
     || ownValue(returnedIntent, "maker") !== expectedMaker
