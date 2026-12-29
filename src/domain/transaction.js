@@ -1,12 +1,20 @@
 import { compareDecimals } from "./decimal";
 import { createIntent, normalizeAmount, normalizeAssetId, IntentValidationError } from "./intent";
 
+function ownDataValue(record, field) {
+  if (!record || typeof record !== "object") return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(record, field);
+  return descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+    ? descriptor.value
+    : undefined;
+}
+
 export function validateTransferInput(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new IntentValidationError("Transfer input must be an object.", "input");
   }
-  const fromValue = Object.prototype.hasOwnProperty.call(input, "from") ? input.from : undefined;
-  const toValue = Object.prototype.hasOwnProperty.call(input, "to") ? input.to : undefined;
+  const fromValue = ownDataValue(input, "from");
+  const toValue = ownDataValue(input, "to");
   const from = typeof fromValue === "string" && fromValue.length <= 256 ? fromValue.trim() : "";
   const to = typeof toValue === "string" && toValue.length <= 256 ? toValue.trim() : "";
   if (!from) throw new IntentValidationError("Sender is required.", "from");
@@ -15,8 +23,8 @@ export function validateTransferInput(input) {
   return Object.freeze({
     from,
     to,
-    token: normalizeAssetId(Object.prototype.hasOwnProperty.call(input, "token") ? input.token : undefined, "token"),
-    amount: normalizeAmount(Object.prototype.hasOwnProperty.call(input, "amount") ? input.amount : undefined),
+    token: normalizeAssetId(ownDataValue(input, "token"), "token"),
+    amount: normalizeAmount(ownDataValue(input, "amount")),
   });
 }
 
@@ -32,23 +40,24 @@ export function validateSufficientBalance(transfer, walletBalance, balanceError 
   if (balanceError) {
     throw new IntentValidationError("Current balance cannot be verified. Refresh before sending.", "balance");
   }
+  const balances = ownDataValue(walletBalance, "balances");
   if (!walletBalance || typeof walletBalance !== "object" || Array.isArray(walletBalance) ||
-      !Object.prototype.hasOwnProperty.call(walletBalance, "balances") ||
-      !walletBalance.balances || typeof walletBalance.balances !== "object" || Array.isArray(walletBalance.balances)) {
+      !balances || typeof balances !== "object" || Array.isArray(balances)) {
     throw new IntentValidationError("Current balance cannot be verified. Refresh before sending.", "balance");
   }
   if (!transfer || typeof transfer !== "object" ||
       !Object.prototype.hasOwnProperty.call(transfer, "token") ||
-      !Object.prototype.hasOwnProperty.call(transfer, "amount")) {
+      !Object.prototype.hasOwnProperty.call(transfer, "amount") ||
+      ownDataValue(transfer, "token") === undefined || ownDataValue(transfer, "amount") === undefined) {
     throw new IntentValidationError("Transfer is invalid.");
   }
-  const available = Object.prototype.hasOwnProperty.call(walletBalance.balances, transfer.token)
-    ? walletBalance.balances[transfer.token]
-    : "0";
+  const token = ownDataValue(transfer, "token");
+  const amount = ownDataValue(transfer, "amount");
+  const available = ownDataValue(balances, token) ?? "0";
   try {
-    if (compareDecimals(transfer.amount, available) > 0) {
+    if (compareDecimals(amount, available) > 0) {
       throw new IntentValidationError(
-        `Insufficient ${transfer.token} balance. Available: ${available} ${transfer.token}.`,
+        `Insufficient ${token} balance. Available: ${available} ${token}.`,
         "amount"
       );
     }
