@@ -33,6 +33,7 @@ export default function SolanaWalletPanel() {
   const wallet = useSolanaWallet();
   const [recipient, setRecipient] = useState("");
   const [amount, setAmount] = useState("");
+  const [copyMessage, setCopyMessage] = useState("");
 
   async function handleSend(event) {
     event.preventDefault();
@@ -40,6 +41,26 @@ export default function SolanaWalletPanel() {
     if (result) {
       setRecipient("");
       setAmount("");
+    }
+  }
+
+  async function copyAddress() {
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+        throw new Error("Clipboard access is unavailable in this browser.");
+      }
+      await navigator.clipboard.writeText(wallet.account);
+      setCopyMessage("Solana address copied.");
+    } catch (error) {
+      const descriptor = error && typeof error === "object"
+        ? Object.getOwnPropertyDescriptor(error, "message")
+        : null;
+      const message = descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+        ? descriptor.value
+        : undefined;
+      setCopyMessage(typeof message === "string" && message.trim()
+        ? message
+        : "Unable to copy Solana address.");
     }
   }
 
@@ -58,7 +79,11 @@ export default function SolanaWalletPanel() {
           <>
             <p role="status" style={{ color: "#86efac" }}>Solana wallet connected · {wallet.network}</p>
             <p style={{ marginBottom: "6px", color: "#94a3b8", fontSize: "13px" }}>Address</p>
-            <code aria-label="Connected Solana address">{shortenAddress(wallet.account)}</code>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              <code aria-label="Connected Solana address">{shortenAddress(wallet.account)}</code>
+              <button type="button" onClick={copyAddress}>Copy address</button>
+            </div>
+            {copyMessage && <p role="status">{copyMessage}</p>}
           </>
         ) : (
           <>

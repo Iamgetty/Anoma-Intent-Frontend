@@ -1,6 +1,7 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
+import { Connection } from "@solana/web3.js";
 
 
 const ACCOUNT = "0x1111111111111111111111111111111111111111";
@@ -45,6 +46,7 @@ describe("live EVM wallet application", () => {
   });
 
   afterEach(() => {
+    jest.restoreAllMocks();
     delete window.ethereum;
     delete window.unisat;
     delete window.solana;
@@ -284,6 +286,25 @@ describe("live EVM wallet application", () => {
     } finally {
       global.fetch = originalFetch;
     }
+  });
+
+  test("copies the full connected Solana address", async () => {
+    const address = "11111111111111111111111111111111";
+    jest.spyOn(Connection.prototype, "getBalance").mockResolvedValue(1000000000);
+    window.solana = {
+      network: "mainnet-beta",
+      connect: jest.fn().mockResolvedValue({ publicKey: { toBase58: () => address } }),
+      on: jest.fn(),
+      removeListener: jest.fn(),
+    };
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Solana" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Solana wallet" }));
+    expect(await screen.findByText(/Solana wallet connected/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
+    expect(await screen.findByText("Solana address copied.")).toBeTruthy();
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(address);
   });
 
 });
