@@ -297,7 +297,7 @@ export default function useSolanaWallet() {
     balanceError,
     error,
     hasProvider: Boolean(provider),
-    isConnected: Boolean(provider && account && publicKey && network && connection),
+    isConnected: Boolean(provider && account && network),
     isConnecting,
     isRefreshing,
     isSubmitting,
