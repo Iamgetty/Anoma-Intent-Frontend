@@ -60,6 +60,8 @@ describe("useSolanaWallet", () => {
     expect(provider.connect).toHaveBeenCalledTimes(1);
     expect(result.current.account).toBe(ADDRESS);
     expect(result.current.network).toBe("mainnet-beta");
+    expect(result.current.publicKey).toBeTruthy();
+    expect(getLastConnection()).toBeTruthy();
     expect(result.current.isConnected).toBe(true);
     expect(result.current.balance.sol).toBe("1");
     expect(getLastConnection().getBalance).toHaveBeenCalled();
