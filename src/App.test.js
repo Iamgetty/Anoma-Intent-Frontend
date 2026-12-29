@@ -362,4 +362,43 @@ describe("live EVM wallet application", () => {
     }
   });
 
+  test("ignores an old EVM receipt after disconnect and reconnect", async () => {
+    const provider = createWalletProvider();
+    const originalRequest = provider.request;
+    let resolveOldReceipt;
+    provider.request = jest.fn(async (request) => {
+      if (request.method === "eth_getTransactionReceipt") {
+        return new Promise((resolve) => {
+          resolveOldReceipt = resolve;
+        });
+      }
+      return originalRequest(request);
+    });
+    window.ethereum = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
+
+    fireEvent.change(screen.getByLabelText("Recipient address"), { target: { value: RECIPIENT } });
+    fireEvent.change(screen.getByLabelText("Native amount"), { target: { value: "0.1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
+    await screen.findByText(/Submitted; confirmation not yet checked/);
+    fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
+    await waitFor(() => expect(resolveOldReceipt).toBeDefined());
+
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect this app" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
+    fireEvent.change(screen.getByLabelText("Recipient address"), { target: { value: RECIPIENT } });
+    fireEvent.change(screen.getByLabelText("Native amount"), { target: { value: "0.2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
+    await screen.findByText(/Submitted; confirmation not yet checked/);
+
+    await act(async () => {
+      resolveOldReceipt({ status: "0x1", blockNumber: "0x10", transactionHash: HASH });
+    });
+
+    expect(screen.getByText(/Submitted; confirmation not yet checked/)).toBeTruthy();
+  });
+
 });
