@@ -178,6 +178,14 @@ export default function SolanaWalletPanel() {
           <p style={{ overflowWrap: "anywhere", fontSize: "12px" }}>
             <strong>Signature:</strong> {wallet.transaction.signature}
           </p>
+          {wallet.transaction.from && (
+            <p style={{ fontSize: "12px" }}>
+              <strong>From:</strong> {shortenAddress(wallet.transaction.from)}
+            </p>
+          )}
+          <p style={{ fontSize: "12px" }}>
+            <strong>Submitted on:</strong> {wallet.transaction.network}
+          </p>
           <a href={transactionExplorer(wallet.transaction.network, wallet.transaction.signature)} target="_blank" rel="noreferrer" style={{ color: "#93c5fd" }}>
             View on Solana explorer
           </a>
