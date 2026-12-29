@@ -1,24 +1,19 @@
 import { act, renderHook } from "@testing-library/react";
 import useSolanaWallet, { parseSolAmount } from "./useSolanaWallet";
-import { getLastConnection } from "../wallet/solana/connection";
+import { Connection } from "@solana/web3.js";
 
-jest.mock("../wallet/solana/connection", () => {
-  const actual = jest.requireActual("../wallet/solana/connection");
-  let connection;
+jest.mock("@solana/web3.js", () => {
+  const actual = jest.requireActual("@solana/web3.js");
   return {
     ...actual,
-    createSolanaConnection: jest.fn(() => {
-      connection = {
-        getBalance: jest.fn().mockResolvedValue(1000000000),
-        getLatestBlockhash: jest.fn().mockResolvedValue({
-          blockhash: "11111111111111111111111111111111",
-          lastValidBlockHeight: 100,
-        }),
-        getSignatureStatuses: jest.fn().mockResolvedValue({ value: [null] }),
-      };
-      return connection;
-    }),
-    getLastConnection: () => connection,
+    Connection: jest.fn(() => ({
+      getBalance: jest.fn().mockResolvedValue(1000000000),
+      getLatestBlockhash: jest.fn().mockResolvedValue({
+        blockhash: "11111111111111111111111111111111",
+        lastValidBlockHeight: 100,
+      }),
+      getSignatureStatuses: jest.fn().mockResolvedValue({ value: [null] }),
+    })),
   };
 });
 
@@ -61,11 +56,10 @@ describe("useSolanaWallet", () => {
     expect(result.current.account).toBe(ADDRESS);
     expect(result.current.network).toBe("mainnet-beta");
     expect(result.current.publicKey).toBeTruthy();
-    expect(getLastConnection()).toBeTruthy();
     expect(result.current.isConnected).toBe(true);
     expect(result.current.isRpcReady).toBe(true);
     expect(result.current.balance.sol).toBe("1");
-    expect(getLastConnection().getBalance).toHaveBeenCalled();
+    expect(Connection.mock.results[0].value.getBalance).toHaveBeenCalled();
   });
 
   test("submits a prepared SOL transfer through wallet signing", async () => {
@@ -100,7 +94,7 @@ describe("useSolanaWallet", () => {
     });
     expect(result.current.transactionState).toBe("pending");
 
-    getLastConnection().getSignatureStatuses.mockResolvedValue({
+    Connection.mock.results[0].value.getSignatureStatuses.mockResolvedValue({
       value: [{ err: null, confirmationStatus: "finalized" }],
     });
     await act(async () => {
