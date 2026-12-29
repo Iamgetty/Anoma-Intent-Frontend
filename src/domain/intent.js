@@ -76,7 +76,11 @@ export function normalizeAmount(value, field = "amount") {
 }
 
 function ownValue(record, field) {
-  return Object.prototype.hasOwnProperty.call(record, field) ? record[field] : undefined;
+  if (!record || typeof record !== "object") return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(record, field);
+  return descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+    ? descriptor.value
+    : undefined;
 }
 
 export function createIntent(input) {
