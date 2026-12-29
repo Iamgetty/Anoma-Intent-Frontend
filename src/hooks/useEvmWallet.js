@@ -246,6 +246,7 @@ export default function useEvmWallet() {
     };
     const onChainChanged = (chainId) => {
       requestIdRef.current += 1;
+      setIsRefreshingBalance(false);
       const nextChain = getEvmChain(chainId);
       setChain(nextChain);
       setBalance(null);
