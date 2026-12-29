@@ -9,10 +9,11 @@ const HASH = `0x${"a".repeat(64)}`;
 function createWalletProvider({ chainId = "0x1" } = {}) {
   const listeners = {};
   let currentChainId = chainId;
+  let currentAccounts = [ACCOUNT];
   let receipt = null;
   const provider = {
     request: jest.fn(async ({ method, params }) => {
-      if (method === "eth_requestAccounts" || method === "eth_accounts") return [ACCOUNT];
+      if (method === "eth_requestAccounts" || method === "eth_accounts") return currentAccounts;
       if (method === "eth_chainId") return currentChainId;
       if (method === "eth_getBalance") return "0x16345785d8a0000";
       if (method === "eth_sendTransaction") return HASH;
@@ -28,6 +29,7 @@ function createWalletProvider({ chainId = "0x1" } = {}) {
     removeListener: jest.fn((event) => { delete listeners[event]; }),
     emit(event, value) { if (listeners[event]) listeners[event](value); },
     setReceipt(value) { receipt = value; },
+    setAccounts(value) { currentAccounts = value; },
   };
   return provider;
 }
@@ -157,6 +159,23 @@ describe("live EVM wallet application", () => {
     await waitFor(() => expect(provider.sendBitcoin).toHaveBeenCalledWith(recipient, 100000));
     expect(await screen.findByText("Payment submitted")).toBeTruthy();
     expect(screen.getByText(txid)).toBeTruthy();
+  });
+
+
+
+  test("clears stale account state when a network switch returns no authorized accounts", async () => {
+    const provider = createWalletProvider();
+    window.ethereum = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
+
+    provider.setAccounts([]);
+    fireEvent.change(screen.getByLabelText("EVM network"), { target: { value: "8453" } });
+
+    expect(await screen.findByRole("button", { name: "Connect EVM wallet" })).toBeTruthy();
+    expect(screen.queryByText("Wallet connected")).toBeNull();
+    expect(screen.queryByLabelText("Connected wallet address")).toBeNull();
   });
 
 });

@@ -126,9 +126,17 @@ export default function useEvmWallet() {
       });
       const accounts = await walletProvider.request({ method: "eth_accounts" });
       if (!Array.isArray(accounts) || accounts.length === 0) {
+        requestIdRef.current += 1;
+        accountRef.current = "";
+        setAccount("");
         setError("Network switched. Connect your wallet account to continue.");
         setChain(targetChain);
         setBalance(null);
+        setBalanceError("");
+        setIsRefreshingBalance(false);
+        setTransaction(null);
+        setTransactionState("idle");
+        setTransactionError("");
         return false;
       }
       const nextAccount = normalizeEvmAddress(accounts[0]);
@@ -218,6 +226,8 @@ export default function useEvmWallet() {
         accountRef.current = "";
         setAccount("");
         setBalance(null);
+        setBalanceError("");
+        setIsRefreshingBalance(false);
         setTransaction(null);
         setTransactionState("idle");
         return;
@@ -236,6 +246,7 @@ export default function useEvmWallet() {
     };
     const onChainChanged = (chainId) => {
       requestIdRef.current += 1;
+      setIsRefreshingBalance(false);
       const nextChain = getEvmChain(chainId);
       setChain(nextChain);
       setBalance(null);
