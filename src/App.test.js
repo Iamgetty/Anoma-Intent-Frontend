@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
 
 const ACCOUNT = "0x1111111111111111111111111111111111111111";
@@ -192,10 +192,10 @@ describe("live EVM wallet application", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
     await screen.findByText(/Submitted; confirmation not yet checked/);
 
-    provider.setChainId("0x38");
+    act(() => provider.setChainId("0x38"));
     expect(screen.getByText(HASH)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Switch to Ethereum to check confirmation.");
+    expect((await screen.findByRole("alert")).textContent).toContain("Switch to Ethereum to check confirmation.");
     expect(provider.request).not.toHaveBeenCalledWith(expect.objectContaining({ method: "eth_getTransactionReceipt" }));
   });
 
