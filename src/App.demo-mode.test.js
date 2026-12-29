@@ -1,33 +1,12 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import App from "./App";
-import { getBalance, getIntents, getPrices, getTransactions } from "./api/client";
 
-jest.mock("./api/client", () => ({
-  getBalance: jest.fn(),
-  getIntents: jest.fn(),
-  getPrices: jest.fn(),
-  getTransactions: jest.fn(),
-  sendTransaction: jest.fn(),
-  submitIntent: jest.fn(),
-}));
-
-describe("demo wallet transparency", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    getBalance.mockResolvedValue({ user: "alice", balances: {} });
-    getIntents.mockResolvedValue([]);
-    getPrices.mockResolvedValue({});
-    getTransactions.mockResolvedValue([]);
-  });
-
-  test("discloses simulated wallet behavior without exposing demo funding", async () => {
+describe("production wallet surface", () => {
+  test("contains no demo ledger, sample accounts or simulated funding controls", () => {
     render(<App />);
-    expect(screen.getAllByRole("status")[0].textContent).toContain(
-      "DEMO MODE — balances, transfers and intents are simulated. No real assets are held."
-    );
-    expect(screen.getByRole("button", { name: "Copy account ID" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Request demo funds" })).toBeNull();
-    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText(/demo mode|demo ledger|simulated|alice|bob/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /request demo funds|faucet/i })).toBeNull();
+    expect(screen.getByRole("heading", { name: "EVM wallet" })).toBeTruthy();
   });
 });
