@@ -68,7 +68,7 @@ npm ci
 npm start
 ```
 
-Create React App serves the development application at `http://localhost:3000`. The app does not require a backend API URL for its current EVM wallet flow.
+Create React App serves the development application at `http://localhost:3000`. The app does not require a backend API URL for its current native EVM, Solana or Bitcoin wallet flows.
 
 ## Quality gates
 
