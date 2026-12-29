@@ -248,4 +248,42 @@ describe("useSolanaWallet", () => {
     expect(result.current.isSubmitting).toBe(false);
   });
 
+  test("keeps a submitted Solana transaction tied to its original network after a wallet switch", async () => {
+    const provider = createProvider();
+    Object.defineProperty(window, "solana", { configurable: true, value: provider });
+    const { result } = renderHook(() => useSolanaWallet());
+
+    await act(async () => {
+      await result.current.connect();
+    });
+    await act(async () => {
+      await result.current.send({ to: RECIPIENT, amount: "0.1" });
+    });
+
+    const networkChanged = provider.on.mock.calls.find(([event]) => event === "networkChanged")[1];
+    act(() => {
+      networkChanged("devnet");
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(result.current.network).toBe("devnet");
+    expect(result.current.transaction.network).toBe("mainnet-beta");
+    expect(result.current.transaction.from).toBe(ADDRESS);
+
+    Connection.prototype.getSignatureStatuses.mockResolvedValueOnce({
+      value: [{ err: null, confirmationStatus: "finalized" }],
+    });
+    await act(async () => {
+      await result.current.refreshTransactionStatus();
+    });
+
+    expect(result.current.transactionState).toBe("confirmed");
+    expect(Connection.prototype.getSignatureStatuses).toHaveBeenCalledWith(
+      [SIGNATURE],
+      { searchTransactionHistory: true }
+    );
+  });
+
 });
