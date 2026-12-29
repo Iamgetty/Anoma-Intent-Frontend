@@ -40,6 +40,7 @@ export default function useEvmWallet() {
   const requestIdRef = useRef(0);
   const connectionGenerationRef = useRef(0);
   const transactionStatusRequestRef = useRef(0);
+  const sendRequestRef = useRef(0);
   const providerRef = useRef(null);
   const accountRef = useRef("");
 
@@ -72,6 +73,8 @@ export default function useEvmWallet() {
 
   const connect = useCallback(async () => {
     const connectionGeneration = ++connectionGenerationRef.current;
+    sendRequestRef.current += 1;
+    setIsSubmitting(false);
     transactionStatusRequestRef.current += 1;
     const injectedProvider = getInjectedEvmProvider();
     if (!injectedProvider) {
@@ -107,6 +110,7 @@ export default function useEvmWallet() {
 
   const disconnect = useCallback(() => {
     connectionGenerationRef.current += 1;
+    sendRequestRef.current += 1;
     transactionStatusRequestRef.current += 1;
     requestIdRef.current += 1;
     setIsConnecting(false);
@@ -123,6 +127,7 @@ export default function useEvmWallet() {
     setTransactionState("idle");
     setTransactionError("");
     setIsRefreshingBalance(false);
+    setIsSubmitting(false);
   }, []);
 
   const switchNetwork = useCallback(async (chainId) => {
@@ -188,28 +193,41 @@ export default function useEvmWallet() {
   }, [loadBalance]);
 
   const send = useCallback(async ({ to, amount }) => {
-    if (!providerRef.current || !accountRef.current || !chain) {
+    const walletProvider = providerRef.current;
+    const sender = accountRef.current;
+    const connectionGeneration = connectionGenerationRef.current;
+    if (!walletProvider || !sender || !chain) {
       setError("Connect a supported EVM wallet before sending.");
       return null;
     }
+    const requestId = ++sendRequestRef.current;
     transactionStatusRequestRef.current += 1;
     setIsSubmitting(true);
     setError("");
     setTransactionError("");
     try {
-      const result = await sendNativeTransaction(providerRef.current, {
-        from: accountRef.current,
+      const result = await sendNativeTransaction(walletProvider, {
+        from: sender,
         to,
         amount,
       });
+      if (requestId !== sendRequestRef.current ||
+          connectionGeneration !== connectionGenerationRef.current ||
+          providerRef.current !== walletProvider) return null;
       setTransaction({ hash: result.hash, chain: result.chain });
       setTransactionState("submitted");
       return result;
     } catch (sendError) {
-      setError(getErrorMessage(sendError, "Wallet transaction was not submitted."));
+      if (requestId === sendRequestRef.current &&
+          connectionGeneration === connectionGenerationRef.current) {
+        setError(getErrorMessage(sendError, "Wallet transaction was not submitted."));
+      }
       return null;
     } finally {
-      setIsSubmitting(false);
+      if (requestId === sendRequestRef.current &&
+          connectionGeneration === connectionGenerationRef.current) {
+        setIsSubmitting(false);
+      }
     }
   }, [chain]);
 
