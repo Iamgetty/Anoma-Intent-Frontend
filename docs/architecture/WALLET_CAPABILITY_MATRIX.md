@@ -6,7 +6,7 @@ This matrix describes the functionality currently implemented in the frontend. I
 |---|---|---|---|---|
 | EVM | Injected EIP-1193 provider | Selected provider/network | Native coin transaction approved by wallet | Receipt queried on the original chain; receipt hash checked |
 | Solana | Injected Solana provider | Configured Solana JSON-RPC, confirmed commitment | Native SOL transfer signed and submitted by wallet | Signature status queried from RPC; absent status remains pending |
-| Bitcoin | Unisat-compatible injected provider | Wallet-reported confirmed/unconfirmed satoshis | BTC payment approved by wallet | Transaction ID displayed; frontend does not independently verify confirmation |
+| Bitcoin | Unisat-compatible injected provider | Wallet-reported confirmed/unconfirmed satoshis | BTC payment approved by wallet | User-triggered mempool.space status lookup on mainnet/testnet; signet/regtest are unsupported |
 
 ## Boundaries
 
