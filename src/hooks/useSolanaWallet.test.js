@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import useSolanaWallet, { getInjectedSolanaProvider, parseSolAmount } from "./useSolanaWallet";
 import { Connection, Keypair, SystemProgram, Transaction } from "@solana/web3.js";
 
@@ -206,6 +206,46 @@ describe("useSolanaWallet", () => {
 
     expect(result.current.transactionState).toBe("submitted");
     expect(result.current.transaction.signature).toBe(SIGNATURE);
+  });
+
+  test("ignores a late Solana send response after disconnect and reconnect", async () => {
+    const provider = createProvider();
+    let resolveOldSend;
+    provider.signAndSendTransaction
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveOldSend = resolve; }))
+      .mockResolvedValueOnce({ signature: SIGNATURE });
+    Object.defineProperty(window, "solana", { configurable: true, value: provider });
+    const { result } = renderHook(() => useSolanaWallet());
+
+    await act(async () => {
+      await result.current.connect();
+    });
+
+    let oldSendPromise;
+    act(() => {
+      oldSendPromise = result.current.send({ to: RECIPIENT, amount: "0.1" });
+    });
+    await waitFor(() => expect(provider.signAndSendTransaction).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      result.current.disconnect();
+    });
+    await act(async () => {
+      await result.current.connect();
+    });
+    await act(async () => {
+      await result.current.send({ to: RECIPIENT, amount: "0.2" });
+    });
+    expect(result.current.transactionState).toBe("submitted");
+
+    await act(async () => {
+      resolveOldSend({ signature: SIGNATURE });
+      await oldSendPromise;
+    });
+
+    expect(result.current.transactionState).toBe("submitted");
+    expect(result.current.transaction.signature).toBe(SIGNATURE);
+    expect(result.current.isSubmitting).toBe(false);
   });
 
 });
