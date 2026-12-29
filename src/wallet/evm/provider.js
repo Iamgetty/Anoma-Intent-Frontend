@@ -4,6 +4,7 @@ import { getEvmChain } from "./chains";
 const ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 const HASH_PATTERN = /^0x[0-9a-fA-F]{64}$/;
 const MAX_AMOUNT_LENGTH = 128;
+const MAX_UINT256 = (1n << 256n) - 1n;
 
 function ownDataValue(record, field) {
   if (!record || typeof record !== "object") return undefined;
@@ -71,6 +72,7 @@ export function parseNativeAmount(amount, decimals = 18) {
   const units = BigInt(whole) * (10n ** BigInt(decimals)) +
     BigInt((fraction + "0".repeat(decimals)).slice(0, decimals) || "0");
   if (units <= 0n) throw new EvmWalletError("Amount must be greater than zero.", "INVALID_AMOUNT");
+  if (units > MAX_UINT256) throw new EvmWalletError("Amount exceeds the maximum value supported by this network.", "AMOUNT_OUT_OF_RANGE");
   return units;
 }
 
@@ -135,6 +137,9 @@ export async function readNativeBalance(provider, address) {
     throw new EvmWalletError("Wallet returned an invalid native balance.", "INVALID_BALANCE");
   }
   const balanceWei = BigInt(balanceHex);
+  if (balanceWei > MAX_UINT256) {
+    throw new EvmWalletError("Wallet returned a native balance outside the uint256 range.", "INVALID_BALANCE");
+  }
   return Object.freeze({
     address: normalizedAddress,
     chain,
