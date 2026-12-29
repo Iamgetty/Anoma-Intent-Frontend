@@ -100,7 +100,7 @@ export function normalizeBitcoinAddress(address, network) {
     : normalizedNetwork === "regtest"
       ? REGTEST_BECH32.test(address) && validateWitnessAddress(address, "bcrt")
       : (TESTNET_BECH32.test(address) && validateWitnessAddress(address, "tb")) || TESTNET_BASE58.test(address);
-  if (!valid) throw new BitcoinWalletError("Invalid Bitcoin address: it does not match the connected network or has an invalid checksum.", "NETWORK_MISMATCH");
+  if (!valid) throw new BitcoinWalletError("invalid Bitcoin address: it does not match the connected network or has an invalid checksum.", "NETWORK_MISMATCH");
   return address;
 }
 
