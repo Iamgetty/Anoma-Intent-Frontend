@@ -2,80 +2,76 @@
 
 ## Purpose and scope
 
-The frontend is the user-facing intent wallet. It collects user input, presents backend-supplied account and market data, and renders intent lifecycle information. It is not the source of truth for custody, authorization, solver execution, or settlement.
+The active application is a non-custodial multi-chain wallet frontend. It connects to user-controlled EVM, Solana and Bitcoin wallet providers, reads network balances, submits native-asset transactions only after wallet approval, and displays transaction status.
 
-## Layer boundaries
+The frontend does not currently provide account authentication, a hosted wallet ledger, portfolio history, intent creation, solver discovery, swaps, token transfers or settlement orchestration.
+
+## Runtime architecture
 
 ```text
-React screens (src/App.js)
-        |
-        v
-API client (src/api/)
-        |
-        v
-Backend HTTP API
-        |
-        v
-Authoritative account, solver and execution services
+React application (src/App.js)
+  ├── EVM wallet panel
+  │     └── EIP-1193 provider adapter
+  ├── Solana wallet panel
+  │     └── Solana wallet provider + JSON-RPC
+  └── Bitcoin wallet panel
+        └── Unisat-compatible provider
 
-Pure domain modules (src/domain/) are shared by screens and tests.
-They validate and transform data but do not call the network.
+Optional backend:
+  GET /api/health
+  GET /api/prices
 ```
 
 ### Presentation layer
 
-The React application owns navigation, form state and rendering. It should not embed endpoint URLs, duplicate domain validation, or decide that an on-chain operation has settled.
+- `src/App.js` owns wallet-family navigation.
+- Wallet panels render connection state, verified balances, native transfer forms and transaction status.
+- Panels do not fabricate balances, transaction history, quotes or settlement state.
 
-### API boundary
+### Wallet and chain adapters
 
-`src/api/client.js` owns URL construction, HTTP transport, JSON parsing and HTTP error normalization. Endpoint functions preserve the currently integrated backend paths. API response payloads are runtime data and must be validated before being trusted by a screen.
+- `src/hooks/useEvmWallet.js`, `useSolanaWallet.js` and `useBitcoinWallet.js` own provider lifecycle and request state.
+- `src/wallet/evm/` validates EIP-1193 account, chain, amount, balance, transaction and receipt data.
+- `src/wallet/solana/` configures the selected cluster and submits wallet-approved native SOL transfers.
+- `src/wallet/bitcoin/` validates network/address/amount data and submits wallet-approved BTC payments.
+- Private keys and seed phrases remain inside the wallet provider.
 
-### Domain layer
+### Backend boundary
 
-- `intent.js`: normalized intent inputs and action validation.
-- `lifecycle.js`: allowed lifecycle transitions.
-- `events.js`: immutable in-memory application of lifecycle events with replay protection.
-- `transaction.js`: transfer and swap form validation.
-- `assets.js`: display metadata and price identifier lookup.
-- `portfolio.js`: display-only valuation with explicit unpriced holdings.
+The current backend is not the source of truth for wallet balances or settlement. Its only active data endpoints are:
 
-Domain helpers must remain deterministic and side-effect free. Do not add network access, storage, signing, or execution to these modules.
+- `GET /api/health`
+- `GET /api/prices`
+
+Legacy balance, faucet, transaction-history, send and intent routes return HTTP 410. The frontend must not call them as fallbacks or treat market prices as executable quotes.
 
 ## Data authority
 
 | Data | Authority | Frontend responsibility |
 |---|---|---|
-| Account identity and permissions | Authenticated backend | Display only after verified session |
-| Balances | Backend/chain indexer | Render supplied values; show freshness |
-| Asset identity and network | Chain registry/backend | Do not infer from symbol alone |
-| Market price | Identified market data source | Show source and timestamp when available |
-| Solver proposal | Authenticated solver/backend | Display as untrusted until verified |
-| Execution state | Execution service and chain | Reconcile; never self-certify settlement |
-| Settlement/finality | Chain evidence plus backend verifier | Show only verified evidence |
+| Account and permissions | Connected wallet provider | Display the authorized public account |
+| EVM native balance | Selected EVM RPC/provider | Validate chain and account before display |
+| SOL balance | Selected Solana JSON-RPC endpoint | Require a verified balance before sending |
+| BTC balance | Connected Bitcoin wallet provider | Display confirmed and unconfirmed satoshis separately |
+| EVM transaction status | Original EVM chain receipt | Verify the receipt identifies the submitted hash |
+| Solana transaction status | Selected Solana RPC endpoint | Keep missing status pending; surface execution errors |
+| Bitcoin transaction status | mempool.space read-only API on mainnet/testnet | Never equate a returned txid with confirmation |
+| Market prices | CoinGecko via optional backend | Treat as indicative data, not an executable quote |
+| Intent/solver/settlement | Not implemented in the current application | Do not show simulated or pending-only records |
 
-## Request behavior
+## Request and race behavior
 
-- Read requests may be refreshed or cancelled by the UI.
-- State-changing requests must not be automatically retried without a backend idempotency contract.
-- HTTP success is not proof of business success; inspect the documented response schema.
-- A timeout or lost connection after a write is an unknown outcome, not proof of failure. Reconcile with the backend before offering a second submission.
+- Read requests may be refreshed and cancelled by the UI.
+- Wallet writes are never automatically retried.
+- A wallet approval prompt can outlive a component or connection. Request-generation guards prevent late responses from a disconnected session from replacing the current wallet state.
+- A returned hash/signature/txid proves only that the wallet provider returned an identifier; confirmation is checked separately.
+- A timeout or lost connection during signing is an unknown outcome. The user must reconcile against the wallet/network before retrying.
 
-## Intent lifecycle boundary
+## Current capability boundaries
 
-The client transition table is a presentation and validation aid. The backend must enforce transitions independently. A client-generated event history is neither durable nor authenticated evidence.
+- EVM: native coin transfers on the chain IDs listed in `src/wallet/evm/chains.js`; no ERC-20 or contract interactions.
+- Solana: native SOL transfers on mainnet-beta, devnet and testnet; no SPL token or program interactions.
+- Bitcoin: wallet-provider BTC payments; in-app confirmation lookup is currently available on mainnet/testnet only.
+- No hosted account session, backend ledger, intent lifecycle, solver, swap, quote, liquidity routing or settlement orchestration is implemented.
 
-## Asset and valuation boundary
-
-Asset symbols are labels, not globally unique token identifiers. The current catalog supports display and market-price mapping only. Production asset identity must include a verified network and contract/native asset identifier. Portfolio valuation is incomplete whenever any displayed holding lacks a valid quote.
-
-## Production prerequisites
-
-- Versioned API schema and generated or contract-tested client types.
-- Authenticated session and server-side authorization.
-- Verified network and asset registry.
-- Quote provenance, timestamp, expiry and slippage constraints.
-- Solver identity and proposal verification.
-- Transaction signing isolated from ordinary UI state.
-- Chain confirmation and finality verification.
-- Durable event delivery, ordering, replay and reconciliation.
-- Observability, privacy controls and accessibility coverage.
+Any future intent or solver workflow must be introduced with a versioned authenticated API, durable state, idempotency, quote provenance, authorization, and independently verifiable chain evidence. Do not reintroduce demo ledger records or pending-only intent rows.

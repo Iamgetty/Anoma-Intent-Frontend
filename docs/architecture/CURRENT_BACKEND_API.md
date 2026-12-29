@@ -1,131 +1,63 @@
 # Current backend API contract
 
-This document records the legacy demo endpoint shapes previously implemented by `Iamgetty/Anoma-Intent-Backend` `server.js`. It is an observed integration snapshot, not a versioned production API specification or an approved live integration contract. The frontend must not use this legacy backend as a production fallback.
+This document reflects `Iamgetty/Anoma-Intent-Backend` after the demo-ledger shutdown and market-price hardening. The backend is a read-only support API; it is not the wallet's balance, transaction or intent authority.
 
-Base URL: the configured API root, followed by the paths below.
+Base URL: the configured backend origin, followed by the paths below.
 
-## Read endpoints
+## Active endpoints
 
-### GET `/balance?user={accountId}`
+### GET `/api/health`
 
-Success:
+Returns service status and explicit capability flags.
 
-```json
-{
-  "user": "alice",
-  "balances": {
-    "ETH": 100,
-    "BTC": 0.5
-  }
-}
-```
+- `marketPrices`: true
+- `walletBalances`: false
+- `transactionSubmission`: false
+- `transactionHistory`: false
+- `intentExecution`: false
+- `demoLedger`: false
 
-The backend currently recognizes the demo account IDs `alice` and `bob`.
+The `env` field reports `NODE_ENV` or `dev`. This is operational metadata, not user identity or authorization.
 
-### GET `/txs`
+### GET `/api/prices`
 
-Returns an array of transfer records. The current server appends records containing `from`, `to`, `token`, `amount`, `time` and `type`.
+Returns CoinGecko simple-price data in USD for:
 
-### GET `/intents`
+- bitcoin
+- ethereum
+- binancecoin
+- solana
+- tron
+- tether
+- usd-coin
 
-Returns an array of intent records. The current server appends records containing `maker`, `action`, `amount`, `from_asset`, `to_asset`, `status` and `time`. The initial status is `pending`.
+Every required quote must be a finite positive number. Invalid or incomplete upstream payloads return HTTP 502. Provider timeouts return HTTP 504. Upstream response details are not exposed.
 
-### GET `/prices`
+Validated responses are cached in-process for 15 seconds, concurrent cache misses share one upstream request, and the response advertises a 15-second browser cache policy. The payload does not contain a signed quote, executable liquidity, a quote expiry or a settlement guarantee.
 
-Returns the CoinGecko simple-price response for BTC, ETH, BNB, SOL, TRX, USDT and USDC, denominated in USD. The current response does not include a quote timestamp or provenance metadata beyond the upstream provider.
+## Explicitly disabled legacy endpoints
 
-### GET `/faucet?user={accountId}`
+The following legacy simulated routes return HTTP 410 with `code: "CAPABILITY_NOT_AVAILABLE"` and a message confirming that no funds or transactions were changed:
 
-Returns the balance response shape after incrementing the in-memory demo balances. This is a demo faucet, not a deposit or on-chain transfer.
+- `GET /api/balance`
+- `GET /api/txs`
+- `GET /api/intents`
+- `GET /api/faucet`
+- `POST /api/send`
+- `POST /api/intent`
 
-## State-changing endpoints
+These routes must not be restored as fake wallet, transfer, intent or settlement implementations.
 
-### POST `/send`
+## CORS and request handling
 
-Request:
+- `CORS_ALLOWED_ORIGINS` is a comma-separated exact origin allowlist.
+- The default allowed origin is `https://anoma-intent-wallet.vercel.app`.
+- CORS methods are limited to GET, HEAD and OPTIONS; credentials are disabled.
+- Malformed JSON returns HTTP 400.
+- Disallowed browser origins return HTTP 403.
 
-```json
-{
-  "from": "alice",
-  "to": "bob",
-  "token": "ETH",
-  "amount": 1
-}
-```
+## Integration boundary
 
-Success:
+The current frontend submits native transactions directly through the user's connected EVM, Solana or Bitcoin wallet provider. It does not call this backend to debit balances or claim settlement.
 
-```json
-{
-  "tx": {
-    "from": "alice",
-    "to": "bob",
-    "token": "ETH",
-    "amount": 1,
-    "time": "2026-12-22T12:00:00.000Z",
-    "type": "send"
-  },
-  "senderBalance": {
-    "balances": {
-      "ETH": 99
-    }
-  }
-}
-```
-
-The timestamp above is illustrative schema documentation, not a real transaction. The current server mutates in-memory balances and appends an in-memory record. It does not submit a chain transaction.
-
-### POST `/intent`
-
-Request:
-
-```json
-{
-  "maker": "alice",
-  "action": "swap",
-  "amount": 1,
-  "from_asset": "ETH",
-  "to_asset": "XAN"
-}
-```
-
-Success:
-
-```json
-{
-  "intent": {
-    "maker": "alice",
-    "action": "swap",
-    "amount": 1,
-    "from_asset": "ETH",
-    "to_asset": "XAN",
-    "status": "pending",
-    "time": "2026-12-22T12:00:00.000Z"
-  }
-}
-```
-
-The timestamp above is illustrative. The current endpoint records a pending intent; it does not produce a solver quote, execute a swap or settle assets.
-
-## Error envelope
-
-The current server generally returns an HTTP 4xx or 5xx response with:
-
-```json
-{ "error": "Human-readable error" }
-```
-
-The frontend API client converts non-2xx responses into `ApiError`. Runtime response guards validate successful response shapes.
-
-## Known integration limitations
-
-- The backend stores demo users, balances, transfers and intents in process memory. Restarting the process loses state.
-- The server has no authenticated principal/session or per-user authorization.
-- The account selector values are demo IDs, not wallet addresses.
-- The faucet is not a deposit rail.
-- The transfer endpoint is an in-memory ledger mutation, not chain submission.
-- The intent endpoint only stores a pending record; solver discovery, quote generation, liquidity matching, and execution are not implemented in this server route. The frontend must describe a successful response as intent recording only, never as a quote or swap.
-- Market prices have no timestamp, expiry, signed provenance or executable-liquidity guarantee.
-- The current CORS configuration allows one hard-coded frontend origin.
-
-Do not promote the frontend to a live-wallet presentation until these backend capabilities are replaced and independently qualified.
+No authenticated user session, durable wallet ledger, transaction indexer, intent API, solver, quote service, liquidity matching or settlement verifier is currently implemented by this backend. Do not describe a market-price response as an executable quote, or a wallet transaction identifier as backend-confirmed settlement.
