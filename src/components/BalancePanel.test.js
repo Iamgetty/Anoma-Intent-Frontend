@@ -18,7 +18,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: 2 } }}
         prices={{ ethereum: { usd: 3000 } }}
         tokenLogos={tokenLogos}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getByText("≈ $6000.00")).toBeTruthy();
@@ -97,20 +96,6 @@ describe("BalancePanel", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Export visible assets (CSV)" }));
     expect(screen.getByRole("alert").textContent).toContain("Unable to export portfolio.");
-  });
-
-  test("delegates the demo-funds action", () => {
-    const onRequestDemoFunds = jest.fn();
-    render(
-      <BalancePanel
-        balance={{ balances: {} }}
-        prices={{}}
-        tokenLogos={{}}
-        onRequestDemoFunds={onRequestDemoFunds}
-      />
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Request demo funds" }));
-    expect(onRequestDemoFunds).toHaveBeenCalledTimes(1);
   });
 
   test("rounds market estimates with exact base-10 arithmetic", () => {
