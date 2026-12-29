@@ -1,5 +1,11 @@
 import { getActivityStatus, getActivityTimestamp } from "./activityPresentation";
 
+function ownValue(record, field) {
+  return record && typeof record === "object" && Object.prototype.hasOwnProperty.call(record, field)
+    ? record[field]
+    : undefined;
+}
+
 function timestampOf(record) {
   const value = getActivityTimestamp(record);
   if (!value) return null;
@@ -80,8 +86,8 @@ function withinDateRange(record, start, end) {
 function matchesDirection(record, directionFilter, accountId) {
   if (directionFilter === "all") return true;
   if (typeof accountId !== "string" || !accountId) return false;
-  if (directionFilter === "sent") return record && record.from === accountId;
-  if (directionFilter === "received") return record && record.to === accountId;
+  if (directionFilter === "sent") return ownValue(record, "from") === accountId;
+  if (directionFilter === "received") return ownValue(record, "to") === accountId;
   return false;
 }
 
