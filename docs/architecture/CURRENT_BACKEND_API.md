@@ -34,10 +34,6 @@ Returns an array of intent records. The current server appends records containin
 
 Returns the CoinGecko simple-price response for BTC, ETH, BNB, SOL, TRX, USDT and USDC, denominated in USD. The current response does not include a quote timestamp or provenance metadata beyond the upstream provider.
 
-### GET `/faucet?user={accountId}`
-
-Returns the balance response shape after incrementing the in-memory demo balances. This is a demo faucet, not a deposit or on-chain transfer.
-
 ## State-changing endpoints
 
 ### POST `/send`
@@ -122,7 +118,6 @@ The frontend API client converts non-2xx responses into `ApiError`. Runtime resp
 - The backend stores demo users, balances, transfers and intents in process memory. Restarting the process loses state.
 - The server has no authenticated principal/session or per-user authorization.
 - The account selector values are demo IDs, not wallet addresses.
-- The faucet is not a deposit rail.
 - The transfer endpoint is an in-memory ledger mutation, not chain submission.
 - The intent endpoint only stores a pending record; solver discovery, quote generation, liquidity matching, and execution are not implemented in this server route. The frontend must describe a successful response as intent recording only, never as a quote or swap.
 - Market prices have no timestamp, expiry, signed provenance or executable-liquidity guarantee.
