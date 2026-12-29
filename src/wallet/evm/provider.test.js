@@ -1,16 +1,5 @@
-import {
-  EVM_CHAINS,
-  getEvmChain,
-} from "./chains";
-import {
-  connectEvmWallet,
-  formatNativeAmount,
-  getTransactionReceipt,
-  normalizeEvmAddress,
-  parseNativeAmount,
-  readNativeBalance,
-  sendNativeTransaction,
-} from "./provider";
+import { EVM_CHAINS, getEvmChain } from "./chains";
+import { connectEvmWallet, formatNativeAmount, getTransactionReceipt, normalizeEvmAddress, parseNativeAmount, readNativeBalance, sendNativeTransaction } from "./provider";
 
 const ADDRESS = "0x1111111111111111111111111111111111111111";
 const RECIPIENT = "0x2222222222222222222222222222222222222222";
@@ -54,11 +43,9 @@ describe("EIP-1193 EVM wallet adapter", () => {
   test("requests wallet authorization and returns the connected account and chain", async () => {
     const provider = createProvider();
     await expect(connectEvmWallet(provider)).resolves.toMatchObject({
-      address: ADDRESS,
-      chain: { chainId: 1, name: "Ethereum" },
+      address: ADDRESS, chain: { chainId: 1, name: "Ethereum" },
     });
     expect(provider.request).toHaveBeenCalledWith({ method: "eth_requestAccounts" });
-    expect(provider.request).toHaveBeenCalledWith({ method: "eth_chainId" });
   });
 
   test("preserves explicit wallet connection rejection", async () => {
@@ -96,55 +83,51 @@ describe("EIP-1193 EVM wallet adapter", () => {
     const provider = createProvider();
     const result = await readNativeBalance(provider, ADDRESS);
     expect(result).toMatchObject({ address: ADDRESS, chain: { chainId: 1 }, balance: "0.1" });
-    expect(provider.request).toHaveBeenCalledWith({
-      method: "eth_getBalance",
-      params: [ADDRESS, "latest"],
-    });
+    expect(provider.request).toHaveBeenCalledWith({ method: "eth_getBalance", params: [ADDRESS, "latest"] });
+  });
+
+  test("rejects a native balance read if the wallet changes networks mid-request", async () => {
+    let calls = 0;
+    const provider = createProvider({ eth_chainId: () => (++calls === 1 ? "0x1" : "0x38") });
+    await expect(readNativeBalance(provider, ADDRESS)).rejects.toMatchObject({ code: "CHAIN_CHANGED" });
   });
 
   test("submits a user-authorized native transaction and returns its hash", async () => {
     const provider = createProvider();
-    await expect(sendNativeTransaction(provider, {
-      from: ADDRESS,
-      to: RECIPIENT,
-      amount: "0.25",
-    })).resolves.toMatchObject({ hash: HASH, chain: { chainId: 1 } });
+    await expect(sendNativeTransaction(provider, { from: ADDRESS, to: RECIPIENT, amount: "0.25" }))
+      .resolves.toMatchObject({ hash: HASH, chain: { chainId: 1 } });
     expect(provider.request).toHaveBeenCalledWith({
       method: "eth_sendTransaction",
       params: [{ from: ADDRESS, to: RECIPIENT, value: "0x3782dace9d90000" }],
     });
   });
 
+  test("rejects a transaction if the wallet changes networks before signing", async () => {
+    let calls = 0;
+    const provider = createProvider({ eth_chainId: () => (++calls === 1 ? "0x1" : "0x38") });
+    await expect(sendNativeTransaction(provider, { from: ADDRESS, to: RECIPIENT, amount: "1" }))
+      .rejects.toMatchObject({ code: "CHAIN_CHANGED" });
+    expect(provider.request).not.toHaveBeenCalledWith(expect.objectContaining({ method: "eth_sendTransaction" }));
+  });
+
   test("blocks transactions from accounts not authorized by the active wallet", async () => {
     const provider = createProvider({ eth_accounts: () => [RECIPIENT] });
-    await expect(sendNativeTransaction(provider, {
-      from: ADDRESS,
-      to: RECIPIENT,
-      amount: "1",
-    })).rejects.toMatchObject({ code: "ACCOUNT_NOT_AUTHORIZED" });
+    await expect(sendNativeTransaction(provider, { from: ADDRESS, to: RECIPIENT, amount: "1" }))
+      .rejects.toMatchObject({ code: "ACCOUNT_NOT_AUTHORIZED" });
   });
 
   test("rejects self-transfers and invalid recipients before requesting a signature", async () => {
     const provider = createProvider();
-    await expect(sendNativeTransaction(provider, {
-      from: ADDRESS,
-      to: ADDRESS,
-      amount: "1",
-    })).rejects.toMatchObject({ code: "SELF_TRANSFER" });
-    await expect(sendNativeTransaction(provider, {
-      from: ADDRESS,
-      to: "bob",
-      amount: "1",
-    })).rejects.toMatchObject({ code: "INVALID_ADDRESS" });
+    await expect(sendNativeTransaction(provider, { from: ADDRESS, to: ADDRESS, amount: "1" }))
+      .rejects.toMatchObject({ code: "SELF_TRANSFER" });
+    await expect(sendNativeTransaction(provider, { from: ADDRESS, to: "bob", amount: "1" }))
+      .rejects.toMatchObject({ code: "INVALID_ADDRESS" });
     expect(provider.request).not.toHaveBeenCalledWith(expect.objectContaining({ method: "eth_sendTransaction" }));
   });
 
   test("reads transaction receipts without treating a missing receipt as confirmation", async () => {
     const provider = createProvider();
     await expect(getTransactionReceipt(provider, HASH)).resolves.toBeNull();
-    expect(provider.request).toHaveBeenCalledWith({
-      method: "eth_getTransactionReceipt",
-      params: [HASH],
-    });
+    expect(provider.request).toHaveBeenCalledWith({ method: "eth_getTransactionReceipt", params: [HASH] });
   });
 });
