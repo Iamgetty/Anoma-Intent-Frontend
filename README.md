@@ -43,7 +43,6 @@ Set `REACT_APP_API_URL` to the backend API root, including its `/api` path where
 | GET | `/txs` | `getTransactions` |
 | GET | `/intents` | `getIntents` |
 | GET | `/prices` | `getPrices` |
-| GET | `/faucet?user=...` | `requestFaucet` |
 | POST | `/send` | `sendTransaction` |
 | POST | `/intent` | `submitIntent` |
 
