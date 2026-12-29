@@ -8,7 +8,6 @@ jest.mock("./api/client", () => ({
   getIntents: jest.fn(),
   getPrices: jest.fn(),
   getTransactions: jest.fn(),
-  requestFaucet: jest.fn(),
   sendTransaction: jest.fn(),
   submitIntent: jest.fn(),
 }));
@@ -22,13 +21,13 @@ describe("demo wallet transparency", () => {
     getTransactions.mockResolvedValue([]);
   });
 
-  test("discloses that wallet data and actions are simulated", async () => {
+  test("discloses simulated wallet behavior without exposing demo funding", async () => {
     render(<App />);
     expect(screen.getAllByRole("status")[0].textContent).toContain(
       "DEMO MODE — balances, transfers and intents are simulated. No real assets are held."
     );
     expect(screen.getByRole("button", { name: "Copy account ID" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Request demo funds" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Request demo funds" })).toBeNull();
     await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
   });
 });
