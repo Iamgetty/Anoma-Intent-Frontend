@@ -194,4 +194,23 @@ describe("API response contracts", () => {
     })).toThrow(ApiContractError);
   });
 
+
+
+  test("does not execute accessor-backed API response fields during contract parsing", () => {
+    const balance = { balances: {} };
+    Object.defineProperty(balance, "error", {
+      enumerable: true,
+      get() { throw new Error("error getter executed"); },
+    });
+    expect(() => parseBalanceResponse(balance)).not.toThrow();
+    expect(parseBalanceResponse(balance)).toBe(balance);
+
+    const invalidBalance = {};
+    Object.defineProperty(invalidBalance, "balances", {
+      enumerable: true,
+      get() { throw new Error("balances getter executed"); },
+    });
+    expect(() => parseBalanceResponse(invalidBalance)).toThrow(ApiContractError);
+  });
+
 });
