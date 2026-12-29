@@ -88,6 +88,10 @@ export function parseTransferSubmissionResponse(expectedTransfer, value) {
   const response = parseTransferResponse(value);
   const tx = ownValue(response, "tx");
   const expectedFrom = ownValue(expectedTransfer, "from");
+  const senderBalanceUser = ownValue(ownValue(response, "senderBalance"), "user");
+  if (senderBalanceUser !== undefined && senderBalanceUser !== expectedFrom) {
+    throw new ApiContractError("send", "returned sender balance does not match the submitted sender.", response);
+  }
   const expectedTo = ownValue(expectedTransfer, "to");
   const expectedToken = ownValue(expectedTransfer, "token");
   const expectedAmount = ownValue(expectedTransfer, "amount");
