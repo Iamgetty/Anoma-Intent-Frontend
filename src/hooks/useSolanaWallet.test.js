@@ -63,6 +63,7 @@ describe("useSolanaWallet", () => {
     expect(result.current.publicKey).toBeTruthy();
     expect(getLastConnection()).toBeTruthy();
     expect(result.current.isConnected).toBe(true);
+    expect(result.current.isRpcReady).toBe(true);
     expect(result.current.balance.sol).toBe("1");
     expect(getLastConnection().getBalance).toHaveBeenCalled();
   });
