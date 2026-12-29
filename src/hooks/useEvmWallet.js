@@ -281,6 +281,8 @@ export default function useEvmWallet() {
         setBalanceError("This EVM network is not currently supported.");
         return;
       }
+      setError("");
+      setBalanceError("");
       if (accountRef.current) loadBalance(provider, accountRef.current);
     };
     const onDisconnect = () => disconnect();
