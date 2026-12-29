@@ -35,6 +35,13 @@ function normalizeChainId(value) {
   return chain;
 }
 
+async function assertChainUnchanged(provider, expectedChain) {
+  const currentChain = normalizeChainId(await provider.request({ method: "eth_chainId" }));
+  if (currentChain.chainId !== expectedChain.chainId) {
+    throw new EvmWalletError("Wallet network changed during the request. Retry on the selected network.", "CHAIN_CHANGED");
+  }
+}
+
 export function parseNativeAmount(amount, decimals = 18) {
   if (typeof amount !== "string" || amount.length > MAX_AMOUNT_LENGTH ||
       !Number.isInteger(decimals) || decimals < 0 || decimals > 36 ||
@@ -92,12 +99,12 @@ export async function connectEvmWallet(provider) {
 export async function readNativeBalance(provider, address) {
   requireProvider(provider);
   const normalizedAddress = normalizeEvmAddress(address);
-  const chainId = await provider.request({ method: "eth_chainId" });
-  const chain = normalizeChainId(chainId);
+  const chain = normalizeChainId(await provider.request({ method: "eth_chainId" }));
   const balanceHex = await provider.request({
     method: "eth_getBalance",
     params: [normalizedAddress, "latest"],
   });
+  await assertChainUnchanged(provider, chain);
   if (typeof balanceHex !== "string" || !/^0x[0-9a-f]+$/i.test(balanceHex)) {
     throw new EvmWalletError("Wallet returned an invalid native balance.", "INVALID_BALANCE");
   }
@@ -117,13 +124,13 @@ export async function sendNativeTransaction(provider, { from, to, amount }) {
   if (normalizedFrom.toLowerCase() === normalizedTo.toLowerCase()) {
     throw new EvmWalletError("Sender and recipient must be different.", "SELF_TRANSFER");
   }
-  const chainId = await provider.request({ method: "eth_chainId" });
-  const chain = normalizeChainId(chainId);
+  const chain = normalizeChainId(await provider.request({ method: "eth_chainId" }));
   const accounts = await provider.request({ method: "eth_accounts" });
   if (!Array.isArray(accounts) || !accounts.some((account) =>
     typeof account === "string" && account.toLowerCase() === normalizedFrom.toLowerCase())) {
     throw new EvmWalletError("The sender is not authorized by the connected wallet.", "ACCOUNT_NOT_AUTHORIZED");
   }
+  await assertChainUnchanged(provider, chain);
   const value = parseNativeAmount(amount, chain.nativeCurrency.decimals);
   const hash = await provider.request({
     method: "eth_sendTransaction",
