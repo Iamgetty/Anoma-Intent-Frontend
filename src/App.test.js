@@ -35,6 +35,7 @@ function createWalletProvider({ chainId = "0x1" } = {}) {
 describe("live EVM wallet application", () => {
   beforeEach(() => {
     delete window.ethereum;
+    delete window.unisat;
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: { writeText: jest.fn().mockResolvedValue(undefined) },
@@ -43,6 +44,7 @@ describe("live EVM wallet application", () => {
 
   afterEach(() => {
     delete window.ethereum;
+    delete window.unisat;
   });
 
   test("does not load demo account, balance or transaction data on startup", () => {
@@ -127,4 +129,34 @@ describe("live EVM wallet application", () => {
     expect(screen.queryByText("Wallet connected")).toBeNull();
     expect(provider.request.mock.calls.some(([request]) => /private|seed|mnemonic/i.test(request.method))).toBe(false);
   });
+  test("connects a Bitcoin wallet and submits payments through wallet approval", async () => {
+    const address = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+    const recipient = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT";
+    const txid = "b".repeat(64);
+    const provider = {
+      requestAccounts: jest.fn().mockResolvedValue([address]),
+      getAccounts: jest.fn().mockResolvedValue([address]),
+      getNetwork: jest.fn().mockResolvedValue("livenet"),
+      getBalance: jest.fn().mockResolvedValue({ confirmed: 100000000, unconfirmed: 0, total: 100000000 }),
+      sendBitcoin: jest.fn().mockResolvedValue(txid),
+      on: jest.fn(),
+      removeListener: jest.fn(),
+    };
+    window.unisat = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Bitcoin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Bitcoin wallet" }));
+
+    expect(await screen.findByText(/Bitcoin wallet connected/)).toBeTruthy();
+    expect((await screen.findByLabelText("Bitcoin balance")).textContent).toContain("1 BTC");
+
+    fireEvent.change(screen.getByLabelText("Bitcoin recipient address"), { target: { value: recipient } });
+    fireEvent.change(screen.getByLabelText("Bitcoin amount"), { target: { value: "0.001" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review and send BTC" }));
+
+    await waitFor(() => expect(provider.sendBitcoin).toHaveBeenCalledWith(recipient, 100000));
+    expect(await screen.findByText("Payment submitted")).toBeTruthy();
+    expect(screen.getByText(txid)).toBeTruthy();
+  });
+
 });
