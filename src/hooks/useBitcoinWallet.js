@@ -14,9 +14,12 @@ export function getInjectedBitcoinProvider() {
 }
 
 function errorMessage(error, fallback) {
-  return error && typeof error.message === "string" && error.message.trim()
-    ? error.message
-    : fallback;
+  if (!error || typeof error !== "object") return fallback;
+  const descriptor = Object.getOwnPropertyDescriptor(error, "message");
+  const message = descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+    ? descriptor.value
+    : undefined;
+  return typeof message === "string" && message.trim() ? message : fallback;
 }
 
 export default function useBitcoinWallet() {
