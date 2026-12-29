@@ -6,7 +6,7 @@ const ACCOUNT = "0x1111111111111111111111111111111111111111";
 const RECIPIENT = "0x2222222222222222222222222222222222222222";
 const HASH = `0x${"a".repeat(64)}`;
 
-function createWalletProvider({ chainId = "0x1" } = {}) {
+function createWalletProvider({ chainId = "0x1", requestHandlers = {} } = {}) {
   const listeners = {};
   let currentChainId = chainId;
   let currentAccounts = [ACCOUNT];
@@ -197,6 +197,40 @@ describe("live EVM wallet application", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Switch to Ethereum to check confirmation.");
     expect(provider.request).not.toHaveBeenCalledWith(expect.objectContaining({ method: "eth_getTransactionReceipt" }));
+  });
+
+
+
+  test("uses a safe fallback when the wallet rejects with accessor-backed error details", async () => {
+    const rejection = {};
+    Object.defineProperties(rejection, {
+      message: { get() { throw new Error("message getter executed"); } },
+      code: { get() { throw new Error("code getter executed"); } },
+    });
+    const provider = createWalletProvider({
+      requestHandlers: { wallet_switchEthereumChain: () => { throw rejection; } },
+    });
+    window.ethereum = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
+    fireEvent.change(screen.getByLabelText("EVM network"), { target: { value: "56" } });
+    expect((await screen.findByRole("alert")).textContent).toContain("Unable to switch EVM network.");
+  });
+
+  test("uses a safe fallback when clipboard rejection details are accessor-backed", async () => {
+    const rejection = {};
+    Object.defineProperty(rejection, "message", {
+      get() { throw new Error("message getter executed"); },
+    });
+    navigator.clipboard.writeText.mockRejectedValueOnce(rejection);
+    const provider = createWalletProvider();
+    window.ethereum = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
+    fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
+    expect((await screen.findByRole("status")).textContent).toContain("Unable to copy wallet address.");
   });
 
 });
