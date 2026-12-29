@@ -158,7 +158,7 @@ describe("live EVM wallet application", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review and send BTC" }));
 
     await waitFor(() => expect(provider.sendBitcoin).toHaveBeenCalledWith(recipient, 100000));
-    expect(await screen.findByText("Payment submitted")).toBeTruthy();
+    expect(await screen.findByText("Payment status")).toBeTruthy();
     expect(screen.getByText(txid)).toBeTruthy();
   });
 
