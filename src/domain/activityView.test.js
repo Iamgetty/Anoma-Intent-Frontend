@@ -224,4 +224,20 @@ describe("buildActivityView", () => {
     expect(getActivityStatusCounts([inheritedStatus], [])).toMatchObject({ all: 1, missing: 1 });
   });
 
+
+
+  test("ignores accessor-backed direction fields without invoking getters", () => {
+    const transaction = { time: "2026-12-22T12:00:00.000Z" };
+    Object.defineProperty(transaction, "from", {
+      get() { throw new Error("from getter executed"); },
+    });
+    Object.defineProperty(transaction, "to", {
+      get() { throw new Error("to getter executed"); },
+    });
+    expect(() => buildActivityView([transaction], [], "all", "newest", "", "", "all", "sent", "alice"))
+      .not.toThrow();
+    expect(buildActivityView([transaction], [], "all", "newest", "", "", "all", "sent", "alice").transactions)
+      .toEqual([]);
+  });
+
 });
