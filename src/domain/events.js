@@ -54,7 +54,14 @@ function cloneMetadataValue(value, eventId, state, depth = 0) {
   if (state.seen.has(value)) throw new IntentEventError("Event metadata cannot contain circular references.", eventId);
   state.seen.add(value);
   if (Array.isArray(value)) {
-    const cloned = value.map((item) => cloneMetadataValue(item, eventId, state, depth + 1));
+    const cloned = [];
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new IntentEventError("Event metadata arrays cannot contain holes or accessor properties.", eventId);
+      }
+      cloned.push(cloneMetadataValue(descriptor.value, eventId, state, depth + 1));
+    }
     state.seen.delete(value);
     return Object.freeze(cloned);
   }
