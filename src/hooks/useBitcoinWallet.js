@@ -91,6 +91,8 @@ export default function useBitcoinWallet() {
       networkRef.current = currentNetwork;
       setAccount(address);
       setNetwork(currentNetwork);
+      setError("");
+      setBalanceError("");
       setTransaction(null);
       await loadBalance(injectedProvider, address);
       if (connectionGeneration !== connectionGenerationRef.current) return null;
