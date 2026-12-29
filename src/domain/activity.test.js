@@ -37,4 +37,22 @@ describe("account activity filtering", () => {
     expect(filterAccountIntents([inheritedIntent], "alice")).toEqual([]);
   });
 
+
+  test("ignores accessor-backed account fields without invoking their getters", () => {
+    const transaction = {};
+    const intent = {};
+    Object.defineProperty(transaction, "from", {
+      enumerable: true,
+      get() { throw new Error("transaction getter executed"); },
+    });
+    Object.defineProperty(intent, "maker", {
+      enumerable: true,
+      get() { throw new Error("intent getter executed"); },
+    });
+    expect(() => filterAccountTransactions([transaction], "alice")).not.toThrow();
+    expect(() => filterAccountIntents([intent], "alice")).not.toThrow();
+    expect(filterAccountTransactions([transaction], "alice")).toEqual([]);
+    expect(filterAccountIntents([intent], "alice")).toEqual([]);
+  });
+
 });
