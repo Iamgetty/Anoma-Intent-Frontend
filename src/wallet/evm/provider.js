@@ -35,6 +35,13 @@ export function normalizeEvmAddress(value) {
   return value;
 }
 
+function walletHasAccount(accounts, expectedAddress) {
+  if (!Array.isArray(accounts)) return false;
+  return accounts.some((account) =>
+    typeof account === "string" && account.toLowerCase() === expectedAddress.toLowerCase()
+  );
+}
+
 function normalizeChainId(value) {
   if (typeof value !== "string" || !/^0x[0-9a-f]+$/i.test(value)) {
     throw new EvmWalletError("Wallet returned an invalid chain ID.", "INVALID_CHAIN_ID");
@@ -116,6 +123,10 @@ export async function readNativeBalance(provider, address) {
     params: [normalizedAddress, "latest"],
   });
   await assertChainUnchanged(provider, chain);
+  const currentAccounts = await provider.request({ method: "eth_accounts" });
+  if (!walletHasAccount(currentAccounts, normalizedAddress)) {
+    throw new EvmWalletError("The balance account is no longer authorized by the connected wallet.", "ACCOUNT_NOT_AUTHORIZED");
+  }
   if (typeof balanceHex !== "string" || !/^0x[0-9a-f]+$/i.test(balanceHex)) {
     throw new EvmWalletError("Wallet returned an invalid native balance.", "INVALID_BALANCE");
   }
@@ -143,6 +154,10 @@ export async function sendNativeTransaction(provider, { from, to, amount }) {
   }
   await assertChainUnchanged(provider, chain);
   const value = parseNativeAmount(amount, chain.nativeCurrency.decimals);
+  const currentAccounts = await provider.request({ method: "eth_accounts" });
+  if (!walletHasAccount(currentAccounts, normalizedFrom)) {
+    throw new EvmWalletError("The sender is no longer authorized by the connected wallet.", "ACCOUNT_NOT_AUTHORIZED");
+  }
   const hash = await provider.request({
     method: "eth_sendTransaction",
     params: [{ from: normalizedFrom, to: normalizedTo, value: `0x${value.toString(16)}` }],
