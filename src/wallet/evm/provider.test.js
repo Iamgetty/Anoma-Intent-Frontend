@@ -203,4 +203,23 @@ describe("EIP-1193 EVM wallet adapter", () => {
     );
   });
 
+  test("enforces uint256 bounds for transaction values and RPC balances", async () => {
+    const maxUint256 = (1n << 256n) - 1n;
+    expect(parseNativeAmount(maxUint256.toString())).toBe(maxUint256);
+    expect(() => parseNativeAmount((maxUint256 + 1n).toString()))
+      .toThrow(/maximum value supported by this network/);
+
+    const validBalanceProvider = createProvider({
+      eth_getBalance: () => `0x${maxUint256.toString(16)}`,
+    });
+    await expect(readNativeBalance(validBalanceProvider, ADDRESS))
+      .resolves.toMatchObject({ balanceWei: maxUint256.toString() });
+
+    const invalidBalanceProvider = createProvider({
+      eth_getBalance: () => `0x${(maxUint256 + 1n).toString(16)}`,
+    });
+    await expect(readNativeBalance(invalidBalanceProvider, ADDRESS))
+      .rejects.toMatchObject({ code: "INVALID_BALANCE" });
+  });
+
 });
