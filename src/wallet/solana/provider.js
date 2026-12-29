@@ -97,7 +97,7 @@ export async function readSolanaBalance(connection, publicKey, commitment = "con
   const lamports = await connection.getBalance(publicKey, commitment);
   const validLamports = typeof lamports === "bigint" ||
     (typeof lamports === "number" && Number.isSafeInteger(lamports)) ||
-    (typeof lamports === "string" && /^(?:0|[1-9]\\d*)$/.test(lamports));
+    (typeof lamports === "string" && /^(?:0|[1-9]\d*)$/.test(lamports));
   if (!validLamports) {
     throw new SolanaWalletError("RPC returned an invalid or imprecise lamport balance.", "INVALID_BALANCE");
   }
