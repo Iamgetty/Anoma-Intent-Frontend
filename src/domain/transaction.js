@@ -59,6 +59,17 @@ export function validateSufficientBalance(transfer, walletBalance, balanceError 
   }
   const token = ownDataValue(transfer, "token");
   const amount = ownDataValue(transfer, "amount");
+  if (typeof token !== "string" || !token.trim()) {
+    throw new IntentValidationError("Transfer is invalid.");
+  }
+  try {
+    if (compareDecimals(amount, "0") <= 0) {
+      throw new IntentValidationError("Transfer amount must be greater than zero.", "amount");
+    }
+  } catch (error) {
+    if (error instanceof IntentValidationError) throw error;
+    throw new IntentValidationError("Transfer is invalid.");
+  }
   const rawAvailable = ownDataValue(balances, token);
   const available = rawAvailable === undefined ? "0" : rawAvailable;
   try {
