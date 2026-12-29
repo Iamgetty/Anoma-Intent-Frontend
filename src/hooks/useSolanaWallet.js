@@ -298,6 +298,7 @@ export default function useSolanaWallet() {
     error,
     hasProvider: Boolean(provider),
     isConnected: Boolean(provider && account && network),
+    isRpcReady: Boolean(connection),
     isConnecting,
     isRefreshing,
     isSubmitting,
