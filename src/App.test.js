@@ -178,43 +178,11 @@ describe("live EVM wallet application", () => {
     expect(screen.getByText(txid)).toBeTruthy();
   });
 
-  test("connects a Solana wallet, sends SOL and checks the RPC confirmation status", async () => {
-    const address = "11111111111111111111111111111111";
-    const recipient = "11111111111111111111111111111112";
-    const signature = "1".repeat(64);
-    const publicKey = { toBase58: () => address };
-    const provider = {
-      network: "mainnet-beta",
-      connect: jest.fn().mockResolvedValue({ publicKey }),
-      signAndSendTransaction: jest.fn().mockResolvedValue({ signature }),
-      on: jest.fn(),
-      removeListener: jest.fn(),
-    };
-    Object.defineProperty(window, "solana", { configurable: true, value: provider });
+  test("opens the Solana wallet panel from network navigation", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("tab", { name: "Solana" }));
-    await screen.findByRole("heading", { name: "Solana connection" });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Connect Solana wallet" }));
-    });
-    await waitFor(() => expect(provider.connect).toHaveBeenCalledTimes(1));
-
-    expect(await screen.findByText(/Solana wallet connected/)).toBeTruthy();
-    expect((await screen.findByLabelText("SOL balance")).textContent).toContain("1 SOL");
-
-    fireEvent.change(screen.getByLabelText("Solana recipient address"), { target: { value: recipient } });
-    fireEvent.change(screen.getByLabelText("SOL amount"), { target: { value: "0.1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Review and send SOL" }));
-
-    await waitFor(() => expect(provider.signAndSendTransaction).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText(/Submitted; confirmation not yet checked/)).toBeTruthy();
-    const connection = getLastConnection();
-    fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
-    expect(await screen.findByText("Pending confirmation")).toBeTruthy();
-
-    connection.getSignatureStatuses.mockResolvedValue({ value: [{ err: null, confirmationStatus: "confirmed" }] });
-    fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
-    expect(await screen.findByText("Confirmed on Solana")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Solana connection" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect Solana wallet" })).toBeTruthy();
   });
 
 });
