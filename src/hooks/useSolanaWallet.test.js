@@ -3,8 +3,10 @@ import useSolanaWallet, { parseSolAmount } from "./useSolanaWallet";
 import { getLastConnection } from "../wallet/solana/connection";
 
 jest.mock("../wallet/solana/connection", () => {
+  const actual = jest.requireActual("../wallet/solana/connection");
   let connection;
   return {
+    ...actual,
     createSolanaConnection: jest.fn(() => {
       connection = {
         getBalance: jest.fn().mockResolvedValue(1000000000),
@@ -16,7 +18,6 @@ jest.mock("../wallet/solana/connection", () => {
       };
       return connection;
     }),
-    normalizeSolanaNetwork: jest.fn((network) => network || "mainnet-beta"),
     getLastConnection: () => connection,
   };
 });
