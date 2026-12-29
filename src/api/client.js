@@ -45,6 +45,10 @@ export function buildApiUrl(path, query = {}, baseUrl = DEFAULT_API_BASE_URL) {
   const normalizedBase = String(baseUrl || "").replace(/\/+$/, "");
   const normalizedPath = String(path || "").replace(/^\/+/, "");
   if (!normalizedBase || !normalizedPath) throw new TypeError("API base URL and endpoint path are required.");
+  if (/[\\\\?#\\u0000-\\u001f]/.test(normalizedPath) ||
+      normalizedPath.split("/").some((segment) => segment === "." || segment === "..")) {
+    throw new TypeError("API endpoint path must not contain traversal segments, query strings, fragments or control characters.");
+  }
   let parsedBase;
   try {
     parsedBase = new URL(normalizedBase);
