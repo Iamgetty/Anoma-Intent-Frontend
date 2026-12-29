@@ -26,4 +26,18 @@ describe("createPortfolioCsv", () => {
     expect(createPortfolioCsv([]).split("\r\n")).toHaveLength(1);
     expect(createPortfolioCsv(null).split("\r\n")).toHaveLength(1);
   });
+
+
+  test("does not execute accessor-backed portfolio fields while exporting", () => {
+    const asset = { symbol: "ETH", amount: "1", priceUsd: "2", valueUsd: "2" };
+    Object.defineProperty(asset, "amount", {
+      enumerable: true,
+      get() { throw new Error("amount getter executed"); },
+    });
+    expect(() => createPortfolioCsv([asset])).not.toThrow();
+    const csv = createPortfolioCsv([asset]);
+    expect(csv).toContain('"ETH","Ethereum","","2","2"');
+    expect(csv).toContain('"invalid_balance"');
+  });
+
 });
