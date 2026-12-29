@@ -1,14 +1,15 @@
-# Anoma Intent Wallet — EVM Frontend
+# Anoma Intent Wallet — Multi-Chain Frontend
 
-A non-custodial React interface for connecting an injected EIP-1193 wallet, reading native-asset balances, submitting native transfers with wallet approval, and checking transaction receipts.
+A non-custodial React interface for connecting injected EVM and Bitcoin wallets, reading native balances, submitting native-asset transfers with wallet approval, and reviewing transaction status.
 
 ## Current application capabilities
 
-- Connects to an injected EVM wallet through `window.ethereum`.
-- Reads the selected account's native balance from the connected network.
-- Supports native-asset transfers only; the wallet presents the transaction and network fee for user approval.
-- Displays the submitted transaction hash and its originating network.
-- Checks transaction receipts on the transaction's original network and verifies that the receipt hash matches the submitted hash.
+- Connects to an injected EVM wallet through `window.ethereum` and an Unisat-compatible Bitcoin wallet through `window.unisat`.
+- Reads the selected EVM account's native balance and the Bitcoin account's confirmed/unconfirmed satoshi balance.
+- Supports native-asset transfers only: EVM native coins and BTC. The wallet presents the transaction and network fee for user approval.
+- Displays submitted EVM transaction hashes and Bitcoin transaction IDs.
+- Checks EVM transaction receipts on the transaction's original network and verifies that the receipt hash matches the submitted hash.
+- Does not claim Bitcoin confirmation from the transaction ID alone; Bitcoin confirmation is checked externally in an explorer.
 - Handles account changes, network changes, unsupported networks and app-level disconnects.
 - Never asks for or stores a seed phrase or private key.
 
@@ -32,6 +33,16 @@ The frontend's current registry is defined in `src/wallet/evm/chains.js`.
 | Mantle | 5000 | MNT |
 
 The application uses the native currency decimals from the chain registry. It does not currently send ERC-20 tokens or interact with smart contracts.
+
+## Bitcoin wallet support
+
+- Uses an Unisat-compatible injected provider at `window.unisat`.
+- Supports `mainnet`, `testnet` / `testnet4`, `signet` and `regtest` network identifiers returned by the wallet.
+- Validates the address against the selected Bitcoin network before reading balances or sending.
+- Parses BTC amounts to satoshis with up to 8 decimal places and checks the Bitcoin supply/satoshi bounds.
+- Displays confirmed and unconfirmed balances separately.
+- The wallet approves each payment. The app displays the returned transaction ID but does not independently verify Bitcoin confirmation.
+- Explorer links are provided for Bitcoin mainnet and testnet; signet and regtest do not currently have an explorer link in the UI.
 
 ## Local development
 
@@ -61,8 +72,10 @@ CI exercises Node.js 18, 20 and 22. Every behavior change should include focused
 ## Repository map
 
 - `src/App.js` — application entry point.
-- `src/components/EvmWalletPanel.js` — wallet connection, native balance, transfer form and transaction status UI.
+- `src/components/EvmWalletPanel.js` — EVM wallet connection, native balance, transfer form and transaction status UI.
+- `src/components/BitcoinWalletPanel.js` — Bitcoin wallet connection, BTC balance and send form.
 - `src/hooks/useEvmWallet.js` — React state and EIP-1193 provider lifecycle.
+- `src/hooks/useBitcoinWallet.js` — Bitcoin account, network, balance and submission state.
 - `src/wallet/evm/chains.js` — supported chain registry.
 - `src/wallet/evm/provider.js` — address, amount, balance, transaction and receipt validation.
 - `src/domain/` — reusable validation, activity, portfolio and CSV domain utilities.
@@ -75,5 +88,5 @@ CI exercises Node.js 18, 20 and 22. Every behavior change should include focused
 - The connected wallet provider is the source for account, chain, balance and receipt data. Provider responses are treated as untrusted and validated before use.
 - Transaction confirmation is user-triggered; the application does not claim a transaction is confirmed merely because a hash was returned.
 - Receipt checks are bound to the original chain and transaction hash.
-- The current application supports native-asset transfers only. ERC-20 transfers, NFTs, swaps, solver execution, intent creation and backend account authentication are not part of the current UI.
+- The current application supports native-asset transfers only: EVM native coins and BTC. ERC-20 transfers, NFTs, swaps, solver execution, intent creation and backend account authentication are not part of the current UI.
 - This frontend is not a custody service, exchange, or substitute for reviewing transaction details before signing.
