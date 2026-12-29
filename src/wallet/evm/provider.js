@@ -143,17 +143,29 @@ export async function sendNativeTransaction(provider, { from, to, amount }) {
   return Object.freeze({ hash, chain });
 }
 
-export async function getTransactionReceipt(provider, transactionHash) {
+export async function getTransactionReceipt(provider, transactionHash, expectedChain) {
   requireProvider(provider);
   if (typeof transactionHash !== "string" || !HASH_PATTERN.test(transactionHash)) {
     throw new EvmWalletError("Enter a valid transaction hash.", "INVALID_TRANSACTION_HASH");
   }
+  if (expectedChain) await assertChainUnchanged(provider, expectedChain);
   const receipt = await provider.request({
     method: "eth_getTransactionReceipt",
     params: [transactionHash],
   });
+  if (expectedChain) await assertChainUnchanged(provider, expectedChain);
   if (receipt !== null && (!receipt || typeof receipt !== "object" || Array.isArray(receipt))) {
     throw new EvmWalletError("Wallet returned an invalid transaction receipt.", "INVALID_RECEIPT");
+  }
+  if (receipt !== null) {
+    const hashDescriptor = Object.getOwnPropertyDescriptor(receipt, "transactionHash");
+    const receiptHash = hashDescriptor && Object.prototype.hasOwnProperty.call(hashDescriptor, "value")
+      ? hashDescriptor.value
+      : undefined;
+    if (typeof receiptHash !== "string" || !HASH_PATTERN.test(receiptHash) ||
+        receiptHash.toLowerCase() !== transactionHash.toLowerCase()) {
+      throw new EvmWalletError("Wallet returned a receipt for a different or unidentified transaction.", "INVALID_RECEIPT");
+    }
   }
   return receipt;
 }
