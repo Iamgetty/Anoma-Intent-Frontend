@@ -172,4 +172,35 @@ describe("EIP-1193 EVM wallet adapter", () => {
     });
   });
 
+
+
+  test("rejects stale account authorization after balance and send preflight", async () => {
+    let balanceAccountRead = 0;
+    const changingBalanceProvider = createProvider({
+      eth_accounts: () => {
+        balanceAccountRead += 1;
+        return balanceAccountRead === 1 ? [ADDRESS] : [RECIPIENT];
+      },
+    });
+    await expect(readNativeBalance(changingBalanceProvider, ADDRESS))
+      .rejects.toMatchObject({ code: "ACCOUNT_NOT_AUTHORIZED" });
+
+    let sendAccountRead = 0;
+    const changingSendProvider = createProvider({
+      eth_accounts: () => {
+        sendAccountRead += 1;
+        return sendAccountRead === 1 ? [ADDRESS] : [RECIPIENT];
+      },
+    });
+    await expect(sendNativeTransaction(changingSendProvider, {
+      from: ADDRESS,
+      to: RECIPIENT,
+      amount: "0.1",
+    })).rejects.toMatchObject({ code: "ACCOUNT_NOT_AUTHORIZED" });
+    expect(sendAccountRead).toBe(2);
+    expect(changingSendProvider.request).not.toHaveBeenCalledWith(
+      expect.objectContaining({ method: "eth_sendTransaction" })
+    );
+  });
+
 });
