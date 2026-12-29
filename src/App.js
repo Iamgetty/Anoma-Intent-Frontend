@@ -97,7 +97,14 @@ function App() {
       validateSufficientBalance(payload, balance, balanceError);
       const data = await sendTransaction(payload);
       if (activeUserRef.current !== requestUser) return;
-      setBalance({ user: requestUser, balances: data.senderBalance.balances });
+      const senderBalanceUser = Object.getOwnPropertyDescriptor(data.senderBalance, "user");
+      if (senderBalanceUser && Object.prototype.hasOwnProperty.call(senderBalanceUser, "value") &&
+          senderBalanceUser.value === requestUser) {
+        setBalance({ user: requestUser, balances: data.senderBalance.balances });
+      } else {
+        // Do not relabel an unattributed snapshot as the active account's balance.
+        refreshBalance();
+      }
       setTxs((prev) => [...prev, data.tx]);
       setAmount("");
       setTransferSuccess("Demo transfer recorded. No on-chain transaction was submitted.");
