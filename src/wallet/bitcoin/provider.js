@@ -8,6 +8,14 @@ const TXID_PATTERN = /^[0-9a-f]{64}$/i;
 const MAX_BTC_SATOSHIS = 21000000n * 100000000n;
 const BECH32_ALPHABET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
 
+function ownDataValue(record, field) {
+  if (!record || typeof record !== "object") return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(record, field);
+  return descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+    ? descriptor.value
+    : undefined;
+}
+
 export class BitcoinWalletError extends Error {
   constructor(message, code = "BITCOIN_WALLET_ERROR", cause) {
     super(message);
@@ -116,16 +124,29 @@ export function parseBtcAmount(amount) {
   return satoshis;
 }
 
-export function formatSatoshis(value) {
+function parseSatoshiValue(value) {
   let satoshis;
   try {
-    satoshis = typeof value === "bigint" ? value : BigInt(value);
+    if (typeof value === "bigint") {
+      satoshis = value;
+    } else if (typeof value === "number" && Number.isSafeInteger(value)) {
+      satoshis = BigInt(value);
+    } else if (typeof value === "string" && /^\d{1,32}$/.test(value)) {
+      satoshis = BigInt(value);
+    } else {
+      throw new TypeError("Invalid satoshi value.");
+    }
   } catch (error) {
     throw new BitcoinWalletError("Wallet returned an invalid satoshi balance.", "INVALID_BALANCE", error);
   }
   if (satoshis < 0n || satoshis > MAX_BTC_SATOSHIS) {
     throw new BitcoinWalletError("Wallet returned an invalid satoshi balance.", "INVALID_BALANCE");
   }
+  return satoshis;
+}
+
+export function formatSatoshis(value) {
+  const satoshis = parseSatoshiValue(value);
   const padded = satoshis.toString().padStart(9, "0");
   const whole = padded.slice(0, -8);
   const fraction = padded.slice(-8).replace(/0+$/, "");
@@ -133,13 +154,8 @@ export function formatSatoshis(value) {
 }
 
 function toSafeSatoshis(value) {
-  let satoshis;
-  try {
-    satoshis = typeof value === "bigint" ? value : BigInt(value);
-  } catch (error) {
-    throw new BitcoinWalletError("Wallet returned an invalid satoshi balance.", "INVALID_BALANCE", error);
-  }
-  if (satoshis < 0n || satoshis > MAX_BTC_SATOSHIS || satoshis > BigInt(Number.MAX_SAFE_INTEGER)) {
+  const satoshis = parseSatoshiValue(value);
+  if (satoshis > BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new BitcoinWalletError("Wallet returned an invalid satoshi balance.", "INVALID_BALANCE");
   }
   return satoshis;
@@ -151,9 +167,11 @@ export async function connectBitcoinWallet(provider) {
   try {
     accounts = await provider.requestAccounts();
   } catch (error) {
+    const message = ownDataValue(error, "message");
+    const code = ownDataValue(error, "code");
     throw new BitcoinWalletError(
-      error && error.message ? error.message : "Bitcoin wallet connection was rejected.",
-      error && error.code === 4001 ? 4001 : "CONNECTION_FAILED",
+      typeof message === "string" && message.trim() ? message : "Bitcoin wallet connection was rejected.",
+      code === 4001 ? 4001 : "CONNECTION_FAILED",
       error
     );
   }
@@ -174,11 +192,17 @@ export async function readBitcoinBalance(provider, expectedAddress) {
   }
   const address = normalizeBitcoinAddress(expectedAddress, network);
   const balance = await provider.getBalance();
-  const confirmed = toSafeSatoshis(balance && balance.confirmed);
-  const unconfirmed = toSafeSatoshis(balance && balance.unconfirmed);
-  const total = balance && balance.total !== undefined
-    ? toSafeSatoshis(balance.total)
-    : confirmed + unconfirmed;
+  if (!balance || typeof balance !== "object" || Array.isArray(balance)) {
+    throw new BitcoinWalletError("Wallet returned an invalid Bitcoin balance.", "INVALID_BALANCE");
+  }
+  const confirmed = toSafeSatoshis(ownDataValue(balance, "confirmed"));
+  const unconfirmed = toSafeSatoshis(ownDataValue(balance, "unconfirmed"));
+  const totalDescriptor = Object.getOwnPropertyDescriptor(balance, "total");
+  if (totalDescriptor && !Object.prototype.hasOwnProperty.call(totalDescriptor, "value")) {
+    throw new BitcoinWalletError("Wallet returned an invalid Bitcoin balance.", "INVALID_BALANCE");
+  }
+  const totalValue = totalDescriptor ? totalDescriptor.value : undefined;
+  const total = totalValue === undefined ? confirmed + unconfirmed : toSafeSatoshis(totalValue);
   const currentNetwork = normalizeBitcoinNetwork(await provider.getNetwork());
   if (currentNetwork !== network) {
     throw new BitcoinWalletError("Wallet network changed during the request. Retry on the selected network.", "NETWORK_CHANGED");
