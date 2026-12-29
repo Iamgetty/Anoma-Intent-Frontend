@@ -134,7 +134,7 @@ export default function SolanaWalletPanel() {
               <p style={{ color: "#94a3b8", fontSize: "12px", lineHeight: 1.5 }}>
                 Your wallet will review and sign the transaction. The app does not store keys or claim confirmation until the RPC reports it.
               </p>
-              <button type="submit" disabled={wallet.isSubmitting || Boolean(wallet.balanceError)}>
+              <button type="submit" disabled={wallet.isSubmitting || wallet.isRefreshing || !wallet.balance || Boolean(wallet.balanceError) || (Boolean(wallet.transaction) && wallet.transactionState !== "confirmed" && wallet.transactionState !== "failed")}>
                 {wallet.isSubmitting ? "Waiting for wallet…" : "Review and send SOL"}
               </button>
             </form>
