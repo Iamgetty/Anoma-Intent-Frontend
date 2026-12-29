@@ -154,6 +154,14 @@ export default function useSolanaWallet() {
       setError("Connect a Solana wallet before sending.");
       return null;
     }
+    if (!balance) {
+      setError("Wait for a verified SOL balance before sending.");
+      return null;
+    }
+    if (transaction && transactionState !== "confirmed" && transactionState !== "failed") {
+      setError("Check the existing transaction before sending another.");
+      return null;
+    }
     setIsSubmitting(true);
     setError("");
     setTransactionError("");
@@ -180,6 +188,7 @@ export default function useSolanaWallet() {
       };
       setTransaction(nextTransaction);
       setTransactionState("submitted");
+      setBalance(null);
       return nextTransaction;
     } catch (sendError) {
       setError(errorMessage(sendError, "SOL transaction was not submitted."));
@@ -187,7 +196,7 @@ export default function useSolanaWallet() {
     } finally {
       setIsSubmitting(false);
     }
-  }, []);
+  }, [balance, transaction, transactionState]);
 
   const refreshTransactionStatus = useCallback(async () => {
     if (!connectionRef.current || !transaction) return "idle";
