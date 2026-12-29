@@ -105,8 +105,12 @@ const MAX_SEARCH_TEXT_LENGTH = 8192;
 function searchableText(record) {
   const fields = [];
   let remaining = MAX_SEARCH_TEXT_LENGTH;
-  for (const value of Object.values(record || {})) {
+  const safeRecord = record && typeof record === "object" ? record : {};
+  for (const key of Object.keys(safeRecord)) {
     if (remaining <= 0) break;
+    const descriptor = Object.getOwnPropertyDescriptor(safeRecord, key);
+    if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) continue;
+    const value = descriptor.value;
     if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") continue;
     const field = String(value).slice(0, Math.min(MAX_SEARCH_FIELD_LENGTH, remaining));
     if (!field) continue;

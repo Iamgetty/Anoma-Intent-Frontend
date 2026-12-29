@@ -726,4 +726,16 @@ describe("ActivityHistory", () => {
     expect(screen.queryByRole("button", { name: "Refresh activity" })).toBeNull();
   });
 
+
+
+  test("does not execute accessor-backed metadata while searching activity", () => {
+    const transaction = { id: "tx-safe", from: "alice", to: "bob", amount: 1, token: "ETH" };
+    Object.defineProperty(transaction, "metadata", {
+      enumerable: true,
+      get() { throw new Error("metadata getter executed"); },
+    });
+    expect(() => render(<ActivityHistory transactions={[transaction]} intents={[]} />)).not.toThrow();
+    expect(screen.getByText("alice → bob")).toBeTruthy();
+  });
+
 });
