@@ -231,4 +231,29 @@ describe("live EVM wallet application", () => {
       .toContain(`https://mempool.space/tx/${txid}`);
   });
 
+
+
+  test("clears stale Bitcoin account state when the provider emits an invalid address", async () => {
+    const address = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+    const listeners = {};
+    const provider = {
+      requestAccounts: jest.fn().mockResolvedValue([address]),
+      getAccounts: jest.fn().mockResolvedValue([address]),
+      getNetwork: jest.fn().mockResolvedValue("livenet"),
+      getBalance: jest.fn().mockResolvedValue({ confirmed: 100000000, unconfirmed: 0, total: 100000000 }),
+      sendBitcoin: jest.fn().mockResolvedValue("d".repeat(64)),
+      on: jest.fn((event, listener) => { listeners[event] = listener; }),
+      removeListener: jest.fn(),
+    };
+    window.unisat = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Bitcoin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Bitcoin wallet" }));
+    await screen.findByText(/Bitcoin wallet connected/);
+
+    act(() => listeners.accountsChanged(["not-a-bitcoin-address"]));
+    expect(screen.queryByText(/Bitcoin wallet connected/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Connect Bitcoin wallet" })).toBeTruthy();
+  });
+
 });
