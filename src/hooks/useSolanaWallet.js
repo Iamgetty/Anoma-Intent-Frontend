@@ -12,8 +12,13 @@ import { createSolanaConnection, normalizeSolanaNetwork } from "../wallet/solana
 
 export function getInjectedSolanaProvider() {
   if (typeof window === "undefined") return null;
-  const provider = window.solana;
-  return provider && typeof provider.connect === "function" ? provider : null;
+  const candidates = [
+    window.phantom && window.phantom.solana,
+    window.solflare,
+    window.backpack && window.backpack.solana,
+    window.solana,
+  ];
+  return candidates.find((provider) => provider && typeof provider.connect === "function") || null;
 }
 
 function errorMessage(error, fallback) {
