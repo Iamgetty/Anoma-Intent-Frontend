@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
 import { getLastConnection } from "./wallet/solana/connection";
 
@@ -193,7 +193,11 @@ describe("live EVM wallet application", () => {
     Object.defineProperty(window, "solana", { configurable: true, value: provider });
     render(<App />);
     fireEvent.click(screen.getByRole("tab", { name: "Solana" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Solana wallet" }));
+    await screen.findByRole("heading", { name: "Solana connection" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Connect Solana wallet" }));
+    });
+    await waitFor(() => expect(provider.connect).toHaveBeenCalledTimes(1));
 
     expect(await screen.findByText(/Solana wallet connected/)).toBeTruthy();
     expect((await screen.findByLabelText("SOL balance")).textContent).toContain("1 SOL");
