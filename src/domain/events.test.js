@@ -8,21 +8,7 @@ const event = (overrides = {}) => ({
   ...overrides,
 
 
-  test("rejects inherited and accessor-backed event identity fields", () => {
-    const inheritedEvent = Object.create({
-      event_id: "evt-inherited",
-      to_status: "validated",
-      occurred_at: "2026-12-22T12:00:00.000Z",
-    });
-    expect(() => applyIntentEvent({}, inheritedEvent)).toThrow(IntentEventError);
 
-    const accessorEvent = Object.defineProperties({}, {
-      event_id: { get() { throw new Error("event id getter executed"); } },
-      to_status: { value: "validated" },
-      occurred_at: { value: "2026-12-22T12:00:00.000Z" },
-    });
-    expect(() => applyIntentEvent({}, accessorEvent)).toThrow(IntentEventError);
-  });
 
 });
 
@@ -168,4 +154,20 @@ describe("intent event application", () => {
     expect(next.event_history.map((item) => item.event_id)).toEqual(["evt-1"]);
   });
 
+
+  test("rejects inherited and accessor-backed event identity fields", () => {
+    const inheritedEvent = Object.create({
+      event_id: "evt-inherited",
+      to_status: "validated",
+      occurred_at: "2026-12-22T12:00:00.000Z",
+    });
+    expect(() => applyIntentEvent({}, inheritedEvent)).toThrow(IntentEventError);
+
+    const accessorEvent = Object.defineProperties({}, {
+      event_id: { get() { throw new Error("event id getter executed"); } },
+      to_status: { value: "validated" },
+      occurred_at: { value: "2026-12-22T12:00:00.000Z" },
+    });
+    expect(() => applyIntentEvent({}, accessorEvent)).toThrow(IntentEventError);
+  });
 });
