@@ -379,4 +379,25 @@ describe("live EVM wallet application", () => {
     expect(document.activeElement).toBe(evmTab);
   });
 
+
+
+  test("does not reconnect after the provider disconnects during an account request", async () => {
+    let resolveAccounts;
+    const provider = createWalletProvider({
+      requestHandlers: {
+        eth_requestAccounts: () => new Promise((resolve) => { resolveAccounts = resolve; }),
+      },
+    });
+    window.ethereum = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await waitFor(() => expect(provider.on).toHaveBeenCalledWith("disconnect", expect.any(Function)));
+
+    act(() => provider.emit("disconnect"));
+    await act(async () => resolveAccounts([ACCOUNT]));
+
+    expect(screen.queryByText("Wallet connected")).toBeNull();
+    expect(screen.getByRole("button", { name: "Connect EVM wallet" })).toBeTruthy();
+  });
+
 });
