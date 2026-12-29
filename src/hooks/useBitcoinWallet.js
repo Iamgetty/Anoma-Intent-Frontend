@@ -132,6 +132,7 @@ export default function useBitcoinWallet() {
     const onAccountsChanged = (accounts) => {
       requestIdRef.current += 1;
       setIsRefreshing(false);
+      setBalanceError("");
       if (!Array.isArray(accounts) || accounts.length === 0) {
         accountRef.current = "";
         setAccount("");
