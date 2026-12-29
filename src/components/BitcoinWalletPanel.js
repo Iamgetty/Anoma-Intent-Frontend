@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { getBitcoinTransactionStatus } from "../wallet/bitcoin/confirmation";
 import useBitcoinWallet from "../hooks/useBitcoinWallet";
 
@@ -39,6 +39,7 @@ export default function BitcoinWalletPanel() {
   const [confirmation, setConfirmation] = useState(null);
   const [isCheckingConfirmation, setIsCheckingConfirmation] = useState(false);
   const [confirmationError, setConfirmationError] = useState("");
+  const confirmationRequestRef = useRef(0);
 
   async function handleSend(event) {
     event.preventDefault();
@@ -71,23 +72,32 @@ export default function BitcoinWalletPanel() {
   const transactionId = wallet.transaction ? wallet.transaction.txid : "";
 
   useEffect(() => {
+    confirmationRequestRef.current += 1;
     setConfirmation(null);
     setConfirmationError("");
+    setIsCheckingConfirmation(false);
+    return () => {
+      confirmationRequestRef.current += 1;
+    };
   }, [transactionId]);
 
   async function checkConfirmation() {
     if (!wallet.transaction) return;
+    const requestId = ++confirmationRequestRef.current;
+    const { txid, network } = wallet.transaction;
     setIsCheckingConfirmation(true);
     setConfirmationError("");
     try {
-      const status = await getBitcoinTransactionStatus(wallet.transaction.txid, wallet.transaction.network);
-      setConfirmation(status);
+      const status = await getBitcoinTransactionStatus(txid, network);
+      if (requestId === confirmationRequestRef.current) setConfirmation(status);
     } catch (error) {
-      setConfirmationError(error && typeof error.message === "string"
-        ? error.message
-        : "Unable to check Bitcoin confirmation.");
+      if (requestId === confirmationRequestRef.current) {
+        setConfirmationError(error && typeof error.message === "string"
+          ? error.message
+          : "Unable to check Bitcoin confirmation.");
+      }
     } finally {
-      setIsCheckingConfirmation(false);
+      if (requestId === confirmationRequestRef.current) setIsCheckingConfirmation(false);
     }
   }
 
