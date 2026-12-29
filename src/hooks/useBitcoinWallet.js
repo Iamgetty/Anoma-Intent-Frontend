@@ -131,36 +131,40 @@ export default function useBitcoinWallet() {
     if (!provider) return undefined;
     const onAccountsChanged = (accounts) => {
       requestIdRef.current += 1;
+      setIsRefreshing(false);
       if (!Array.isArray(accounts) || accounts.length === 0) {
         accountRef.current = "";
         setAccount("");
         setBalance(null);
-        setTransaction(null);
         return;
       }
       try {
         const address = normalizeBitcoinAddress(accounts[0], networkRef.current);
         accountRef.current = address;
         setAccount(address);
-        setTransaction(null);
         loadBalance(provider, address);
       } catch (accountError) {
+        accountRef.current = "";
+        setAccount("");
+        setBalance(null);
         setError(errorMessage(accountError, "Wallet returned an invalid Bitcoin address."));
       }
     };
     const onNetworkChanged = (nextNetwork) => {
       requestIdRef.current += 1;
+      setIsRefreshing(false);
+      setBalanceError("");
       try {
         const normalizedNetwork = normalizeBitcoinNetwork(nextNetwork);
         networkRef.current = normalizedNetwork;
         setNetwork(normalizedNetwork);
         setBalance(null);
-        setTransaction(null);
         if (accountRef.current) {
           const address = normalizeBitcoinAddress(accountRef.current, normalizedNetwork);
           loadBalance(provider, address);
         }
       } catch (networkError) {
+        networkRef.current = "";
         setNetwork("");
         setBalance(null);
         setError(errorMessage(networkError, "Wallet switched to an unsupported Bitcoin network."));
