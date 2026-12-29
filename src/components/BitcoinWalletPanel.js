@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { getBitcoinTransactionStatus } from "../wallet/bitcoin/confirmation";
 import useBitcoinWallet from "../hooks/useBitcoinWallet";
 
 const cardStyle = {
@@ -35,6 +36,9 @@ export default function BitcoinWalletPanel() {
   const [recipient, setRecipient] = useState("");
   const [amount, setAmount] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
+  const [confirmation, setConfirmation] = useState(null);
+  const [isCheckingConfirmation, setIsCheckingConfirmation] = useState(false);
+  const [confirmationError, setConfirmationError] = useState("");
 
   async function handleSend(event) {
     event.preventDefault();
@@ -64,6 +68,28 @@ export default function BitcoinWalletPanel() {
   }
 
   const txExplorer = wallet.transaction && explorerUrl(wallet.transaction.network, wallet.transaction.txid);
+  const transactionId = wallet.transaction ? wallet.transaction.txid : "";
+
+  useEffect(() => {
+    setConfirmation(null);
+    setConfirmationError("");
+  }, [transactionId]);
+
+  async function checkConfirmation() {
+    if (!wallet.transaction) return;
+    setIsCheckingConfirmation(true);
+    setConfirmationError("");
+    try {
+      const status = await getBitcoinTransactionStatus(wallet.transaction.txid, wallet.transaction.network);
+      setConfirmation(status);
+    } catch (error) {
+      setConfirmationError(error && typeof error.message === "string"
+        ? error.message
+        : "Unable to check Bitcoin confirmation.");
+    } finally {
+      setIsCheckingConfirmation(false);
+    }
+  }
 
   return (
     <main style={{ width: "100%", maxWidth: "480px", padding: "24px 18px", boxSizing: "border-box" }}>
@@ -172,11 +198,21 @@ export default function BitcoinWalletPanel() {
 
       {wallet.transaction && (
         <section style={cardStyle} aria-labelledby="bitcoin-transaction-heading">
-          <h2 id="bitcoin-transaction-heading" style={{ marginTop: 0 }}>Payment submitted</h2>
-          <p role="status">Wallet returned a transaction ID. Confirmation has not been verified here.</p>
+          <h2 id="bitcoin-transaction-heading" style={{ marginTop: 0 }}>Payment status</h2>
+          <p role="status">
+            {confirmation && confirmation.state === "confirmed"
+              ? `Confirmed on Bitcoin network${confirmation.blockHeight ? ` · block ${confirmation.blockHeight}` : ""}`
+              : confirmation && confirmation.state === "pending"
+                ? "Not confirmed yet (or not yet indexed by the explorer)."
+                : "Wallet returned a transaction ID. Confirmation has not been checked."}
+          </p>
           <p style={{ overflowWrap: "anywhere", fontSize: "12px" }}>
             <strong>Transaction ID:</strong> {wallet.transaction.txid}
           </p>
+          <button type="button" onClick={checkConfirmation} disabled={isCheckingConfirmation}>
+            {isCheckingConfirmation ? "Checking…" : "Check confirmation"}
+          </button>
+          {confirmationError && <p role="alert" style={{ color: "#fca5a5" }}>{confirmationError}</p>}
           {txExplorer ? (
             <a href={txExplorer} target="_blank" rel="noreferrer" style={{ color: "#93c5fd" }}>
               View on Bitcoin explorer
