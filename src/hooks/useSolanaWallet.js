@@ -239,7 +239,7 @@ export default function useSolanaWallet() {
   }, [balance, transaction, transactionState]);
 
   const refreshTransactionStatus = useCallback(async () => {
-    if (!connectionRef.current || !transaction) return "idle";
+    if (!transaction) return "idle";
     const requestId = ++transactionStatusRequestRef.current;
     const checkedTransaction = transaction;
     setTransactionError("");
@@ -247,6 +247,7 @@ export default function useSolanaWallet() {
       const statusConnection = checkedTransaction.network === networkRef.current
         ? connectionRef.current
         : createSolanaConnection(checkedTransaction.network);
+      if (!statusConnection) return "idle";
       const result = await getSolanaSignatureStatus(statusConnection, checkedTransaction.signature);
       if (requestId !== transactionStatusRequestRef.current) return transactionState;
       setTransactionState(result.state);
