@@ -52,7 +52,13 @@ export default function EvmWalletPanel() {
       await navigator.clipboard.writeText(wallet.account);
       setCopyMessage("Wallet address copied.");
     } catch (error) {
-      setCopyMessage(error && error.message ? error.message : "Unable to copy wallet address.");
+      const descriptor = error && typeof error === "object"
+        ? Object.getOwnPropertyDescriptor(error, "message")
+        : null;
+      const message = descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+        ? descriptor.value
+        : undefined;
+      setCopyMessage(typeof message === "string" && message.trim() ? message : "Unable to copy wallet address.");
     }
   }
 
