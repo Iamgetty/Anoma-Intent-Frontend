@@ -1,0 +1,313 @@
+/* global BigInt */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
+import {
+  connectSolanaWallet,
+  getSolanaSignatureStatus,
+  normalizeSolanaAddress,
+  readSolanaBalance,
+  sendSolanaTransaction,
+} from "../wallet/solana/provider";
+import { createSolanaConnection, normalizeSolanaNetwork } from "../wallet/solana/connection";
+
+export function getInjectedSolanaProvider() {
+  if (typeof window === "undefined") return null;
+  const provider = window.solana;
+  return provider && typeof provider.connect === "function" ? provider : null;
+}
+
+function errorMessage(error, fallback) {
+  return error && typeof error.message === "string" && error.message.trim()
+    ? error.message
+    : fallback;
+}
+
+export function parseSolAmount(amount) {
+  if (typeof amount !== "string" || amount.length > 32 ||
+      !/^(?:0|[1-9]\d*)(?:\.\d{1,9})?$/.test(amount)) {
+    throw new Error("Enter a valid SOL amount with up to 9 decimal places.");
+  }
+  const [whole, fraction = ""] = amount.split(".");
+  const lamports = BigInt(whole) * 1000000000n + BigInt((fraction + "0".repeat(9)).slice(0, 9) || "0");
+  if (lamports <= 0n || lamports > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new Error("SOL amount is outside the safe transaction range.");
+  }
+  return lamports;
+}
+
+function networkFromProvider(provider) {
+  return normalizeSolanaNetwork(provider && provider.network
+    ? provider.network
+    : process.env.REACT_APP_SOLANA_NETWORK || "mainnet-beta");
+}
+
+export default function useSolanaWallet() {
+  const [provider, setProvider] = useState(null);
+  const [account, setAccount] = useState("");
+  const [publicKey, setPublicKey] = useState(null);
+  const [network, setNetwork] = useState("");
+  const [connection, setConnection] = useState(null);
+  const [balance, setBalance] = useState(null);
+  const [balanceError, setBalanceError] = useState("");
+  const [error, setError] = useState("");
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [transaction, setTransaction] = useState(null);
+  const [transactionState, setTransactionState] = useState("idle");
+  const [transactionError, setTransactionError] = useState("");
+  const requestIdRef = useRef(0);
+  const providerRef = useRef(null);
+  const accountRef = useRef("");
+  const publicKeyRef = useRef(null);
+  const connectionRef = useRef(null);
+  const networkRef = useRef("");
+
+  const loadBalance = useCallback(async (rpcConnection, walletPublicKey) => {
+    if (!rpcConnection || !walletPublicKey) return null;
+    const requestId = ++requestIdRef.current;
+    setIsRefreshing(true);
+    setBalanceError("");
+    try {
+      const result = await readSolanaBalance(rpcConnection, walletPublicKey, "confirmed");
+      if (requestId === requestIdRef.current) {
+        setBalance(result);
+        setBalanceError("");
+      }
+      return result;
+    } catch (loadError) {
+      if (requestId === requestIdRef.current) {
+        setBalance(null);
+        setBalanceError(errorMessage(loadError, "Unable to read SOL balance."));
+      }
+      return null;
+    } finally {
+      if (requestId === requestIdRef.current) setIsRefreshing(false);
+    }
+  }, []);
+
+  const refreshBalance = useCallback(() => {
+    return loadBalance(connectionRef.current, publicKeyRef.current);
+  }, [loadBalance]);
+
+  const connect = useCallback(async () => {
+    const injectedProvider = getInjectedSolanaProvider();
+    if (!injectedProvider) {
+      setError("No compatible Solana wallet was detected. Install or unlock Phantom, then try again.");
+      return null;
+    }
+    setIsConnecting(true);
+    setError("");
+    providerRef.current = injectedProvider;
+    setProvider(injectedProvider);
+    try {
+      const connected = await connectSolanaWallet(injectedProvider);
+      const nextNetwork = networkFromProvider(injectedProvider);
+      const nextConnection = createSolanaConnection(nextNetwork);
+      providerRef.current = injectedProvider;
+      accountRef.current = connected.address;
+      publicKeyRef.current = connected.publicKey instanceof PublicKey
+        ? connected.publicKey
+        : new PublicKey(connected.address);
+      networkRef.current = nextNetwork;
+      connectionRef.current = nextConnection;
+      setAccount(connected.address);
+      setPublicKey(publicKeyRef.current);
+      setNetwork(nextNetwork);
+      setConnection(nextConnection);
+      setTransaction(null);
+      setTransactionState("idle");
+      setTransactionError("");
+      await loadBalance(nextConnection, publicKeyRef.current);
+      return connected;
+    } catch (connectError) {
+      setError(errorMessage(connectError, "Unable to connect the Solana wallet."));
+      return null;
+    } finally {
+      setIsConnecting(false);
+    }
+  }, [loadBalance]);
+
+  const disconnect = useCallback(() => {
+    requestIdRef.current += 1;
+    providerRef.current = null;
+    accountRef.current = "";
+    publicKeyRef.current = null;
+    connectionRef.current = null;
+    networkRef.current = "";
+    setProvider(null);
+    setAccount("");
+    setPublicKey(null);
+    setNetwork("");
+    setConnection(null);
+    setBalance(null);
+    setBalanceError("");
+    setError("");
+    setTransaction(null);
+    setTransactionState("idle");
+    setTransactionError("");
+    setIsRefreshing(false);
+  }, []);
+
+  const send = useCallback(async ({ to, amount }) => {
+    if (!providerRef.current || !publicKeyRef.current || !connectionRef.current) {
+      setError("Connect a Solana wallet before sending.");
+      return null;
+    }
+    if (!balance) {
+      setError("Wait for a verified SOL balance before sending.");
+      return null;
+    }
+    if (transaction && transactionState !== "confirmed" && transactionState !== "failed") {
+      setError("Check the existing transaction before sending another.");
+      return null;
+    }
+    setIsSubmitting(true);
+    setError("");
+    setTransactionError("");
+    try {
+      const recipientAddress = normalizeSolanaAddress(to.trim());
+      const recipientPublicKey = new PublicKey(recipientAddress);
+      const lamports = parseSolAmount(amount.trim());
+      const latestBlockhash = await connectionRef.current.getLatestBlockhash("confirmed");
+      const preparedTransaction = new Transaction().add(SystemProgram.transfer({
+        fromPubkey: publicKeyRef.current,
+        toPubkey: recipientPublicKey,
+        lamports: Number(lamports),
+      }));
+      preparedTransaction.feePayer = publicKeyRef.current;
+      preparedTransaction.recentBlockhash = latestBlockhash.blockhash;
+      const result = await sendSolanaTransaction(providerRef.current, preparedTransaction, {
+        preflightCommitment: "confirmed",
+      });
+      const nextTransaction = {
+        signature: result.signature,
+        network: networkRef.current,
+        blockhash: latestBlockhash.blockhash,
+        lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
+      };
+      setTransaction(nextTransaction);
+      setTransactionState("submitted");
+      setBalance(null);
+      return nextTransaction;
+    } catch (sendError) {
+      setError(errorMessage(sendError, "SOL transaction was not submitted."));
+      return null;
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [balance, transaction, transactionState]);
+
+  const refreshTransactionStatus = useCallback(async () => {
+    if (!connectionRef.current || !transaction) return "idle";
+    setTransactionError("");
+    try {
+      const result = await getSolanaSignatureStatus(connectionRef.current, transaction.signature);
+      setTransactionState(result.state);
+      if (result.state === "confirmed") {
+        await loadBalance(connectionRef.current, publicKeyRef.current);
+      }
+      if (result.state === "failed") {
+        setTransactionError("The Solana network reported a failed transaction.");
+      }
+      return result.state;
+    } catch (statusError) {
+      setTransactionError(errorMessage(statusError, "Unable to read Solana transaction status."));
+      return transactionState;
+    }
+  }, [loadBalance, transaction, transactionState]);
+
+  useEffect(() => {
+    if (!provider) return undefined;
+    const onAccountChanged = (accountValue) => {
+      requestIdRef.current += 1;
+      const nextAccount = Array.isArray(accountValue) ? accountValue[0] : accountValue;
+      if (!nextAccount) {
+        accountRef.current = "";
+        publicKeyRef.current = null;
+        setAccount("");
+        setPublicKey(null);
+        setBalance(null);
+        setTransaction(null);
+        setTransactionState("idle");
+        return;
+      }
+      try {
+        const address = normalizeSolanaAddress(typeof nextAccount === "string" ? nextAccount : nextAccount.toBase58());
+        const nextPublicKey = new PublicKey(address);
+        accountRef.current = address;
+        publicKeyRef.current = nextPublicKey;
+        setAccount(address);
+        setPublicKey(nextPublicKey);
+        setTransaction(null);
+        setTransactionState("idle");
+        loadBalance(connectionRef.current, nextPublicKey);
+      } catch (accountError) {
+        setError(errorMessage(accountError, "Wallet returned an invalid Solana account."));
+      }
+    };
+    const onNetworkChanged = (nextNetwork) => {
+      requestIdRef.current += 1;
+      try {
+        const normalizedNetwork = normalizeSolanaNetwork(nextNetwork);
+        const nextConnection = createSolanaConnection(normalizedNetwork);
+        networkRef.current = normalizedNetwork;
+        connectionRef.current = nextConnection;
+        setNetwork(normalizedNetwork);
+        setConnection(nextConnection);
+        setBalance(null);
+        setTransaction(null);
+        setTransactionState("idle");
+        if (publicKeyRef.current) loadBalance(nextConnection, publicKeyRef.current);
+      } catch (networkError) {
+        setNetwork("");
+        setConnection(null);
+        connectionRef.current = null;
+        setBalance(null);
+        setError(errorMessage(networkError, "Wallet switched to an unsupported Solana network."));
+      }
+    };
+    const onDisconnect = () => disconnect();
+    if (typeof provider.on === "function") {
+      provider.on("accountChanged", onAccountChanged);
+      provider.on("accountsChanged", onAccountChanged);
+      provider.on("networkChanged", onNetworkChanged);
+      provider.on("disconnect", onDisconnect);
+    }
+    return () => {
+      if (typeof provider.removeListener === "function") {
+        provider.removeListener("accountChanged", onAccountChanged);
+        provider.removeListener("accountsChanged", onAccountChanged);
+        provider.removeListener("networkChanged", onNetworkChanged);
+        provider.removeListener("disconnect", onDisconnect);
+      } else if (typeof provider.off === "function") {
+        provider.off("accountChanged", onAccountChanged);
+        provider.off("accountsChanged", onAccountChanged);
+        provider.off("networkChanged", onNetworkChanged);
+        provider.off("disconnect", onDisconnect);
+      }
+    };
+  }, [provider, disconnect, loadBalance]);
+
+  return {
+    account,
+    publicKey,
+    network,
+    balance,
+    balanceError,
+    error,
+    hasProvider: Boolean(provider),
+    isConnected: Boolean(provider && account && publicKey && network && connection),
+    isConnecting,
+    isRefreshing,
+    isSubmitting,
+    transaction,
+    transactionState,
+    transactionError,
+    connect,
+    disconnect,
+    refreshBalance,
+    send,
+    refreshTransactionStatus,
+  };
+}
