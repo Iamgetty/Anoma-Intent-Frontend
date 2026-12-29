@@ -16,8 +16,10 @@ export class ApiContractError extends Error {
 }
 
 function ownValue(record, field) {
-  return record && typeof record === "object" && Object.prototype.hasOwnProperty.call(record, field)
-    ? record[field]
+  if (!record || typeof record !== "object") return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(record, field);
+  return descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+    ? descriptor.value
     : undefined;
 }
 
@@ -29,8 +31,9 @@ function requireObject(endpoint, value) {
 }
 
 function rejectErrorEnvelope(endpoint, value) {
-  if (typeof ownValue(value, "error") === "string") {
-    throw new ApiContractError(endpoint, value.error, value);
+  const errorMessage = ownValue(value, "error");
+  if (typeof errorMessage === "string") {
+    throw new ApiContractError(endpoint, errorMessage, value);
   }
   return value;
 }
