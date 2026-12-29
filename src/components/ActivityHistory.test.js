@@ -712,4 +712,18 @@ describe("ActivityHistory", () => {
     expect(screen.queryByText("5 ETH")).toBeNull();
   });
 
+
+  test("does not render retry actions when no retry handler is supplied", () => {
+    render(
+      <ActivityHistory
+        transactions={[]}
+        intents={[]}
+        transactionsError="Transaction feed unavailable"
+        intentsError="Intent feed unavailable"
+      />
+    );
+    expect(screen.queryByRole("button", { name: "Retry activity loading" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Refresh activity" })).toBeNull();
+  });
+
 });
