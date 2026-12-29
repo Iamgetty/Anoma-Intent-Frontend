@@ -88,4 +88,20 @@ describe("portfolio valuation", () => {
     expect(result).toMatchObject({ pricedValueUsd: "0", isComplete: true });
     expect(result.assets[0].allocationPercent).toBeNull();
   });
+
+
+  test("does not execute accessor-backed balance fields during portfolio valuation", () => {
+    const balances = {};
+    Object.defineProperty(balances, "ETH", {
+      enumerable: true,
+      get() { throw new Error("balance getter executed"); },
+    });
+    expect(() => calculatePortfolio(balances, { ethereum: { usd: 3000 } })).not.toThrow();
+    const result = calculatePortfolio(balances, { ethereum: { usd: 3000 } });
+    expect(result.assets).toEqual([
+      { symbol: "ETH", amount: null, priceUsd: null, valueUsd: null, allocationPercent: null },
+    ]);
+    expect(result.invalidSymbols).toEqual(["ETH"]);
+  });
+
 });
