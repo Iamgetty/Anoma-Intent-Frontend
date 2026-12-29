@@ -131,6 +131,7 @@ export default function useBitcoinWallet() {
     if (!provider) return undefined;
     const onAccountsChanged = (accounts) => {
       requestIdRef.current += 1;
+      setIsRefreshing(false);
       if (!Array.isArray(accounts) || accounts.length === 0) {
         accountRef.current = "";
         setAccount("");
@@ -151,6 +152,8 @@ export default function useBitcoinWallet() {
     };
     const onNetworkChanged = (nextNetwork) => {
       requestIdRef.current += 1;
+      setIsRefreshing(false);
+      setBalanceError("");
       try {
         const normalizedNetwork = normalizeBitcoinNetwork(nextNetwork);
         networkRef.current = normalizedNetwork;
