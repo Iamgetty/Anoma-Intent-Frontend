@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import useSolanaWallet, { parseSolAmount } from "./useSolanaWallet";
+import useSolanaWallet, { getInjectedSolanaProvider, parseSolAmount } from "./useSolanaWallet";
 import { Connection, Keypair, SystemProgram, Transaction } from "@solana/web3.js";
 
 
@@ -36,6 +36,9 @@ describe("useSolanaWallet", () => {
   afterEach(() => {
     jest.restoreAllMocks();
     delete window.solana;
+    delete window.phantom;
+    delete window.solflare;
+    delete window.backpack;
   });
 
   test("converts SOL to lamports with exact 9-decimal precision", () => {
@@ -139,6 +142,29 @@ describe("useSolanaWallet", () => {
     expect(result.current.account).toBe("");
     expect(result.current.balance).toBe(null);
     expect(result.current.isConnecting).toBe(false);
+  });
+
+  test("discovers Phantom, Solflare and Backpack injected Solana providers", () => {
+    const phantom = { connect: jest.fn() };
+    const solflare = { connect: jest.fn() };
+    const backpack = { connect: jest.fn() };
+
+    Object.defineProperty(window, "phantom", { configurable: true, value: { solana: phantom } });
+    Object.defineProperty(window, "solflare", { configurable: true, value: solflare });
+    Object.defineProperty(window, "backpack", { configurable: true, value: { solana: backpack } });
+    expect(getInjectedSolanaProvider()).toBe(phantom);
+
+    delete window.phantom;
+    expect(getInjectedSolanaProvider()).toBe(solflare);
+
+    delete window.solflare;
+    expect(getInjectedSolanaProvider()).toBe(backpack);
+  });
+
+  test("ignores incomplete Solana provider objects", () => {
+    Object.defineProperty(window, "phantom", { configurable: true, value: { solana: {} } });
+    Object.defineProperty(window, "solflare", { configurable: true, value: { request: jest.fn() } });
+    expect(getInjectedSolanaProvider()).toBe(null);
   });
 
 });
