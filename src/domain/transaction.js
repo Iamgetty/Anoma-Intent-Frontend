@@ -29,7 +29,13 @@ export function validateTransferInput(input) {
 }
 
 export function validateSwapIntentInput(input) {
-  return createIntent({ ...input, action: "swap" });
+  return createIntent({
+    maker: ownDataValue(input, "maker"),
+    action: "swap",
+    amount: ownDataValue(input, "amount"),
+    from_asset: ownDataValue(input, "from_asset"),
+    to_asset: ownDataValue(input, "to_asset"),
+  });
 }
 
 /**

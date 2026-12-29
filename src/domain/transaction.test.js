@@ -155,4 +155,16 @@ describe("wallet form domain validation", () => {
     )).toThrow("Current balance cannot be verified. Refresh before sending.");
   });
 
+
+
+  test("does not execute accessor-backed fields while projecting swap intent input", () => {
+    const input = Object.defineProperties({}, {
+      maker: { get() { throw new Error("maker getter executed"); } },
+      amount: { value: "1" },
+      from_asset: { value: "ETH" },
+      to_asset: { value: "XAN" },
+    });
+    expect(() => validateSwapIntentInput(input)).toThrow(IntentValidationError);
+  });
+
 });
