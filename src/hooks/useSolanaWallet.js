@@ -102,7 +102,7 @@ export default function useSolanaWallet() {
     setProvider(injectedProvider);
     try {
       const connected = await connectSolanaWallet(injectedProvider);
-      const nextNetwork = networkFromProvider(injectedProvider);
+      const nextNetwork = networkFromProvider(injectedProvider) || "mainnet-beta";
       const nextConnection = createSolanaConnection(nextNetwork);
       providerRef.current = injectedProvider;
       accountRef.current = connected.address;
