@@ -130,4 +130,28 @@ describe("EIP-1193 EVM wallet adapter", () => {
     await expect(getTransactionReceipt(provider, HASH)).resolves.toBeNull();
     expect(provider.request).toHaveBeenCalledWith({ method: "eth_getTransactionReceipt", params: [HASH] });
   });
+
+
+  test("accepts only receipts that identify the requested transaction", async () => {
+    const provider = createProvider({
+      eth_getTransactionReceipt: () => ({ transactionHash: HASH, status: "0x1" }),
+    });
+    await expect(getTransactionReceipt(provider, HASH)).resolves.toMatchObject({ transactionHash: HASH });
+    const mismatched = createProvider({
+      eth_getTransactionReceipt: () => ({ transactionHash: RECIPIENT, status: "0x1" }),
+    });
+    await expect(getTransactionReceipt(mismatched, HASH)).rejects.toMatchObject({ code: "INVALID_RECEIPT" });
+    const missingHash = createProvider({
+      eth_getTransactionReceipt: () => ({ status: "0x1" }),
+    });
+    await expect(getTransactionReceipt(missingHash, HASH)).rejects.toMatchObject({ code: "INVALID_RECEIPT" });
+  });
+
+  test("checks transaction receipts only on the transaction's original chain", async () => {
+    const provider = createProvider({ eth_chainId: () => "0x38" });
+    await expect(getTransactionReceipt(provider, HASH, EVM_CHAINS[0]))
+      .rejects.toMatchObject({ code: "CHAIN_CHANGED" });
+    expect(provider.request).not.toHaveBeenCalledWith(expect.objectContaining({ method: "eth_getTransactionReceipt" }));
+  });
+
 });
