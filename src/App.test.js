@@ -362,4 +362,48 @@ describe("live EVM wallet application", () => {
     }
   });
 
+  test("ignores a late Bitcoin wallet response after disconnect and reconnect", async () => {
+    const address = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+    const recipient = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT";
+    const firstTxid = "f".repeat(64);
+    const secondTxid = "9".repeat(64);
+    let resolveOldSend;
+    const provider = {
+      requestAccounts: jest.fn().mockResolvedValue([address]),
+      getAccounts: jest.fn().mockResolvedValue([address]),
+      getNetwork: jest.fn().mockResolvedValue("livenet"),
+      getBalance: jest.fn().mockResolvedValue({ confirmed: 100000000, unconfirmed: 0, total: 100000000 }),
+      sendBitcoin: jest.fn()
+        .mockImplementationOnce(() => new Promise((resolve) => { resolveOldSend = resolve; }))
+        .mockResolvedValueOnce(secondTxid),
+      on: jest.fn(),
+      removeListener: jest.fn(),
+    };
+    window.unisat = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Bitcoin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Bitcoin wallet" }));
+    await screen.findByText(/Bitcoin wallet connected/);
+
+    fireEvent.change(screen.getByLabelText("Bitcoin recipient address"), { target: { value: recipient } });
+    fireEvent.change(screen.getByLabelText("Bitcoin amount"), { target: { value: "0.001" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review and send BTC" }));
+    await waitFor(() => expect(provider.sendBitcoin).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect this app" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Bitcoin wallet" }));
+    await screen.findByText(/Bitcoin wallet connected/);
+    fireEvent.change(screen.getByLabelText("Bitcoin recipient address"), { target: { value: recipient } });
+    fireEvent.change(screen.getByLabelText("Bitcoin amount"), { target: { value: "0.002" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review and send BTC" }));
+    expect(await screen.findByText(secondTxid)).toBeTruthy();
+
+    await act(async () => {
+      resolveOldSend(firstTxid);
+    });
+
+    expect(screen.getByText(secondTxid)).toBeTruthy();
+    expect(screen.queryByText(firstTxid)).toBeNull();
+  });
+
 });
