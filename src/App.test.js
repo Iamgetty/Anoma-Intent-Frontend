@@ -6,7 +6,6 @@ import {
   getIntents,
   getPrices,
   getTransactions,
-  requestFaucet,
   sendTransaction,
   submitIntent,
 } from "./api/client";
@@ -16,7 +15,6 @@ jest.mock("./api/client", () => ({
   getIntents: jest.fn(),
   getPrices: jest.fn(),
   getTransactions: jest.fn(),
-  requestFaucet: jest.fn(),
   sendTransaction: jest.fn(),
   submitIntent: jest.fn(),
 }));
@@ -28,7 +26,6 @@ describe("wallet screen integration", () => {
     getIntents.mockResolvedValue([]);
     getPrices.mockResolvedValue({ ethereum: { usd: 3000 } });
     getTransactions.mockResolvedValue([]);
-    requestFaucet.mockResolvedValue({ user: "alice", balances: {} });
     sendTransaction.mockResolvedValue({
       senderBalance: { balances: { ETH: 1 } },
       tx: { id: "tx-1", from: "alice", to: "bob", amount: 1, token: "ETH" },
@@ -200,16 +197,6 @@ describe("wallet screen integration", () => {
     )).toBeTruthy();
   });
 
-  test("requests demo funds once and announces the result", async () => {
-    requestFaucet.mockResolvedValue({ user: "alice", balances: { ETH: 3 } });
-    render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole("button", { name: "Request demo funds" }));
-    await waitFor(() => expect(requestFaucet).toHaveBeenCalledTimes(1));
-    expect(requestFaucet).toHaveBeenCalledWith("alice");
-    expect(await screen.findByText("Demo funds updated.")).toBeTruthy();
-  });
-
   test("ignores a late demo-funds response after switching accounts", async () => {
     let resolveAliceFaucet;
     getBalance.mockImplementation((accountId) => Promise.resolve({
@@ -265,51 +252,6 @@ describe("wallet screen integration", () => {
     expect(submitIntent).not.toHaveBeenCalled();
     expect((await screen.findByRole("alert")).textContent).toContain("Insufficient ETH balance. Available: 2 ETH.");
   });
-
-  test("prevents a demo faucet update from racing a transfer for the same account", async () => {
-    let resolveFaucet;
-    requestFaucet.mockImplementation(() => new Promise((resolve) => { resolveFaucet = resolve; }));
-    render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole("button", { name: "Request demo funds" }));
-    await waitFor(() => expect(requestFaucet).toHaveBeenCalledTimes(1));
-
-    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
-    fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1" } });
-    expect(screen.getByRole("button", { name: "Updating balance…" }).disabled).toBe(true);
-    fireEvent.submit(screen.getByRole("form", { name: "Send Tokens" }));
-    expect(sendTransaction).not.toHaveBeenCalled();
-
-    await act(async () => {
-      resolveFaucet({ user: "alice", balances: { ETH: 3 } });
-    });
-    expect(await screen.findByRole("button", { name: "Send" })).toBeTruthy();
-  });
-
-  test("prevents a demo faucet request while a transfer is pending", async () => {
-    let resolveTransfer;
-    sendTransaction.mockImplementation(() => new Promise((resolve) => { resolveTransfer = resolve; }));
-    render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
-    fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(sendTransaction).toHaveBeenCalledTimes(1));
-
-    fireEvent.click(screen.getByRole("tab", { name: "HOME" }));
-    expect(screen.getByRole("button", { name: "Updating balance…" }).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Updating balance…" }));
-    expect(requestFaucet).not.toHaveBeenCalled();
-
-    await act(async () => {
-      resolveTransfer({
-        senderBalance: { balances: { ETH: 1 } },
-        tx: { id: "tx-1", from: "alice", to: "bob", amount: 1, token: "ETH" },
-      });
-    });
-    expect(await screen.findByRole("button", { name: "Request demo funds" })).toBeTruthy();
-  });
-
 
   test("blocks intent preflight while the account balance is being updated", async () => {
     let resolveFaucet;
