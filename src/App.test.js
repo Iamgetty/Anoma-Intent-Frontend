@@ -443,4 +443,44 @@ describe("live EVM wallet application", () => {
     expect(screen.getByRole("button", { name: "Connect EVM wallet" })).toBeTruthy();
   });
 
+
+
+  test("clears the EVM account error after a valid account event recovers the connection", async () => {
+    const provider = createWalletProvider();
+    window.ethereum = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
+
+    act(() => provider.emit("accountsChanged", ["not-an-ethereum-address"]));
+    expect(screen.getByRole("alert").textContent).toContain("invalid account");
+    act(() => provider.emit("accountsChanged", [ACCOUNT]));
+    await screen.findByText("Wallet connected");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("clears the Bitcoin account error after a valid account event recovers the connection", async () => {
+    const address = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+    const listeners = {};
+    window.unisat = {
+      requestAccounts: jest.fn().mockResolvedValue([address]),
+      getAccounts: jest.fn().mockResolvedValue([address]),
+      getNetwork: jest.fn().mockResolvedValue("livenet"),
+      getBalance: jest.fn().mockResolvedValue({ confirmed: 100000000, unconfirmed: 0, total: 100000000 }),
+      sendBitcoin: jest.fn().mockResolvedValue("b".repeat(64)),
+      on: jest.fn((event, listener) => { listeners[event] = listener; }),
+      removeListener: jest.fn(),
+    };
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Bitcoin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Bitcoin wallet" }));
+    await screen.findByText(/Bitcoin wallet connected/);
+
+    act(() => listeners.accountsChanged(["not-a-bitcoin-address"]));
+    expect(screen.getByRole("alert").textContent).toContain("invalid Bitcoin address");
+    act(() => listeners.accountsChanged([address]));
+    await screen.findByText(/Bitcoin wallet connected/);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
 });
