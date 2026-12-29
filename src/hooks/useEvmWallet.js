@@ -134,9 +134,6 @@ export default function useEvmWallet() {
         setBalance(null);
         setBalanceError("");
         setIsRefreshingBalance(false);
-        setTransaction(null);
-        setTransactionState("idle");
-        setTransactionError("");
         return false;
       }
       const nextAccount = normalizeEvmAddress(accounts[0]);
@@ -149,9 +146,6 @@ export default function useEvmWallet() {
       setProvider(walletProvider);
       setAccount(nextAccount);
       setChain(actualChain);
-      setTransaction(null);
-      setTransactionState("idle");
-      setTransactionError("");
       await loadBalance(walletProvider, nextAccount);
       return true;
     } catch (switchError) {
@@ -194,12 +188,19 @@ export default function useEvmWallet() {
     if (!providerRef.current || !transaction) return "idle";
     setTransactionError("");
     try {
-      const receipt = await getTransactionReceipt(providerRef.current, transaction.hash);
+      const currentChain = getEvmChain(await providerRef.current.request({ method: "eth_chainId" }));
+      if (!currentChain || currentChain.chainId !== transaction.chain.chainId) {
+        setTransactionError(`Switch to ${transaction.chain.name} to check confirmation.`);
+        return transactionState;
+      }
+      const receipt = await getTransactionReceipt(providerRef.current, transaction.hash, transaction.chain);
       if (!receipt) {
         setTransactionState("pending");
         return "pending";
       }
-      const status = typeof receipt.status === "string" ? receipt.status.toLowerCase() : "";
+      const statusDescriptor = Object.getOwnPropertyDescriptor(receipt, "status");
+      const status = statusDescriptor && Object.prototype.hasOwnProperty.call(statusDescriptor, "value") &&
+        typeof statusDescriptor.value === "string" ? statusDescriptor.value.toLowerCase() : "";
       if (status === "0x1" || status === "0x01") {
         setTransactionState("confirmed");
         await loadBalance(providerRef.current, accountRef.current);
@@ -236,9 +237,6 @@ export default function useEvmWallet() {
         const nextAccount = normalizeEvmAddress(accounts[0]);
         accountRef.current = nextAccount;
         setAccount(nextAccount);
-        setTransaction(null);
-        setTransactionState("idle");
-        setTransactionError("");
         loadBalance(provider, nextAccount);
       } catch (accountError) {
         setError(getErrorMessage(accountError, "Wallet returned an invalid account."));
@@ -250,9 +248,6 @@ export default function useEvmWallet() {
       const nextChain = getEvmChain(chainId);
       setChain(nextChain);
       setBalance(null);
-      setTransaction(null);
-      setTransactionState("idle");
-      setTransactionError("");
       if (!nextChain) {
         setBalanceError("This EVM network is not currently supported.");
         return;
