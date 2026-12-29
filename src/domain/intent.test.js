@@ -98,4 +98,17 @@ describe("intent domain", () => {
     expect(() => createIntent(inheritedIntent)).toThrow(IntentValidationError);
   });
 
+
+
+  test("ignores accessor-backed intent fields without executing getters", () => {
+    const input = Object.defineProperties({}, {
+      maker: { get() { throw new Error("maker getter executed"); } },
+      action: { value: "swap" },
+      amount: { value: 1 },
+      from_asset: { value: "ETH" },
+      to_asset: { value: "XAN" },
+    });
+    expect(() => createIntent(input)).toThrow(IntentValidationError);
+  });
+
 });
