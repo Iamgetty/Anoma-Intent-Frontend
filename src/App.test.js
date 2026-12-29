@@ -234,4 +234,59 @@ describe("live EVM wallet application", () => {
     expect(await screen.findByText("Unable to copy wallet address.")).toBeTruthy();
   });
 
+
+
+  test("preserves submitted Bitcoin transaction details when the wallet network changes", async () => {
+    const address = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+    const recipient = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT";
+    const txid = "c".repeat(64);
+    const listeners = {};
+    const provider = {
+      requestAccounts: jest.fn().mockResolvedValue([address]),
+      getAccounts: jest.fn().mockResolvedValue([address]),
+      getNetwork: jest.fn().mockResolvedValue("livenet"),
+      getBalance: jest.fn().mockResolvedValue({ confirmed: 100000000, unconfirmed: 0, total: 100000000 }),
+      sendBitcoin: jest.fn().mockResolvedValue(txid),
+      on: jest.fn((event, listener) => { listeners[event] = listener; }),
+      removeListener: jest.fn(),
+    };
+    window.unisat = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Bitcoin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Bitcoin wallet" }));
+    await screen.findByText(/Bitcoin wallet connected/);
+    fireEvent.change(screen.getByLabelText("Bitcoin recipient address"), { target: { value: recipient } });
+    fireEvent.change(screen.getByLabelText("Bitcoin amount"), { target: { value: "0.001" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review and send BTC" }));
+    await screen.findByText("Payment submitted");
+
+    act(() => listeners.networkChanged("testnet"));
+    expect(screen.getByText(txid)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View on Bitcoin explorer" }).href)
+      .toContain(`https://mempool.space/tx/${txid}`);
+  });
+
+  test("clears stale Bitcoin account state when the provider emits an invalid address", async () => {
+    const address = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+    const listeners = {};
+    const provider = {
+      requestAccounts: jest.fn().mockResolvedValue([address]),
+      getAccounts: jest.fn().mockResolvedValue([address]),
+      getNetwork: jest.fn().mockResolvedValue("livenet"),
+      getBalance: jest.fn().mockResolvedValue({ confirmed: 100000000, unconfirmed: 0, total: 100000000 }),
+      sendBitcoin: jest.fn().mockResolvedValue("d".repeat(64)),
+      on: jest.fn((event, listener) => { listeners[event] = listener; }),
+      removeListener: jest.fn(),
+    };
+    window.unisat = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Bitcoin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Bitcoin wallet" }));
+    await screen.findByText(/Bitcoin wallet connected/);
+
+    act(() => listeners.accountsChanged(["not-a-bitcoin-address"]));
+    expect(screen.queryByText(/Bitcoin wallet connected/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Connect Bitcoin wallet" })).toBeTruthy();
+  });
+
 });
