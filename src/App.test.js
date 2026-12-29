@@ -59,7 +59,7 @@ describe("live EVM wallet application", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
     expect(await screen.findByText("Wallet connected")).toBeTruthy();
-    expect(await screen.findByLabelText("Native balance")).toHaveTextContent("0.1 ETH");
+    expect((await screen.findByLabelText("Native balance")).textContent).toContain("0.1 ETH");
     expect(provider.request).toHaveBeenCalledWith({ method: "eth_requestAccounts" });
     expect(provider.request).toHaveBeenCalledWith({ method: "eth_getBalance", params: [ACCOUNT, "latest"] });
   });
