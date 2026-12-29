@@ -158,6 +158,7 @@ export default function useBitcoinWallet() {
         accountRef.current = "";
         setAccount("");
         setBalance(null);
+        setError("");
         return;
       }
       try {
