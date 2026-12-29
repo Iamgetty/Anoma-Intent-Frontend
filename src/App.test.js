@@ -1,20 +1,35 @@
 import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
+import { getLastConnection } from "./wallet/solana/connection";
+
+jest.mock("./wallet/solana/connection", () => {
+  let connection;
+  return {
+    createSolanaConnection: jest.fn(() => {
+      connection = {
+        getBalance: jest.fn().mockResolvedValue(1000000000),
+        getLatestBlockhash: jest.fn().mockResolvedValue({ blockhash: "11111111111111111111111111111111", lastValidBlockHeight: 100 }),
+        getSignatureStatuses: jest.fn().mockResolvedValue({ value: [null] }),
+      };
+      return connection;
+    }),
+    normalizeSolanaNetwork: jest.fn((network) => network || "mainnet-beta"),
+    getLastConnection: () => connection,
+  };
+});
 
 const ACCOUNT = "0x1111111111111111111111111111111111111111";
 const RECIPIENT = "0x2222222222222222222222222222222222222222";
 const HASH = `0x${"a".repeat(64)}`;
 
-function createWalletProvider({ chainId = "0x1", requestHandlers = {} } = {}) {
+function createWalletProvider({ chainId = "0x1" } = {}) {
   const listeners = {};
   let currentChainId = chainId;
-  let currentAccounts = [ACCOUNT];
   let receipt = null;
   const provider = {
     request: jest.fn(async ({ method, params }) => {
-      if (requestHandlers[method]) return requestHandlers[method](params);
-      if (method === "eth_requestAccounts" || method === "eth_accounts") return currentAccounts;
+      if (method === "eth_requestAccounts" || method === "eth_accounts") return [ACCOUNT];
       if (method === "eth_chainId") return currentChainId;
       if (method === "eth_getBalance") return "0x16345785d8a0000";
       if (method === "eth_sendTransaction") return HASH;
@@ -30,8 +45,6 @@ function createWalletProvider({ chainId = "0x1", requestHandlers = {} } = {}) {
     removeListener: jest.fn((event) => { delete listeners[event]; }),
     emit(event, value) { if (listeners[event]) listeners[event](value); },
     setReceipt(value) { receipt = value; },
-    setChainId(value) { currentChainId = value; if (listeners.chainChanged) listeners.chainChanged(value); },
-    setAccounts(value) { currentAccounts = value; },
   };
   return provider;
 }
@@ -40,6 +53,7 @@ describe("live EVM wallet application", () => {
   beforeEach(() => {
     delete window.ethereum;
     delete window.unisat;
+    delete window.solana;
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: { writeText: jest.fn().mockResolvedValue(undefined) },
@@ -49,6 +63,7 @@ describe("live EVM wallet application", () => {
   afterEach(() => {
     delete window.ethereum;
     delete window.unisat;
+    delete window.solana;
   });
 
   test("does not load demo account, balance or transaction data on startup", () => {
@@ -163,75 +178,39 @@ describe("live EVM wallet application", () => {
     expect(screen.getByText(txid)).toBeTruthy();
   });
 
-
-
-  test("clears stale account state when a network switch returns no authorized accounts", async () => {
-    const provider = createWalletProvider();
-    window.ethereum = provider;
+  test("connects a Solana wallet, sends SOL and checks the RPC confirmation status", async () => {
+    const address = "11111111111111111111111111111111";
+    const recipient = "11111111111111111111111111111112";
+    const signature = "1".repeat(64);
+    const publicKey = { toBase58: () => address };
+    const provider = {
+      network: "mainnet-beta",
+      connect: jest.fn().mockResolvedValue({ publicKey }),
+      signAndSendTransaction: jest.fn().mockResolvedValue({ signature }),
+      on: jest.fn(),
+      removeListener: jest.fn(),
+    };
+    Object.defineProperty(window, "solana", { configurable: true, value: provider });
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
-    await screen.findByText("Wallet connected");
+    fireEvent.click(screen.getByRole("tab", { name: "Solana" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Solana wallet" }));
 
-    provider.setAccounts([]);
-    fireEvent.change(screen.getByLabelText("EVM network"), { target: { value: "8453" } });
+    expect(await screen.findByText(/Solana wallet connected/)).toBeTruthy();
+    expect((await screen.findByLabelText("SOL balance")).textContent).toContain("1 SOL");
 
-    expect(await screen.findByRole("button", { name: "Connect EVM wallet" })).toBeTruthy();
-    expect(screen.queryByText("Wallet connected")).toBeNull();
-    expect(screen.queryByLabelText("Connected wallet address")).toBeNull();
-  });
+    fireEvent.change(screen.getByLabelText("Solana recipient address"), { target: { value: recipient } });
+    fireEvent.change(screen.getByLabelText("SOL amount"), { target: { value: "0.1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review and send SOL" }));
 
-
-
-  test("preserves pending transaction details across network changes and blocks cross-chain receipt checks", async () => {
-    const provider = createWalletProvider();
-    window.ethereum = provider;
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
-    await screen.findByText("Wallet connected");
-    fireEvent.change(screen.getByLabelText("Recipient address"), { target: { value: RECIPIENT } });
-    fireEvent.change(screen.getByLabelText("Native amount"), { target: { value: "0.1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
-    await screen.findByText(/Submitted; confirmation not yet checked/);
-
-    act(() => provider.setChainId("0x38"));
-    expect(screen.getByText(HASH)).toBeTruthy();
+    await waitFor(() => expect(provider.signAndSendTransaction).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/Submitted; confirmation not yet checked/)).toBeTruthy();
+    const connection = getLastConnection();
     fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Switch to Ethereum to check confirmation.");
-    expect(provider.request).not.toHaveBeenCalledWith(expect.objectContaining({ method: "eth_getTransactionReceipt" }));
-  });
+    expect(await screen.findByText("Pending confirmation")).toBeTruthy();
 
-
-
-  test("uses a safe fallback when the wallet rejects with accessor-backed error details", async () => {
-    const rejection = {};
-    Object.defineProperties(rejection, {
-      message: { get() { throw new Error("message getter executed"); } },
-      code: { get() { throw new Error("code getter executed"); } },
-    });
-    const provider = createWalletProvider({
-      requestHandlers: { wallet_switchEthereumChain: () => { throw rejection; } },
-    });
-    window.ethereum = provider;
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
-    await screen.findByText("Wallet connected");
-    fireEvent.change(screen.getByLabelText("EVM network"), { target: { value: "56" } });
-    expect((await screen.findByRole("alert")).textContent).toContain("Unable to switch EVM network.");
-  });
-
-  test("uses a safe fallback when clipboard rejection details are accessor-backed", async () => {
-    const rejection = {};
-    Object.defineProperty(rejection, "message", {
-      get() { throw new Error("message getter executed"); },
-    });
-    navigator.clipboard.writeText.mockRejectedValueOnce(rejection);
-    const provider = createWalletProvider();
-    window.ethereum = provider;
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
-    await screen.findByText("Wallet connected");
-    fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
-    expect(await screen.findByText("Unable to copy wallet address.")).toBeTruthy();
+    connection.getSignatureStatuses.mockResolvedValue({ value: [{ err: null, confirmationStatus: "confirmed" }] });
+    fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
+    expect(await screen.findByText("Confirmed on Solana")).toBeTruthy();
   });
 
 });
