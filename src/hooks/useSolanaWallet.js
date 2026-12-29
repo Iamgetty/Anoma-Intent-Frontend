@@ -63,6 +63,7 @@ export default function useSolanaWallet() {
   const [transactionError, setTransactionError] = useState("");
   const requestIdRef = useRef(0);
   const connectionGenerationRef = useRef(0);
+  const transactionStatusRequestRef = useRef(0);
   const providerRef = useRef(null);
   const accountRef = useRef("");
   const publicKeyRef = useRef(null);
@@ -98,6 +99,7 @@ export default function useSolanaWallet() {
 
   const connect = useCallback(async () => {
     const connectionGeneration = ++connectionGenerationRef.current;
+    transactionStatusRequestRef.current += 1;
     requestIdRef.current += 1;
     const injectedProvider = getInjectedSolanaProvider();
     if (!injectedProvider) {
@@ -142,6 +144,7 @@ export default function useSolanaWallet() {
 
   const disconnect = useCallback(() => {
     connectionGenerationRef.current += 1;
+    transactionStatusRequestRef.current += 1;
     requestIdRef.current += 1;
     providerRef.current = null;
     accountRef.current = "";
@@ -176,6 +179,7 @@ export default function useSolanaWallet() {
       setError("Check the existing transaction before sending another.");
       return null;
     }
+    transactionStatusRequestRef.current += 1;
     setIsSubmitting(true);
     setError("");
     setTransactionError("");
@@ -214,19 +218,24 @@ export default function useSolanaWallet() {
 
   const refreshTransactionStatus = useCallback(async () => {
     if (!connectionRef.current || !transaction) return "idle";
+    const requestId = ++transactionStatusRequestRef.current;
+    const checkedTransaction = transaction;
     setTransactionError("");
     try {
-      const result = await getSolanaSignatureStatus(connectionRef.current, transaction.signature);
+      const result = await getSolanaSignatureStatus(connectionRef.current, checkedTransaction.signature);
+      if (requestId !== transactionStatusRequestRef.current) return transactionState;
       setTransactionState(result.state);
       if (result.state === "confirmed") {
         await loadBalance(connectionRef.current, publicKeyRef.current);
       }
-      if (result.state === "failed") {
+      if (result.state === "failed" && requestId === transactionStatusRequestRef.current) {
         setTransactionError("The Solana network reported a failed transaction.");
       }
       return result.state;
     } catch (statusError) {
-      setTransactionError(errorMessage(statusError, "Unable to read Solana transaction status."));
+      if (requestId === transactionStatusRequestRef.current) {
+        setTransactionError(errorMessage(statusError, "Unable to read Solana transaction status."));
+      }
       return transactionState;
     }
   }, [loadBalance, transaction, transactionState]);
@@ -234,6 +243,7 @@ export default function useSolanaWallet() {
   useEffect(() => {
     if (!provider) return undefined;
     const onAccountChanged = (accountValue) => {
+      transactionStatusRequestRef.current += 1;
       requestIdRef.current += 1;
       const nextAccount = Array.isArray(accountValue) ? accountValue[0] : accountValue;
       if (!nextAccount) {
@@ -261,6 +271,7 @@ export default function useSolanaWallet() {
       }
     };
     const onNetworkChanged = (nextNetwork) => {
+      transactionStatusRequestRef.current += 1;
       requestIdRef.current += 1;
       try {
         const normalizedNetwork = normalizeSolanaNetwork(nextNetwork);
