@@ -278,7 +278,8 @@ export default function useEvmWallet() {
       setChain(nextChain);
       setBalance(null);
       if (!nextChain) {
-        setBalanceError("This EVM network is not currently supported.");
+        setError("This EVM network is not currently supported.");
+        setBalanceError("");
         return;
       }
       setError("");
