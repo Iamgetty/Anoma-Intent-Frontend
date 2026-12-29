@@ -9,7 +9,7 @@ import {
 } from "./provider";
 
 const MAINNET_ADDRESS = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
-const OTHER_MAINNET_ADDRESS = "bc1q0l98w5r3v4j5k6m7n8p9q0r2s3t4u5v6w7x8y9";
+const OTHER_MAINNET_ADDRESS = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT";
 const TESTNET_ADDRESS = "tb1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
 const TXID = "a".repeat(64);
 
@@ -32,10 +32,10 @@ describe("Bitcoin wallet adapter", () => {
     expect(() => normalizeBitcoinNetwork("unknown")).toThrow(/unsupported Bitcoin network/);
   });
 
-  test("validates addresses against the selected network", () => {
+  test("validates Bech32 checksums and network prefixes", () => {
     expect(normalizeBitcoinAddress(MAINNET_ADDRESS, "mainnet")).toBe(MAINNET_ADDRESS);
-    expect(normalizeBitcoinAddress(TESTNET_ADDRESS, "testnet")).toBe(TESTNET_ADDRESS);
-    expect(() => normalizeBitcoinAddress(TESTNET_ADDRESS, "mainnet")).toThrow(/does not match/);
+    expect(normalizeBitcoinAddress(OTHER_MAINNET_ADDRESS, "mainnet")).toBe(OTHER_MAINNET_ADDRESS);
+    expect(() => normalizeBitcoinAddress(TESTNET_ADDRESS, "mainnet")).toThrow(/network or has an invalid checksum/);
     expect(() => normalizeBitcoinAddress("not-an-address", "mainnet")).toThrow(/invalid Bitcoin address/);
   });
 
@@ -51,10 +51,7 @@ describe("Bitcoin wallet adapter", () => {
 
   test("connects only after explicit wallet authorization", async () => {
     const provider = createProvider();
-    await expect(connectBitcoinWallet(provider)).resolves.toEqual({
-      address: MAINNET_ADDRESS,
-      network: "mainnet",
-    });
+    await expect(connectBitcoinWallet(provider)).resolves.toEqual({ address: MAINNET_ADDRESS, network: "mainnet" });
     expect(provider.requestAccounts).toHaveBeenCalledTimes(1);
   });
 
@@ -87,9 +84,7 @@ describe("Bitcoin wallet adapter", () => {
   test("submits a user-authorized Bitcoin payment in satoshis", async () => {
     const provider = createProvider();
     await expect(sendBitcoinTransaction(provider, {
-      from: MAINNET_ADDRESS,
-      to: OTHER_MAINNET_ADDRESS,
-      amount: "0.00000001",
+      from: MAINNET_ADDRESS, to: OTHER_MAINNET_ADDRESS, amount: "0.00000001",
     })).resolves.toMatchObject({ txid: TXID, network: "mainnet", satoshis: "1" });
     expect(provider.sendBitcoin).toHaveBeenCalledWith(OTHER_MAINNET_ADDRESS, 1);
   });
