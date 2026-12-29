@@ -1,229 +1,130 @@
 import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
-import {
-  getBalance,
-  getIntents,
-  getPrices,
-  getTransactions,
-  sendTransaction,
-  submitIntent,
-} from "./api/client";
 
-jest.mock("./api/client", () => ({
-  getBalance: jest.fn(),
-  getIntents: jest.fn(),
-  getPrices: jest.fn(),
-  getTransactions: jest.fn(),
-  sendTransaction: jest.fn(),
-  submitIntent: jest.fn(),
-}));
+const ACCOUNT = "0x1111111111111111111111111111111111111111";
+const RECIPIENT = "0x2222222222222222222222222222222222222222";
+const HASH = `0x${"a".repeat(64)}`;
 
-describe("wallet screen integration", () => {
+function createWalletProvider({ chainId = "0x1" } = {}) {
+  const listeners = {};
+  let currentChainId = chainId;
+  let receipt = null;
+  const provider = {
+    request: jest.fn(async ({ method, params }) => {
+      if (method === "eth_requestAccounts" || method === "eth_accounts") return [ACCOUNT];
+      if (method === "eth_chainId") return currentChainId;
+      if (method === "eth_getBalance") return "0x16345785d8a0000";
+      if (method === "eth_sendTransaction") return HASH;
+      if (method === "eth_getTransactionReceipt") return receipt;
+      if (method === "wallet_switchEthereumChain") {
+        currentChainId = params[0].chainId;
+        if (listeners.chainChanged) listeners.chainChanged(currentChainId);
+        return null;
+      }
+      throw new Error(`Unexpected provider method: ${method}`);
+    }),
+    on: jest.fn((event, listener) => { listeners[event] = listener; }),
+    removeListener: jest.fn((event) => { delete listeners[event]; }),
+    emit(event, value) { if (listeners[event]) listeners[event](value); },
+    setReceipt(value) { receipt = value; },
+  };
+  return provider;
+}
+
+describe("live EVM wallet application", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    getBalance.mockResolvedValue({ user: "alice", balances: { ETH: 2 } });
-    getIntents.mockResolvedValue([]);
-    getPrices.mockResolvedValue({ ethereum: { usd: 3000 } });
-    getTransactions.mockResolvedValue([]);
-    sendTransaction.mockResolvedValue({
-      senderBalance: { balances: { ETH: 1 } },
-      tx: { id: "tx-1", from: "alice", to: "bob", amount: 1, token: "ETH" },
-    });
-    submitIntent.mockResolvedValue({
-      intent: { id: "intent-1", maker: "alice", amount: 1, from_asset: "ETH", to_asset: "XAN" },
-    });
-    window.alert = jest.fn();
+    delete window.ethereum;
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: { writeText: jest.fn().mockResolvedValue(undefined) },
     });
   });
 
-  test("loads wallet data through the API client", async () => {
-    render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
-    expect(getTransactions).toHaveBeenCalledTimes(1);
-    expect(getIntents).toHaveBeenCalledTimes(1);
-    expect(getPrices).toHaveBeenCalledTimes(1);
-    expect(await screen.findByLabelText("ETH balance")).toBeTruthy();
+  afterEach(() => {
+    delete window.ethereum;
   });
 
-  test("clears transfer and intent drafts when switching accounts", async () => {
-    getBalance.mockImplementation(async (user) => ({ user, balances: { ETH: 2 } }));
+  test("does not load demo account, balance or transaction data on startup", () => {
     render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.any(Object)));
-
-    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
-    fireEvent.change(screen.getByLabelText("Transfer asset"), { target: { value: "USDC" } });
-    fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), { target: { value: "charlie" } });
-    fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1.25" } });
-
-    fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
-    const intentSelects = screen.getAllByRole("combobox");
-    fireEvent.change(intentSelects[1], { target: { value: "BTC" } });
-    fireEvent.change(intentSelects[2], { target: { value: "SOL" } });
-    fireEvent.change(screen.getByLabelText("Intent amount"), { target: { value: "2.5" } });
-
-    fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: "bob" } });
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("bob", expect.any(Object)));
-
-    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
-    expect(screen.getByPlaceholderText("Recipient (bob)").value).toBe("");
-    expect(screen.getByLabelText("Transfer asset").value).toBe("ETH");
-    expect(screen.getByLabelText("Transfer amount").value).toBe("");
-
-    fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
-    expect(screen.getByLabelText("Input asset").value).toBe("ETH");
-    expect(screen.getByLabelText("Output asset").value).toBe("XAN");
-    expect(screen.getByLabelText("Intent amount").value).toBe("");
+    expect(screen.getByText(/Connect your own wallet/)).toBeTruthy();
+    expect(screen.queryByText(/DEMO MODE/i)).toBeNull();
+    expect(screen.queryByText(/Alice|Bob/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Connect EVM wallet" })).toBeTruthy();
   });
 
-  test("rejects self-transfers before calling the API", async () => {
+  test("connects an injected wallet and reads the current native balance", async () => {
+    const provider = createWalletProvider();
+    window.ethereum = provider;
     render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
-    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
-    fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), {
-      target: { value: "alice" },
-    });
-    fireEvent.change(screen.getByLabelText("Transfer amount"), {
-      target: { value: "1" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(sendTransaction).not.toHaveBeenCalled();
-    expect((await screen.findByRole("alert")).textContent).toContain("Sender and recipient must be different.");
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    expect(await screen.findByText("Wallet connected")).toBeTruthy();
+    expect((await screen.findByLabelText("Native balance")).textContent).toContain("0.1 ETH");
+    expect(provider.request).toHaveBeenCalledWith({ method: "eth_requestAccounts" });
+    expect(provider.request).toHaveBeenCalledWith({ method: "eth_getBalance", params: [ACCOUNT, "latest"] });
   });
 
-  test("blocks transfers when the last successful balance is stale", async () => {
-    getBalance.mockResolvedValueOnce({ user: "alice", balances: { ETH: "5" } })
-      .mockRejectedValueOnce(new Error("Balance refresh failed"));
+  test("submits a native transfer only through the connected wallet provider", async () => {
+    const provider = createWalletProvider();
+    window.ethereum = provider;
     render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
-    fireEvent.click(screen.getByRole("button", { name: "Refresh balance" }));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Balance refresh failed"));
-    expect(screen.getByRole("button", { name: "Send" }).disabled).toBe(true);
-    fireEvent.submit(screen.getByRole("form", { name: "Send Tokens" }));
-    expect(sendTransaction).not.toHaveBeenCalled();
-  });
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
 
-  test("blocks transfers while the selected account balance is unavailable", async () => {
-    getBalance.mockRejectedValueOnce(new Error("Balance service offline"));
-    render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.any(Object)));
-    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
-    fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), { target: { value: "bob" } });
-    fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(sendTransaction).not.toHaveBeenCalled();
-    expect((await screen.findByRole("alert")).textContent).toContain("Balance service offline");
-  });
+    fireEvent.change(screen.getByLabelText("Recipient address"), { target: { value: RECIPIENT } });
+    fireEvent.change(screen.getByLabelText("Native amount"), { target: { value: "0.25" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
 
-  test("submits normalized transfer data", async () => {
-    render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
-    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
-    fireEvent.change(screen.getByPlaceholderText("Recipient (bob)"), {
-      target: { value: " charlie " },
-    });
-    fireEvent.change(screen.getByLabelText("Transfer amount"), {
-      target: { value: "1.5" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(sendTransaction).toHaveBeenCalledWith({
-      from: "alice",
-      to: "charlie",
-      token: "ETH",
-      amount: 1.5,
+    await waitFor(() => expect(provider.request).toHaveBeenCalledWith({
+      method: "eth_sendTransaction",
+      params: [{ from: ACCOUNT, to: RECIPIENT, value: "0x3782dace9d90000" }],
     }));
+    expect(await screen.findByText(/Submitted; confirmation not yet checked/)).toBeTruthy();
+    expect(screen.getByText(HASH)).toBeTruthy();
   });
 
-  test("clearly labels successful transfers as demo-ledger records, not on-chain submissions", async () => {
+  test("does not report confirmation until the provider returns a successful receipt", async () => {
+    const provider = createWalletProvider();
+    window.ethereum = provider;
     render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
-    fireEvent.click(screen.getByRole("tab", { name: "SEND" }));
-    fireEvent.change(screen.getByLabelText("Transfer amount"), { target: { value: "1" } });
-    expect(screen.getByText("Demo backend only: transfers update the in-memory demo ledger. No on-chain transaction is submitted.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(await screen.findByText("Demo transfer recorded. No on-chain transaction was submitted.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
+    fireEvent.change(screen.getByLabelText("Recipient address"), { target: { value: RECIPIENT } });
+    fireEvent.change(screen.getByLabelText("Native amount"), { target: { value: "0.1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
+    await screen.findByText(/Submitted; confirmation not yet checked/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
+    expect(await screen.findByText("Pending confirmation")).toBeTruthy();
+
+    provider.setReceipt({ status: "0x1", blockNumber: "0x10" });
+    fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
+    expect(await screen.findByText("Confirmed on chain")).toBeTruthy();
   });
 
-  test("rejects same-asset swaps before calling the API", async () => {
+  test("allows recovery from an unsupported wallet network", async () => {
+    const provider = createWalletProvider({ chainId: "0x999999" });
+    window.ethereum = provider;
     render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
-    fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
-    fireEvent.change(screen.getByLabelText("Intent amount"), {
-      target: { value: "1" },
-    });
-    const selects = screen.getAllByRole("combobox");
-    fireEvent.change(selects[1], { target: { value: "ETH" } });
-    fireEvent.change(selects[2], { target: { value: "ETH" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
-    expect(submitIntent).not.toHaveBeenCalled();
-    expect((await screen.findByRole("alert")).textContent).toContain("A swap must use two different assets.");
-  });
-
-  test("submits a normalized swap intent", async () => {
-    render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.objectContaining({ signal: expect.any(AbortSignal) })));
-    fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
-    fireEvent.change(screen.getByLabelText("Intent amount"), {
-      target: { value: "2" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
-    await waitFor(() => expect(submitIntent).toHaveBeenCalledWith({
-      maker: "alice",
-      action: "swap",
-      amount: 2,
-      from_asset: "ETH",
-      to_asset: "XAN",
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    expect(await screen.findByText(/not currently supported/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("EVM network"), { target: { value: "1" } });
+    await waitFor(() => expect(provider.request).toHaveBeenCalledWith({
+      method: "wallet_switchEthereumChain",
+      params: [{ chainId: "0x1" }],
     }));
-    expect(await screen.findByText(
-      "Intent recorded. Backend status: not reported. No solver quote or swap execution was produced."
-    )).toBeTruthy();
+    expect(await screen.findByText("Wallet connected")).toBeTruthy();
   });
 
-  test("reports the backend status returned for a newly recorded intent", async () => {
-    submitIntent.mockResolvedValueOnce({
-      intent: { id: "intent-pending", maker: "alice", action: "swap", amount: 1, from_asset: "ETH", to_asset: "XAN", status: "pending" },
-    });
+  test("disconnects this app without asking for or retaining wallet secrets", async () => {
+    const provider = createWalletProvider();
+    window.ethereum = provider;
     render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
-    fireEvent.change(screen.getByLabelText("Intent amount"), { target: { value: "1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
-    expect(await screen.findByText(
-      "Intent recorded. Backend status: pending. No solver quote or swap execution was produced."
-    )).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect this app" }));
+    expect(await screen.findByRole("button", { name: "Connect EVM wallet" })).toBeTruthy();
+    expect(screen.queryByText("Wallet connected")).toBeNull();
+    expect(provider.request.mock.calls.some(([request]) => /private|seed|mnemonic/i.test(request.method))).toBe(false);
   });
-
-  test("reports clipboard failures without a blocking alert", async () => {
-    navigator.clipboard.writeText.mockRejectedValueOnce(new Error("Permission denied"));
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Copy account ID" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Permission denied");
-    expect(window.alert).not.toHaveBeenCalled();
-  });
-
-  test.each([
-    null,
-    { message: { detail: "Permission denied" } },
-  ])("uses a safe fallback for malformed wallet clipboard rejections (%p)", async (rejection) => {
-    navigator.clipboard.writeText.mockRejectedValueOnce(rejection);
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Copy account ID" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Unable to copy account ID.");
-  });
-
-  test("rejects swap intents that exceed the loaded input-asset balance", async () => {
-    render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalled());
-    await screen.findByLabelText("ETH balance");
-    fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
-    fireEvent.change(screen.getByLabelText("Intent amount"), { target: { value: "3" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
-    expect(submitIntent).not.toHaveBeenCalled();
-    expect((await screen.findByRole("alert")).textContent).toContain("Insufficient ETH balance. Available: 2 ETH.");
-  });
-
 });
