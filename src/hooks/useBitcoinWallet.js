@@ -143,6 +143,9 @@ export default function useBitcoinWallet() {
         setAccount(address);
         loadBalance(provider, address);
       } catch (accountError) {
+        accountRef.current = "";
+        setAccount("");
+        setBalance(null);
         setError(errorMessage(accountError, "Wallet returned an invalid Bitcoin address."));
       }
     };
@@ -158,6 +161,7 @@ export default function useBitcoinWallet() {
           loadBalance(provider, address);
         }
       } catch (networkError) {
+        networkRef.current = "";
         setNetwork("");
         setBalance(null);
         setError(errorMessage(networkError, "Wallet switched to an unsupported Bitcoin network."));
