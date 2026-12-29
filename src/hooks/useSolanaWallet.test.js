@@ -94,6 +94,8 @@ describe("useSolanaWallet", () => {
 
     await act(async () => {
       await result.current.connect();
+    });
+    await act(async () => {
       await result.current.send({ to: RECIPIENT, amount: "0.1" });
     });
 
