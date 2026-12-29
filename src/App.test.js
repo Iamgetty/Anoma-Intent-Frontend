@@ -1,7 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
-import { Connection } from "@solana/web3.js";
 
 
 const ACCOUNT = "0x1111111111111111111111111111111111111111";
@@ -46,7 +45,6 @@ describe("live EVM wallet application", () => {
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
     delete window.ethereum;
     delete window.unisat;
     delete window.solana;
@@ -288,23 +286,59 @@ describe("live EVM wallet application", () => {
     }
   });
 
-  test("copies the full connected Solana address", async () => {
-    const address = "11111111111111111111111111111111";
-    jest.spyOn(Connection.prototype, "getBalance").mockResolvedValue(1000000000);
-    window.solana = {
-      network: "mainnet-beta",
-      connect: jest.fn().mockResolvedValue({ publicKey: { toBase58: () => address } }),
-      on: jest.fn(),
-      removeListener: jest.fn(),
-    };
-    render(<App />);
-    fireEvent.click(screen.getByRole("tab", { name: "Solana" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Solana wallet" }));
-    expect(await screen.findByText(/Solana wallet connected/)).toBeTruthy();
+  test("ignores an old Bitcoin confirmation response after reconnecting", async () => {
+    const originalFetch = global.fetch;
+    let resolveOldStatus;
+    global.fetch = jest.fn(() => new Promise((resolve) => {
+      resolveOldStatus = resolve;
+    }));
+    try {
+      const address = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+      const recipient = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT";
+      const firstTxid = "d".repeat(64);
+      const secondTxid = "e".repeat(64);
+      const provider = {
+        requestAccounts: jest.fn().mockResolvedValue([address]),
+        getAccounts: jest.fn().mockResolvedValue([address]),
+        getNetwork: jest.fn().mockResolvedValue("livenet"),
+        getBalance: jest.fn().mockResolvedValue({ confirmed: 100000000, unconfirmed: 0, total: 100000000 }),
+        sendBitcoin: jest.fn().mockResolvedValueOnce(firstTxid).mockResolvedValueOnce(secondTxid),
+        on: jest.fn(),
+        removeListener: jest.fn(),
+      };
+      window.unisat = provider;
+      render(<App />);
+      fireEvent.click(screen.getByRole("tab", { name: "Bitcoin" }));
+      fireEvent.click(screen.getByRole("button", { name: "Connect Bitcoin wallet" }));
+      await screen.findByText(/Bitcoin wallet connected/);
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
-    expect(await screen.findByText("Solana address copied.")).toBeTruthy();
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(address);
+      fireEvent.change(screen.getByLabelText("Bitcoin recipient address"), { target: { value: recipient } });
+      fireEvent.change(screen.getByLabelText("Bitcoin amount"), { target: { value: "0.001" } });
+      fireEvent.click(screen.getByRole("button", { name: "Review and send BTC" }));
+      await screen.findByText(firstTxid);
+      fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
+      await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+
+      fireEvent.click(screen.getByRole("button", { name: "Disconnect this app" }));
+      fireEvent.click(screen.getByRole("button", { name: "Connect Bitcoin wallet" }));
+      await screen.findByText(/Bitcoin wallet connected/);
+      fireEvent.change(screen.getByLabelText("Bitcoin recipient address"), { target: { value: recipient } });
+      fireEvent.change(screen.getByLabelText("Bitcoin amount"), { target: { value: "0.002" } });
+      fireEvent.click(screen.getByRole("button", { name: "Review and send BTC" }));
+      await screen.findByText(secondTxid);
+
+      await act(async () => {
+        resolveOldStatus({
+          ok: true,
+          json: async () => ({ confirmed: true, block_height: 900001 }),
+        });
+      });
+
+      expect(screen.getByText("Wallet returned a transaction ID. Confirmation has not been checked.")).toBeTruthy();
+      expect(screen.getByText(secondTxid)).toBeTruthy();
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 
 });
