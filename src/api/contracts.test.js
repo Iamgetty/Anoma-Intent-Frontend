@@ -213,4 +213,14 @@ describe("API response contracts", () => {
     expect(() => parseBalanceResponse(invalidBalance)).toThrow(ApiContractError);
   });
 
+
+  test("rejects sender balance snapshots attributed to a different account", () => {
+    const expected = { from: "alice", to: "bob", token: "ETH", amount: "1" };
+    const response = {
+      senderBalance: { user: "mallory", balances: { ETH: "999" } },
+      tx: { id: "tx-1", from: "alice", to: "bob", token: "ETH", amount: "1" },
+    };
+    expect(() => parseTransferSubmissionResponse(expected, response))
+      .toThrow("sender balance does not match the submitted sender");
+  });
 });
