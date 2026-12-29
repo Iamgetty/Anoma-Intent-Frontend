@@ -218,6 +218,10 @@ export async function readBitcoinBalance(provider, expectedAddress) {
   if (currentNetwork !== network) {
     throw new BitcoinWalletError("Wallet network changed during the request. Retry on the selected network.", "NETWORK_CHANGED");
   }
+  const currentAccounts = typeof provider.getAccounts === "function" ? await provider.getAccounts() : await provider.requestAccounts();
+  if (!walletHasAddress(currentAccounts, address, network)) {
+    throw new BitcoinWalletError("The address is no longer authorized by the connected wallet.", "ACCOUNT_NOT_AUTHORIZED");
+  }
   if (total !== confirmed + unconfirmed) {
     throw new BitcoinWalletError("Wallet returned an inconsistent Bitcoin balance.", "INVALID_BALANCE");
   }
@@ -251,6 +255,10 @@ export async function sendBitcoinTransaction(provider, { from, to, amount }) {
   const currentNetwork = normalizeBitcoinNetwork(await provider.getNetwork());
   if (currentNetwork !== network) {
     throw new BitcoinWalletError("Wallet network changed before signing. Retry on the selected network.", "NETWORK_CHANGED");
+  }
+  const currentAccounts = typeof provider.getAccounts === "function" ? await provider.getAccounts() : await provider.requestAccounts();
+  if (!walletHasAddress(currentAccounts, sender, network)) {
+    throw new BitcoinWalletError("The sender is no longer authorized by the connected wallet.", "ACCOUNT_NOT_AUTHORIZED");
   }
   const txid = await provider.sendBitcoin(recipient, Number(satoshis));
   if (typeof txid !== "string" || !TXID_PATTERN.test(txid)) {
