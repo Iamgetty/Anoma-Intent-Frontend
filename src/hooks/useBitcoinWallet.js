@@ -164,6 +164,8 @@ export default function useBitcoinWallet() {
         const address = normalizeBitcoinAddress(accounts[0], networkRef.current);
         accountRef.current = address;
         setAccount(address);
+        setError("");
+        setBalanceError("");
         loadBalance(provider, address);
       } catch (accountError) {
         accountRef.current = "";
