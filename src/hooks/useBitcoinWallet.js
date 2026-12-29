@@ -35,6 +35,7 @@ export default function useBitcoinWallet() {
   const [transaction, setTransaction] = useState(null);
   const requestIdRef = useRef(0);
   const connectionGenerationRef = useRef(0);
+  const sendRequestRef = useRef(0);
   const providerRef = useRef(null);
   const accountRef = useRef("");
   const networkRef = useRef("");
@@ -68,6 +69,8 @@ export default function useBitcoinWallet() {
 
   const connect = useCallback(async () => {
     const connectionGeneration = ++connectionGenerationRef.current;
+    sendRequestRef.current += 1;
+    setIsSubmitting(false);
     const injectedProvider = getInjectedBitcoinProvider();
     if (!injectedProvider) {
       setError("No compatible Bitcoin wallet was detected. Install or unlock Unisat, then try again.");
@@ -109,6 +112,7 @@ export default function useBitcoinWallet() {
 
   const disconnect = useCallback(() => {
     connectionGenerationRef.current += 1;
+    sendRequestRef.current += 1;
     requestIdRef.current += 1;
     setIsConnecting(false);
     providerRef.current = null;
@@ -122,28 +126,42 @@ export default function useBitcoinWallet() {
     setError("");
     setTransaction(null);
     setIsRefreshing(false);
+    setIsSubmitting(false);
   }, []);
 
   const send = useCallback(async ({ to, amount }) => {
-    if (!providerRef.current || !accountRef.current || !networkRef.current) {
+    const walletProvider = providerRef.current;
+    const sender = accountRef.current;
+    const connectionGeneration = connectionGenerationRef.current;
+    if (!walletProvider || !sender || !networkRef.current) {
       setError("Connect a Bitcoin wallet before sending.");
       return null;
     }
+    const requestId = ++sendRequestRef.current;
     setIsSubmitting(true);
     setError("");
     try {
-      const result = await sendBitcoinTransaction(providerRef.current, {
-        from: accountRef.current,
+      const result = await sendBitcoinTransaction(walletProvider, {
+        from: sender,
         to,
         amount,
       });
+      if (requestId !== sendRequestRef.current ||
+          connectionGeneration !== connectionGenerationRef.current ||
+          providerRef.current !== walletProvider) return null;
       setTransaction(result);
       return result;
     } catch (sendError) {
-      setError(errorMessage(sendError, "Bitcoin transaction was not submitted."));
+      if (requestId === sendRequestRef.current &&
+          connectionGeneration === connectionGenerationRef.current) {
+        setError(errorMessage(sendError, "Bitcoin transaction was not submitted."));
+      }
       return null;
     } finally {
-      setIsSubmitting(false);
+      if (requestId === sendRequestRef.current &&
+          connectionGeneration === connectionGenerationRef.current) {
+        setIsSubmitting(false);
+      }
     }
   }, []);
 
