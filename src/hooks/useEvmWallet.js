@@ -38,6 +38,7 @@ export default function useEvmWallet() {
   const [transactionState, setTransactionState] = useState("idle");
   const [transactionError, setTransactionError] = useState("");
   const requestIdRef = useRef(0);
+  const connectionGenerationRef = useRef(0);
   const providerRef = useRef(null);
   const accountRef = useRef("");
 
@@ -69,6 +70,7 @@ export default function useEvmWallet() {
   }, [loadBalance]);
 
   const connect = useCallback(async () => {
+    const connectionGeneration = ++connectionGenerationRef.current;
     const injectedProvider = getInjectedEvmProvider();
     if (!injectedProvider) {
       setError("No EVM wallet was detected. Install or unlock a browser wallet, then try again.");
@@ -81,6 +83,7 @@ export default function useEvmWallet() {
     setProvider(injectedProvider);
     try {
       const connected = await connectEvmWallet(injectedProvider);
+      if (connectionGeneration !== connectionGenerationRef.current) return null;
       accountRef.current = connected.address;
       setAccount(connected.address);
       setChain(connected.chain);
@@ -88,17 +91,23 @@ export default function useEvmWallet() {
       setTransactionState("idle");
       setTransactionError("");
       await loadBalance(injectedProvider, connected.address);
+      if (connectionGeneration !== connectionGenerationRef.current) return null;
       return connected;
     } catch (connectError) {
-      setError(getErrorMessage(connectError, "Unable to connect the EVM wallet."));
+      if (connectionGeneration === connectionGenerationRef.current) {
+        setError(getErrorMessage(connectError, "Unable to connect the EVM wallet."));
+      }
       return null;
     } finally {
-      setIsConnecting(false);
+      if (connectionGeneration === connectionGenerationRef.current) setIsConnecting(false);
     }
   }, [loadBalance]);
 
   const disconnect = useCallback(() => {
+    connectionGenerationRef.current += 1;
     requestIdRef.current += 1;
+    setIsConnecting(false);
+    setIsSwitchingNetwork(false);
     providerRef.current = null;
     accountRef.current = "";
     setProvider(null);
@@ -114,6 +123,7 @@ export default function useEvmWallet() {
   }, []);
 
   const switchNetwork = useCallback(async (chainId) => {
+    const connectionGeneration = connectionGenerationRef.current;
     const walletProvider = providerRef.current || getInjectedEvmProvider();
     const targetChain = getEvmChain(chainId);
     if (!walletProvider || !targetChain) {
@@ -127,7 +137,9 @@ export default function useEvmWallet() {
         method: "wallet_switchEthereumChain",
         params: [{ chainId: targetChain.chainIdHex }],
       });
+      if (connectionGeneration !== connectionGenerationRef.current) return false;
       const accounts = await walletProvider.request({ method: "eth_accounts" });
+      if (connectionGeneration !== connectionGenerationRef.current) return false;
       if (!Array.isArray(accounts) || accounts.length === 0) {
         requestIdRef.current += 1;
         accountRef.current = "";
@@ -141,6 +153,7 @@ export default function useEvmWallet() {
       }
       const nextAccount = normalizeEvmAddress(accounts[0]);
       const actualChain = getEvmChain(await walletProvider.request({ method: "eth_chainId" }));
+      if (connectionGeneration !== connectionGenerationRef.current) return false;
       if (!actualChain || actualChain.chainId !== targetChain.chainId) {
         throw new Error("Wallet did not switch to the requested network.");
       }
@@ -150,8 +163,10 @@ export default function useEvmWallet() {
       setAccount(nextAccount);
       setChain(actualChain);
       await loadBalance(walletProvider, nextAccount);
+      if (connectionGeneration !== connectionGenerationRef.current) return false;
       return true;
     } catch (switchError) {
+      if (connectionGeneration !== connectionGenerationRef.current) return false;
       const codeDescriptor = switchError && typeof switchError === "object"
         ? Object.getOwnPropertyDescriptor(switchError, "code")
         : null;
@@ -164,7 +179,7 @@ export default function useEvmWallet() {
       setError(message);
       return false;
     } finally {
-      setIsSwitchingNetwork(false);
+      if (connectionGeneration === connectionGenerationRef.current) setIsSwitchingNetwork(false);
     }
   }, [loadBalance]);
 
