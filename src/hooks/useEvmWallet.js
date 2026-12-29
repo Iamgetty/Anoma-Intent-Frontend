@@ -261,6 +261,11 @@ export default function useEvmWallet() {
         setAccount(nextAccount);
         loadBalance(provider, nextAccount);
       } catch (accountError) {
+        accountRef.current = "";
+        setAccount("");
+        setBalance(null);
+        setBalanceError("");
+        setIsRefreshingBalance(false);
         setError(getErrorMessage(accountError, "Wallet returned an invalid account."));
       }
     };

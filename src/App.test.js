@@ -429,4 +429,18 @@ describe("live EVM wallet application", () => {
     expect(provider.getBalance).not.toHaveBeenCalled();
   });
 
+
+
+  test("clears stale EVM account state when the provider emits an invalid address", async () => {
+    const provider = createWalletProvider();
+    window.ethereum = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
+
+    act(() => provider.emit("accountsChanged", ["not-an-ethereum-address"]));
+    expect(screen.queryByText("Wallet connected")).toBeNull();
+    expect(screen.getByRole("button", { name: "Connect EVM wallet" })).toBeTruthy();
+  });
+
 });
