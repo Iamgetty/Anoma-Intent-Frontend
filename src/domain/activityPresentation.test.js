@@ -69,4 +69,22 @@ describe("activity presentation fields", () => {
     expect(getActivityTimestamp(Object.create({ time: "2026-12-27T12:00:00Z" }))).toBeNull();
   });
 
+
+
+  test("ignores own accessor-backed timestamp and status fields", () => {
+    const record = {};
+    Object.defineProperty(record, "time", {
+      enumerable: true,
+      get() { throw new Error("timestamp getter executed"); },
+    });
+    Object.defineProperty(record, "status", {
+      enumerable: true,
+      get() { throw new Error("status getter executed"); },
+    });
+    expect(() => getActivityTimestamp(record)).not.toThrow();
+    expect(() => getActivityStatus(record)).not.toThrow();
+    expect(getActivityTimestamp(record)).toBeNull();
+    expect(getActivityStatus(record)).toBeNull();
+  });
+
 });
