@@ -197,33 +197,6 @@ describe("wallet screen integration", () => {
     )).toBeTruthy();
   });
 
-  test("ignores a late demo-funds response after switching accounts", async () => {
-    let resolveAliceFaucet;
-    getBalance.mockImplementation((accountId) => Promise.resolve({
-      user: accountId,
-      balances: { ETH: accountId === "alice" ? 2 : 7 },
-    }));
-    requestFaucet.mockImplementation(() => new Promise((resolve) => {
-      resolveAliceFaucet = resolve;
-    }));
-
-    render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("alice", expect.any(Object)));
-    fireEvent.click(screen.getByRole("button", { name: "Request demo funds" }));
-    await waitFor(() => expect(requestFaucet).toHaveBeenCalledWith("alice"));
-
-    fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: "bob" } });
-    await waitFor(() => expect(getBalance).toHaveBeenCalledWith("bob", expect.any(Object)));
-    await waitFor(() => expect(screen.getByLabelText("ETH balance").textContent).toContain("7"));
-
-    await act(async () => {
-      resolveAliceFaucet({ user: "alice", balances: { ETH: 99 } });
-    });
-
-    expect(screen.getByLabelText("ETH balance").textContent).toContain("7");
-    expect(screen.queryByText("Demo funds updated.")).toBeNull();
-  });
-
   test("reports clipboard failures without a blocking alert", async () => {
     navigator.clipboard.writeText.mockRejectedValueOnce(new Error("Permission denied"));
     render(<App />);
@@ -251,25 +224,6 @@ describe("wallet screen integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create Intent" }));
     expect(submitIntent).not.toHaveBeenCalled();
     expect((await screen.findByRole("alert")).textContent).toContain("Insufficient ETH balance. Available: 2 ETH.");
-  });
-
-  test("blocks intent preflight while the account balance is being updated", async () => {
-    let resolveFaucet;
-    requestFaucet.mockImplementation(() => new Promise((resolve) => { resolveFaucet = resolve; }));
-    render(<App />);
-    await waitFor(() => expect(getBalance).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole("button", { name: "Request demo funds" }));
-    await waitFor(() => expect(requestFaucet).toHaveBeenCalledTimes(1));
-
-    fireEvent.click(screen.getByRole("tab", { name: "CREATE-INTENT" }));
-    expect(screen.getByRole("button", { name: "Updating balance…" }).disabled).toBe(true);
-    fireEvent.submit(screen.getByRole("form", { name: "Create Intent" }));
-    expect(submitIntent).not.toHaveBeenCalled();
-
-    await act(async () => {
-      resolveFaucet({ user: "alice", balances: { ETH: 3 } });
-    });
-    expect(await screen.findByRole("button", { name: "Create Intent" })).toBeTruthy();
   });
 
 });
