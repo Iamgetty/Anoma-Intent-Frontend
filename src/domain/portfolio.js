@@ -9,7 +9,11 @@ export function calculatePortfolio(balances, prices) {
   const unpricedSymbols = [];
   const invalidSymbols = [];
   let pricedValueUsd = null;
-  Object.entries(balances).forEach(([symbol, rawAmount]) => {
+  Object.keys(balances).forEach((symbol) => {
+    const descriptor = Object.getOwnPropertyDescriptor(balances, symbol);
+    const rawAmount = descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+      ? descriptor.value
+      : undefined;
     let amount = null;
     try {
       if (compareDecimals(rawAmount, "0") >= 0) amount = formatDecimal(rawAmount);
