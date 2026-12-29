@@ -170,4 +170,19 @@ describe("intent event application", () => {
     });
     expect(() => applyIntentEvent({}, accessorEvent)).toThrow(IntentEventError);
   });
+
+
+  test("rejects accessor-backed and sparse metadata arrays without reading values", () => {
+    const accessorArray = [];
+    Object.defineProperty(accessorArray, "0", {
+      enumerable: true,
+      get() { throw new Error("array item getter executed"); },
+    });
+    accessorArray.length = 1;
+    expect(() => applyIntentEvent({}, event({ metadata: { items: accessorArray } })))
+      .toThrow(IntentEventError);
+    expect(() => applyIntentEvent({}, event({ metadata: { items: new Array(1) } })))
+      .toThrow(IntentEventError);
+  });
+
 });
