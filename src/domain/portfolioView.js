@@ -2,8 +2,10 @@ import { compareDecimals } from "./decimal";
 import { getAsset } from "./assets";
 
 function ownValue(record, field) {
-  return record && typeof record === "object" && Object.prototype.hasOwnProperty.call(record, field)
-    ? record[field]
+  if (!record || typeof record !== "object") return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(record, field);
+  return descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+    ? descriptor.value
     : undefined;
 }
 

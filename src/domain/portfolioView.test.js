@@ -151,4 +151,19 @@ describe("buildPortfolioAssetView", () => {
     expect(getPortfolioStatusCounts([inheritedAmounts])).toMatchObject({ all: 1, invalid: 1 });
   });
 
+
+
+  test("ignores accessor-backed portfolio view fields without executing getters", () => {
+    const asset = { symbol: "ETH", amount: "1", priceUsd: "2", valueUsd: "2" };
+    Object.defineProperty(asset, "symbol", {
+      enumerable: true,
+      get() { throw new Error("symbol getter executed"); },
+    });
+    expect(() => buildPortfolioAssetView([asset])).not.toThrow();
+    expect(buildPortfolioAssetView([asset])).toEqual([]);
+    expect(getPortfolioStatusCounts([asset])).toEqual({
+      all: 1, priced: 1, unpriced: 0, invalid: 0,
+    });
+  });
+
 });
