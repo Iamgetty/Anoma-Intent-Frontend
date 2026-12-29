@@ -95,10 +95,13 @@ export async function readSolanaBalance(connection, publicKey, commitment = "con
   }
   publicKeyToAddress(publicKey);
   const lamports = await connection.getBalance(publicKey, commitment);
-  if (typeof lamports === "number" && !Number.isSafeInteger(lamports)) {
-    throw new SolanaWalletError("RPC balance exceeds safe integer precision.", "INVALID_BALANCE");
+  const validLamports = typeof lamports === "bigint" ||
+    (typeof lamports === "number" && Number.isSafeInteger(lamports)) ||
+    (typeof lamports === "string" && /^(?:0|[1-9]\\d*)$/.test(lamports));
+  if (!validLamports) {
+    throw new SolanaWalletError("RPC returned an invalid or imprecise lamport balance.", "INVALID_BALANCE");
   }
-  const balanceLamports = typeof lamports === "bigint" ? lamports : BigInt(lamports);
+  const balanceLamports = BigInt(lamports);
   return Object.freeze({
     address: publicKeyToAddress(publicKey),
     lamports: balanceLamports.toString(),
