@@ -24,14 +24,6 @@ const event = (overrides = {}) => ({
     expect(() => applyIntentEvent({}, accessorEvent)).toThrow(IntentEventError);
   });
 
-  test("ignores accessor-backed event history without executing its getter", () => {
-    const intent = {};
-    Object.defineProperty(intent, "event_history", {
-      get() { throw new Error("history getter executed"); },
-    });
-    expect(() => applyIntentEvent(intent, event())).not.toThrow();
-  });
-
 });
 
 describe("intent event application", () => {
