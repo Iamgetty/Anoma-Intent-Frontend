@@ -77,4 +77,9 @@ describe("TransferForm", () => {
     expect(document.getElementById("transfer-available-balance").textContent).toBe("Available: 2.5 ETH");
   });
 
+
+  test("does not render a retry action without a balance refresh handler", () => {
+    render(<TransferForm {...props} balanceError="Balance service offline" />);
+    expect(screen.queryByRole("button", { name: "Retry balance loading" })).toBeNull();
+  });
 });
