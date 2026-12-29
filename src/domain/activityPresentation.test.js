@@ -45,6 +45,18 @@ describe("activity presentation fields", () => {
   });
 
 
+  test("does not invoke inherited timestamp getters", () => {
+    const prototype = Object.create(null);
+    Object.defineProperty(prototype, "time", {
+      get() {
+        throw new Error("inherited timestamp getter must not run");
+      },
+    });
+    const record = Object.create(prototype);
+    expect(() => getActivityTimestamp(record)).not.toThrow();
+    expect(getActivityTimestamp(record)).toBeNull();
+  });
+
   test("omits oversized backend status text", () => {
     expect(getActivityStatus({ status: "pending" })).toBe("pending");
     expect(getActivityStatus({ status: "x".repeat(10000) })).toBeNull();
