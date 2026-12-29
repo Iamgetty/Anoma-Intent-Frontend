@@ -39,6 +39,7 @@ export default function useEvmWallet() {
   const [transactionError, setTransactionError] = useState("");
   const requestIdRef = useRef(0);
   const connectionGenerationRef = useRef(0);
+  const transactionStatusRequestRef = useRef(0);
   const providerRef = useRef(null);
   const accountRef = useRef("");
 
@@ -71,6 +72,7 @@ export default function useEvmWallet() {
 
   const connect = useCallback(async () => {
     const connectionGeneration = ++connectionGenerationRef.current;
+    transactionStatusRequestRef.current += 1;
     const injectedProvider = getInjectedEvmProvider();
     if (!injectedProvider) {
       setError("No EVM wallet was detected. Install or unlock a browser wallet, then try again.");
@@ -105,6 +107,7 @@ export default function useEvmWallet() {
 
   const disconnect = useCallback(() => {
     connectionGenerationRef.current += 1;
+    transactionStatusRequestRef.current += 1;
     requestIdRef.current += 1;
     setIsConnecting(false);
     setIsSwitchingNetwork(false);
@@ -124,6 +127,7 @@ export default function useEvmWallet() {
 
   const switchNetwork = useCallback(async (chainId) => {
     const connectionGeneration = connectionGenerationRef.current;
+    transactionStatusRequestRef.current += 1;
     const walletProvider = providerRef.current || getInjectedEvmProvider();
     const targetChain = getEvmChain(chainId);
     if (!walletProvider || !targetChain) {
@@ -188,6 +192,7 @@ export default function useEvmWallet() {
       setError("Connect a supported EVM wallet before sending.");
       return null;
     }
+    transactionStatusRequestRef.current += 1;
     setIsSubmitting(true);
     setError("");
     setTransactionError("");
@@ -209,15 +214,21 @@ export default function useEvmWallet() {
   }, [chain]);
 
   const refreshTransactionStatus = useCallback(async () => {
-    if (!providerRef.current || !transaction) return "idle";
+    const checkedProvider = providerRef.current;
+    const checkedAccount = accountRef.current;
+    const checkedTransaction = transaction;
+    if (!checkedProvider || !checkedTransaction) return "idle";
+    const requestId = ++transactionStatusRequestRef.current;
     setTransactionError("");
     try {
-      const currentChain = getEvmChain(await providerRef.current.request({ method: "eth_chainId" }));
-      if (!currentChain || currentChain.chainId !== transaction.chain.chainId) {
-        setTransactionError(`Switch to ${transaction.chain.name} to check confirmation.`);
+      const currentChain = getEvmChain(await checkedProvider.request({ method: "eth_chainId" }));
+      if (requestId !== transactionStatusRequestRef.current) return transactionState;
+      if (!currentChain || currentChain.chainId !== checkedTransaction.chain.chainId) {
+        setTransactionError(`Switch to ${checkedTransaction.chain.name} to check confirmation.`);
         return transactionState;
       }
-      const receipt = await getTransactionReceipt(providerRef.current, transaction.hash, transaction.chain);
+      const receipt = await getTransactionReceipt(checkedProvider, checkedTransaction.hash, checkedTransaction.chain);
+      if (requestId !== transactionStatusRequestRef.current) return transactionState;
       if (!receipt) {
         setTransactionState("pending");
         return "pending";
@@ -227,7 +238,7 @@ export default function useEvmWallet() {
         typeof statusDescriptor.value === "string" ? statusDescriptor.value.toLowerCase() : "";
       if (status === "0x1" || status === "0x01") {
         setTransactionState("confirmed");
-        await loadBalance(providerRef.current, accountRef.current);
+        await loadBalance(checkedProvider, checkedAccount);
         return "confirmed";
       }
       if (status === "0x0" || status === "0x00") {
@@ -238,7 +249,9 @@ export default function useEvmWallet() {
       setTransactionState("pending");
       return "pending";
     } catch (receiptError) {
-      setTransactionError(getErrorMessage(receiptError, "Unable to read transaction status."));
+      if (requestId === transactionStatusRequestRef.current) {
+        setTransactionError(getErrorMessage(receiptError, "Unable to read transaction status."));
+      }
       return transactionState;
     }
   }, [loadBalance, transaction, transactionState]);
@@ -246,6 +259,7 @@ export default function useEvmWallet() {
   useEffect(() => {
     if (!provider) return undefined;
     const onAccountsChanged = (accounts) => {
+      transactionStatusRequestRef.current += 1;
       requestIdRef.current += 1;
       if (!Array.isArray(accounts) || accounts.length === 0) {
         accountRef.current = "";
@@ -273,6 +287,7 @@ export default function useEvmWallet() {
       }
     };
     const onChainChanged = (chainId) => {
+      transactionStatusRequestRef.current += 1;
       requestIdRef.current += 1;
       setIsRefreshingBalance(false);
       const nextChain = getEvmChain(chainId);
