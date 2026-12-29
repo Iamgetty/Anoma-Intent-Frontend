@@ -18,7 +18,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: 2 } }}
         prices={{ ethereum: { usd: 3000 } }}
         tokenLogos={tokenLogos}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getByText("≈ $6000.00")).toBeTruthy();
@@ -31,7 +30,6 @@ describe("BalancePanel", () => {
       <BalancePanel
         balance={{ balances }}
         prices={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getByLabelText("constructor balance")).toBeTruthy();
@@ -45,7 +43,6 @@ describe("BalancePanel", () => {
         balance={{ user: "alice", balances: { ETH: "2" } }}
         prices={{ ethereum: { usd: 3000 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
         error="Balance service unavailable"
         onRetry={jest.fn()}
       />
@@ -61,7 +58,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { XAN: 10 } }}
         prices={{}}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getByText("Price unavailable")).toBeTruthy();
@@ -74,7 +70,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "2", XAN: "5" } }}
         prices={{ ethereum: { usd: 3000 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "ethereum" } });
@@ -92,25 +87,10 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "1" } }}
         prices={{}}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     fireEvent.click(screen.getByRole("button", { name: "Export visible assets (CSV)" }));
     expect(screen.getByRole("alert").textContent).toContain("Unable to export portfolio.");
-  });
-
-  test("delegates the demo-funds action", () => {
-    const onRequestDemoFunds = jest.fn();
-    render(
-      <BalancePanel
-        balance={{ balances: {} }}
-        prices={{}}
-        tokenLogos={{}}
-        onRequestDemoFunds={onRequestDemoFunds}
-      />
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Request demo funds" }));
-    expect(onRequestDemoFunds).toHaveBeenCalledTimes(1);
   });
 
   test("rounds market estimates with exact base-10 arithmetic", () => {
@@ -119,7 +99,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "1.005" } }}
         prices={{ ethereum: { usd: 1 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getByText("≈ $1.01")).toBeTruthy();
@@ -131,7 +110,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "2", BTC: "1", XAN: "100" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     const search = screen.getByRole("searchbox", { name: "Search portfolio assets" });
@@ -149,7 +127,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "2", BTC: "1", XAN: "5", USDT: "0" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "eth" } });
@@ -172,7 +149,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "2", BTC: "1", XAN: "5", USDT: "0" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getByText((_, element) => element?.textContent === "Showing 4 of 4 holdings")).toBeTruthy();
@@ -190,7 +166,6 @@ describe("BalancePanel", () => {
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
 
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "xan" } });
@@ -207,7 +182,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { XAN: "5" } }}
         prices={{}}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     fireEvent.change(screen.getByRole("combobox", { name: "Filter by valuation status" }), { target: { value: "priced" } });
@@ -220,7 +194,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "1", XAN: "5", BTC: "-1" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     const filter = screen.getByRole("combobox", { name: "Filter by valuation status" });
@@ -250,7 +223,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "2", BTC: "1", XAN: "100" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     const search = screen.getByRole("searchbox", { name: "Search portfolio assets" });
@@ -271,7 +243,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "2", BTC: "1", USDT: "10", XAN: "5" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 }, tether: { usd: 1 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     fireEvent.change(screen.getByRole("combobox", { name: "Sort portfolio assets" }), { target: { value: "name" } });
@@ -286,7 +257,6 @@ describe("BalancePanel", () => {
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
 
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     fireEvent.change(screen.getByRole("combobox", { name: "Sort portfolio assets" }), { target: { value: "value" } });
@@ -300,7 +270,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "2", USDT: "10", BTC: "1" } }}
         prices={{ ethereum: { usd: 3000 }, tether: { usd: 1 }, bitcoin: { usd: 100 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     fireEvent.change(screen.getByRole("combobox", { name: "Sort portfolio assets" }), { target: { value: "allocation" } });
@@ -314,7 +283,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "0.000", BTC: "0.01", XAN: "5" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getByLabelText("ETH balance")).toBeTruthy();
@@ -333,7 +301,6 @@ describe("BalancePanel", () => {
         balance={null}
         prices={{}}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
         error="Network unavailable"
         onRetry={onRetry}
       />
@@ -349,7 +316,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "-2", BTC: "1e9", USDC: "not-a-number" } }}
         prices={{ ethereum: { usd: 3000 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getAllByRole("alert")).toHaveLength(3);
@@ -362,39 +328,10 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "9007199254740993.123456789" } }}
         prices={{ ethereum: { usd: 0 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getByText("9007199254740993.123456789")).toBeTruthy();
     expect(screen.getByText("≈ $0.00")).toBeTruthy();
-  });
-
-  test("disables demo funding while pending and announces faucet failures", () => {
-    const onRequestDemoFunds = jest.fn();
-    const { rerender } = render(
-      <BalancePanel
-        balance={{ balances: {} }}
-        prices={{}}
-        tokenLogos={{}}
-        onRequestDemoFunds={onRequestDemoFunds}
-        faucetPending
-      />
-    );
-    const button = screen.getByRole("button", { name: "Requesting…" });
-    expect(button.disabled).toBe(true);
-    fireEvent.click(button);
-    expect(onRequestDemoFunds).not.toHaveBeenCalled();
-
-    rerender(
-      <BalancePanel
-        balance={{ balances: {} }}
-        prices={{}}
-        tokenLogos={{}}
-        onRequestDemoFunds={onRequestDemoFunds}
-        faucetError="Demo faucet unavailable"
-      />
-    );
-    expect(screen.getByRole("alert").textContent).toContain("Demo faucet unavailable");
   });
 
   test("shows an exact total when every asset has a valid market quote", () => {
@@ -404,7 +341,6 @@ describe("BalancePanel", () => {
         prices={{ ethereum: { usd: 3000 }, tether: { usd: 1 } }}
 
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getByText("Estimated portfolio value")).toBeTruthy();
@@ -417,7 +353,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "2", BTC: "1", USDT: "10" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 100 }, tether: { usd: 1 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getByText("Largest priced holding: ETH (98.20%)")).toBeTruthy();
@@ -430,7 +365,6 @@ describe("BalancePanel", () => {
         prices={{ ethereum: { usd: 2500 } }}
 
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getByText("Estimated value of priced assets")).toBeTruthy();
@@ -445,7 +379,6 @@ describe("BalancePanel", () => {
         prices={{ ethereum: { usd: 3000 } }}
         pricesError="Price provider temporarily unavailable"
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.getByText("≈ $3000.00")).toBeTruthy();
@@ -460,7 +393,6 @@ describe("BalancePanel", () => {
         prices={{}}
         pricesError="Price provider offline"
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
         onRetryPrices={onRetry}
       />
     );
@@ -476,7 +408,6 @@ describe("BalancePanel", () => {
         balance={{ user: "alice", balances: { ETH: "1" } }}
         prices={{}}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
         onRetry={onRetry}
       />
     );
@@ -491,7 +422,6 @@ describe("BalancePanel", () => {
         balance={{ balances: { ETH: "1" } }}
         prices={{ ethereum: { usd: 3000 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
         onRetryPrices={onRetryPrices}
       />
     );
@@ -506,7 +436,6 @@ describe("BalancePanel", () => {
         prices={{ ethereum: { usd: 3000 } }}
         pricesFetchedAt={Number.MAX_VALUE}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     expect(screen.queryByText(/Market feed last fetched:/)).toBeNull();
@@ -521,7 +450,6 @@ describe("BalancePanel", () => {
         prices={{ ethereum: { usd: 3000 } }}
         pricesFetchedAt={fetchedAt}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     const timestamp = screen.getByText(new Date(fetchedAt).toLocaleString());
@@ -537,7 +465,6 @@ describe("BalancePanel", () => {
         balance={{ user: "alice", balances: { ETH: "2", BTC: "1", XAN: "5", USDT: "0" } }}
         prices={{ ethereum: { usd: 3000 }, bitcoin: { usd: 60000 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
     fireEvent.change(screen.getByRole("searchbox", { name: "Search portfolio assets" }), { target: { value: "ethereum" } });
@@ -551,7 +478,6 @@ describe("BalancePanel", () => {
         balance={{ user: "bob", balances: { BTC: "3" } }}
         prices={{ bitcoin: { usd: 60000 } }}
         tokenLogos={{}}
-        onRequestDemoFunds={jest.fn()}
       />
     );
 

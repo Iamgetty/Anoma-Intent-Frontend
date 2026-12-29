@@ -7,7 +7,6 @@ import TransferForm from "./components/TransferForm";
 import IntentForm from "./components/IntentForm";
 import ActivityHistory from "./components/ActivityHistory";
 import {
-  requestFaucet as requestFaucetApi,
   sendTransaction,
   submitIntent,
 } from "./api/client";
@@ -35,12 +34,8 @@ function App() {
   const [copyError, setCopyError] = useState("");
   const [copySuccess, setCopySuccess] = useState("");
   const copyLock = useRef(false);
-  const [faucetPending, setFaucetPending] = useState(false);
   const [balanceMutationPending, setBalanceMutationPending] = useState(false);
   const balanceMutationLocksRef = useRef(new Set());
-  const [faucetError, setFaucetError] = useState("");
-  const [faucetSuccess, setFaucetSuccess] = useState("");
-  const faucetLocksRef = useRef(new Set());
   const { balance, prices, txs, intents, setBalance, setTxs, setIntents, balanceError, transactionsError, intentsError, pricesError, pricesFetchedAt, refreshBalance, refreshActivity, refreshPrices } = useWalletData(user);
 
   // Send form
@@ -69,10 +64,7 @@ function App() {
     setCopyPending(false);
     setCopyError("");
     setCopySuccess("");
-    setFaucetPending(faucetLocksRef.current.has(nextUser));
     setBalanceMutationPending(balanceMutationLocksRef.current.has(nextUser));
-    setFaucetError("");
-    setFaucetSuccess("");
     setTransferPending(transferLocksRef.current.has(nextUser));
     setTransferError("");
     setTransferSuccess("");
@@ -87,35 +79,6 @@ function App() {
     setFromAsset("ETH");
     setToAsset("XAN");
     setUser(nextUser);
-  }
-
-  // Faucet
-  async function requestFaucet() {
-    const requestUser = user;
-    if (faucetLocksRef.current.has(requestUser) || balanceMutationLocksRef.current.has(requestUser)) return;
-    faucetLocksRef.current.add(requestUser);
-    balanceMutationLocksRef.current.add(requestUser);
-    setBalanceMutationPending(true);
-    setFaucetPending(true);
-    setFaucetError("");
-    setFaucetSuccess("");
-    try {
-      const data = await requestFaucetApi(requestUser);
-      if (activeUserRef.current !== requestUser) return;
-      setBalance(data);
-      setFaucetSuccess("Demo funds updated.");
-    } catch (error) {
-      if (activeUserRef.current === requestUser) {
-        setFaucetError(formatApiError(error, "Unable to request demo funds."));
-      }
-    } finally {
-      faucetLocksRef.current.delete(requestUser);
-      balanceMutationLocksRef.current.delete(requestUser);
-      if (activeUserRef.current === requestUser) {
-        setFaucetPending(false);
-        setBalanceMutationPending(false);
-      }
-    }
   }
 
   // Send tx
@@ -239,14 +202,10 @@ function App() {
             pricesError={pricesError}
             pricesFetchedAt={pricesFetchedAt}
             tokenLogos={tokenLogos}
-            onRequestDemoFunds={requestFaucet}
             error={balanceError}
             onRetry={refreshBalance}
             onRetryPrices={refreshPrices}
-            faucetPending={faucetPending}
             balanceMutationPending={balanceMutationPending}
-            faucetError={faucetError}
-            faucetSuccess={faucetSuccess}
           />
           </div>
 
