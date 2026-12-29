@@ -11,6 +11,7 @@ import {
 const MAINNET_ADDRESS = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
 const OTHER_MAINNET_ADDRESS = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT";
 const TESTNET_ADDRESS = "tb1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+const REGTEST_BASE58_ADDRESS = "mipcBbFg9gMiCh81Kj8tqqdgoZub1ZJRfn";
 const TXID = "a".repeat(64);
 
 function createProvider(overrides = {}) {
@@ -187,6 +188,13 @@ describe("Bitcoin wallet adapter", () => {
       amount: "0.001",
     })).rejects.toMatchObject({ code: "ACCOUNT_NOT_AUTHORIZED" });
     expect(changingSendProvider.sendBitcoin).not.toHaveBeenCalled();
+  });
+
+
+
+  test("accepts testnet-version Base58 addresses on regtest", () => {
+    expect(normalizeBitcoinAddress(REGTEST_BASE58_ADDRESS, "regtest")).toBe(REGTEST_BASE58_ADDRESS);
+    expect(() => normalizeBitcoinAddress(TESTNET_ADDRESS, "regtest")).toThrow(/malformed Bitcoin address/);
   });
 
 });
