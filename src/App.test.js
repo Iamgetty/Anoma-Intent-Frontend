@@ -13,6 +13,7 @@ function createWalletProvider({ chainId = "0x1", requestHandlers = {} } = {}) {
   let receipt = null;
   const provider = {
     request: jest.fn(async ({ method, params }) => {
+      if (requestHandlers[method]) return requestHandlers[method](params);
       if (method === "eth_requestAccounts" || method === "eth_accounts") return currentAccounts;
       if (method === "eth_chainId") return currentChainId;
       if (method === "eth_getBalance") return "0x16345785d8a0000";
