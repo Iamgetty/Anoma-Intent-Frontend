@@ -64,7 +64,7 @@ export default function TransferForm({
         {balanceError && (
           <div role="alert">
             <p>Balance refresh failed: {balanceError}. The last balance may be stale.</p>
-            <button type="button" onClick={onRetryBalance}>Retry balance loading</button>
+            {onRetryBalance && <button type="button" onClick={onRetryBalance}>Retry balance loading</button>}
           </div>
         )}
         <EstimatedUsdHint amount={amount} asset={balanceAsset || token} prices={prices} />

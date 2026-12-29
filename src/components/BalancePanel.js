@@ -81,7 +81,7 @@ export default function BalancePanel({
             <div role="alert" style={{ marginBottom: "12px", color: "#fca5a5" }}>
               <p>Balance refresh failed: {error}</p>
               <p>Showing the last successfully loaded balances.</p>
-              <button type="button" onClick={onRetry}>Retry balance loading</button>
+              {onRetry && <button type="button" onClick={onRetry}>Retry balance loading</button>}
             </div>
           )}
           {!error && onRetry && (
@@ -103,7 +103,7 @@ export default function BalancePanel({
             <div role="alert" style={{ marginBottom: "12px", color: "#fca5a5" }}>
               <p>Market data refresh failed: {pricesError}</p>
               {Object.keys(prices || {}).length > 0 && <p>Showing the last successful prices; estimates may be out of date.</p>}
-              <button type="button" onClick={onRetryPrices}>Retry market data</button>
+              {onRetryPrices && <button type="button" onClick={onRetryPrices}>Retry market data</button>}
             </div>
           )}
           <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", margin: "14px 0" }}>
@@ -265,7 +265,7 @@ export default function BalancePanel({
       ) : error ? (
         <div role="alert">
           <p>{error}</p>
-          <button type="button" onClick={onRetry}>Retry balance loading</button>
+          {onRetry && <button type="button" onClick={onRetry}>Retry balance loading</button>}
         </div>
       ) : (
         <p role="status">Loading balances…</p>
