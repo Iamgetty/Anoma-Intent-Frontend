@@ -175,6 +175,8 @@ export default function useSolanaWallet() {
     const walletProvider = providerRef.current;
     const walletPublicKey = publicKeyRef.current;
     const rpcConnection = connectionRef.current;
+    const sendNetwork = networkRef.current;
+    const senderAddress = accountRef.current;
     const connectionGeneration = connectionGenerationRef.current;
     if (!walletProvider || !walletPublicKey || !rpcConnection) {
       setError("Connect a Solana wallet before sending.");
@@ -213,7 +215,8 @@ export default function useSolanaWallet() {
           providerRef.current !== walletProvider) return null;
       const nextTransaction = {
         signature: result.signature,
-        network: networkRef.current,
+        network: sendNetwork,
+        from: senderAddress,
         blockhash: latestBlockhash.blockhash,
         lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
       };
@@ -241,10 +244,16 @@ export default function useSolanaWallet() {
     const checkedTransaction = transaction;
     setTransactionError("");
     try {
-      const result = await getSolanaSignatureStatus(connectionRef.current, checkedTransaction.signature);
+      const statusConnection = checkedTransaction.network === networkRef.current
+        ? connectionRef.current
+        : createSolanaConnection(checkedTransaction.network);
+      const result = await getSolanaSignatureStatus(statusConnection, checkedTransaction.signature);
       if (requestId !== transactionStatusRequestRef.current) return transactionState;
       setTransactionState(result.state);
-      if (result.state === "confirmed") {
+      if (result.state === "confirmed" &&
+          checkedTransaction.network === networkRef.current &&
+          checkedTransaction.from === accountRef.current &&
+          connectionRef.current && publicKeyRef.current) {
         await loadBalance(connectionRef.current, publicKeyRef.current);
       }
       if (result.state === "failed" && requestId === transactionStatusRequestRef.current) {
@@ -271,8 +280,6 @@ export default function useSolanaWallet() {
         setAccount("");
         setPublicKey(null);
         setBalance(null);
-        setTransaction(null);
-        setTransactionState("idle");
         return;
       }
       try {
@@ -282,8 +289,6 @@ export default function useSolanaWallet() {
         publicKeyRef.current = nextPublicKey;
         setAccount(address);
         setPublicKey(nextPublicKey);
-        setTransaction(null);
-        setTransactionState("idle");
         loadBalance(connectionRef.current, nextPublicKey);
       } catch (accountError) {
         setError(errorMessage(accountError, "Wallet returned an invalid Solana account."));
@@ -300,8 +305,6 @@ export default function useSolanaWallet() {
         setNetwork(normalizedNetwork);
         setConnection(nextConnection);
         setBalance(null);
-        setTransaction(null);
-        setTransactionState("idle");
         if (publicKeyRef.current) loadBalance(nextConnection, publicKeyRef.current);
       } catch (networkError) {
         setNetwork("");
