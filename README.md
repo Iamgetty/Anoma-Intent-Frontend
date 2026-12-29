@@ -1,52 +1,53 @@
-# Anoma Intent Wallet — Frontend
+# Anoma Intent Wallet — EVM Frontend
 
-A React client for exploring intent-based asset workflows. The application currently provides wallet balance display, transfer submission, intent creation and activity history through a configured backend API.
+A non-custodial React interface for connecting an injected EIP-1193 wallet, reading native-asset balances, submitting native transfers with wallet approval, and checking transaction receipts.
 
-> **Execution boundary:** this repository is a client application. It does not independently custody assets, validate chain settlement, authenticate solver claims, or prove that a displayed quote is executable. The backend and chain remain authoritative for account state and execution.
+## Current application capabilities
 
-## Current capabilities
+- Connects to an injected EVM wallet through `window.ethereum`.
+- Reads the selected account's native balance from the connected network.
+- Supports native-asset transfers only; the wallet presents the transaction and network fee for user approval.
+- Displays the submitted transaction hash and its originating network.
+- Checks transaction receipts on the transaction's original network and verifies that the receipt hash matches the submitted hash.
+- Handles account changes, network changes, unsupported networks and app-level disconnects.
+- Never asks for or stores a seed phrase or private key.
 
-- Wallet views for balances, transfers, intent creation and history.
-- Shared JSON API client with structured HTTP errors.
-- Domain validation for intent and transfer inputs.
-- Deterministic intent lifecycle transition rules.
-- Idempotent in-memory event reconciliation for UI state.
-- Asset display catalog and explicit handling of unpriced holdings.
-- Unit tests for domain modules, API behavior and wallet interactions.
+## Supported networks
 
-## Requirements
+The frontend's current registry is defined in `src/wallet/evm/chains.js`.
 
-- Node.js 20 or later recommended.
-- npm.
-- A reachable Anoma intent backend implementing the endpoints listed below.
+| Network | Chain ID | Native asset |
+|---|---:|---|
+| Ethereum | 1 | ETH |
+| BNB Chain | 56 | BNB |
+| Polygon | 137 | POL |
+| Arbitrum One | 42161 | ETH |
+| Optimism | 10 | ETH |
+| Base | 8453 | ETH |
+| Avalanche C-Chain | 43114 | AVAX |
+| Gnosis | 100 | xDAI |
+| Linea | 59144 | ETH |
+| zkSync Era | 324 | ETH |
+| Scroll | 534352 | ETH |
+| Mantle | 5000 | MNT |
+
+The application uses the native currency decimals from the chain registry. It does not currently send ERC-20 tokens or interact with smart contracts.
 
 ## Local development
+
+Requirements:
+- Node.js 20 or later recommended.
+- npm.
+- A browser with an injected EIP-1193 wallet for wallet functionality.
+
+Run:
 
 ```bash
 npm ci
 npm start
 ```
 
-Create React App exposes the development server at `http://localhost:3000`.
-
-### Environment
-
-Set `REACT_APP_API_URL` to the backend API root, including its `/api` path where required. For compatibility, `NEXT_PUBLIC_API_URL` is also read by the current client. Do not place secrets in either variable: Create React App embeds client-side environment values into the browser bundle.
-
-`REACT_APP_API_URL` (or the documented compatibility variable `NEXT_PUBLIC_API_URL`) must be explicitly configured. The client has no built-in production backend fallback. Missing configuration fails before a network request; never point a live build at the legacy demo backend.
-
-## Backend endpoint surface currently used
-
-| Method | Path | Client operation |
-|---|---|---|
-| GET | `/balance?user=...` | `getBalance` |
-| GET | `/txs` | `getTransactions` |
-| GET | `/intents` | `getIntents` |
-| GET | `/prices` | `getPrices` |
-| POST | `/send` | `sendTransaction` |
-| POST | `/intent` | `submitIntent` |
-
-These paths reflect the frontend's current integration and are not a substitute for a versioned OpenAPI contract. Confirm request and response schemas against the backend before changing payloads.
+Create React App serves the development application at `http://localhost:3000`. The app does not require a backend API URL for its current EVM wallet flow.
 
 ## Quality gates
 
@@ -55,30 +56,24 @@ npm test -- --watchAll=false
 npm run build
 ```
 
-Every behavior change should include focused tests. CI currently exercises Node.js 18, 20 and 22; Node.js 20+ is the recommended local baseline.
+CI exercises Node.js 18, 20 and 22. Every behavior change should include focused tests.
 
 ## Repository map
 
-- `src/App.js` — current wallet composition and screen-level orchestration.
-- `src/api/` — HTTP transport and backend endpoint functions.
-- `src/domain/` — pure validation, lifecycle, asset and portfolio rules.
-- `src/hooks/` — reusable React hooks as the application is decomposed.
-- `docs/architecture/` — system boundaries and domain contracts.
-- `docs/roadmap/` — staged engineering milestones and measurement policy.
+- `src/App.js` — application entry point.
+- `src/components/EvmWalletPanel.js` — wallet connection, native balance, transfer form and transaction status UI.
+- `src/hooks/useEvmWallet.js` — React state and EIP-1193 provider lifecycle.
+- `src/wallet/evm/chains.js` — supported chain registry.
+- `src/wallet/evm/provider.js` — address, amount, balance, transaction and receipt validation.
+- `src/domain/` — reusable validation, activity, portfolio and CSV domain utilities.
 
-## Engineering principles
+## Security and execution boundaries
 
-1. Keep domain rules pure and independently testable.
-2. Treat backend and chain responses as untrusted input.
-3. Never infer settlement from a client-side status change.
-4. Never fabricate prices, balances, solver quotes, network support or transaction history.
-5. Do not retry state-changing requests unless the backend supports explicit idempotency.
-6. Keep secrets out of frontend code and build-time public environment variables.
-7. Prefer small, reviewable pull requests with meaningful tests.
-8. Preserve compatibility until backend contracts are verified and versioned.
-
-## Security and production notes
-
-The current demo account selector and browser-side API calls are not a production authentication or custody model. Before production wallet functionality, the system needs authenticated principals, server-enforced authorization, secure key custody/signing boundaries, chain/network verification, transaction simulation and confirmation tracking, rate limiting, abuse protection, and independent backend settlement evidence.
-
-See [the frontend architecture](docs/architecture/FRONTEND_SYSTEM.md), [intent lifecycle](docs/architecture/INTENT_LIFECYCLE.md), and [engineering scale roadmap](docs/roadmap/ENGINEERING_SCALE.md).
+- Private keys and seed phrases remain in the wallet provider; the application does not request them.
+- A transfer is submitted only through the connected wallet provider. Nothing is sent until the user approves the request in the wallet.
+- Always verify the recipient, amount, selected network and fee in the wallet confirmation screen.
+- The connected wallet provider is the source for account, chain, balance and receipt data. Provider responses are treated as untrusted and validated before use.
+- Transaction confirmation is user-triggered; the application does not claim a transaction is confirmed merely because a hash was returned.
+- Receipt checks are bound to the original chain and transaction hash.
+- The current application supports native-asset transfers only. ERC-20 transfers, NFTs, swaps, solver execution, intent creation and backend account authentication are not part of the current UI.
+- This frontend is not a custody service, exchange, or substitute for reviewing transaction details before signing.
