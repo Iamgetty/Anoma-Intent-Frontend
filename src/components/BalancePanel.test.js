@@ -494,4 +494,16 @@ describe("BalancePanel", () => {
     expect(screen.getByRole("searchbox", { name: "Search portfolio assets" }).maxLength).toBe(256);
   });
 
+
+  test("does not render balance or market retry actions without handlers", () => {
+    render(
+      <BalancePanel
+        balance={{ balances: { ETH: "1" } }}
+        error="Balance service unavailable"
+        pricesError="Market data unavailable"
+      />
+    );
+    expect(screen.queryByRole("button", { name: "Retry balance loading" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry market data" })).toBeNull();
+  });
 });
