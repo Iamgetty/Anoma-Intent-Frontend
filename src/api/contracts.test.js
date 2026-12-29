@@ -98,6 +98,28 @@ describe("API response contracts", () => {
     })).toThrow("returned intent does not match the submitted intent");
   });
 
+  test("requires a stable own intent identifier in successful intent submissions", () => {
+    const expected = { maker: "alice", action: "swap", amount: "1", from_asset: "ETH", to_asset: "XAN" };
+    const validIntent = { maker: "alice", action: "swap", amount: "1", from_asset: "ETH", to_asset: "XAN" };
+    expect(parseIntentSubmissionResponse(expected, {
+      intent: { ...validIntent, id: "intent-1" },
+    })).toBeTruthy();
+    expect(parseIntentSubmissionResponse(expected, {
+      intent: { ...validIntent, intent_id: "intent-2" },
+    })).toBeTruthy();
+    expect(() => parseIntentSubmissionResponse(expected, { intent: validIntent }))
+      .toThrow("returned intent does not match the submitted intent");
+    expect(() => parseIntentSubmissionResponse(expected, {
+      intent: { ...validIntent, id: " " },
+    })).toThrow(ApiContractError);
+    const inheritedId = Object.assign(
+      Object.create({ id: "inherited-intent-id" }),
+      validIntent
+    );
+    expect(() => parseIntentSubmissionResponse(expected, { intent: inheritedId }))
+      .toThrow(ApiContractError);
+  });
+
   test("does not accept inherited fields as valid API contract data", () => {
     expect(() => parseBalanceResponse(Object.create({ balances: { ETH: "1" } }))).toThrow(ApiContractError);
     expect(() => parseAccountBalanceResponse("alice", Object.assign(
