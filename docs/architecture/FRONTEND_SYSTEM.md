@@ -1,81 +1,77 @@
-# Frontend system architecture
+# Frontend wallet architecture
 
-## Purpose and scope
+## Purpose
 
-The frontend is the user-facing intent wallet. It collects user input, presents backend-supplied account and market data, and renders intent lifecycle information. It is not the source of truth for custody, authorization, solver execution, or settlement.
+The frontend is a non-custodial multi-chain wallet interface. Wallet providers own keys and approve signing. The app reads balances and transaction state from the relevant chain/provider interfaces; it does not maintain a simulated account ledger.
+
+## Active application flow
+
+```text
+React wallet-family navigation
+  ├── EVM panel
+  │    └── EIP-1193 provider
+  │         ├── account and chain events
+  │         ├── native balance reads
+  │         ├── wallet-approved transaction submission
+  │         └── transaction receipt lookup
+  ├── Solana panel
+  │    └── injected Solana wallet + configured RPC connection
+  │         ├── account and network events
+  │         ├── SOL balance reads
+  │         ├── wallet-signed transfer submission
+  │         └── signature status lookup
+  └── Bitcoin panel
+       └── Unisat-compatible wallet provider
+            ├── account and network events
+            ├── confirmed/unconfirmed balance reads
+            └── wallet-approved BTC payment submission
+```
 
 ## Layer boundaries
 
-```text
-React screens (src/App.js)
-        |
-        v
-API client (src/api/)
-        |
-        v
-Backend HTTP API
-        |
-        v
-Authoritative account, solver and execution services
+### Presentation
 
-Pure domain modules (src/domain/) are shared by screens and tests.
-They validate and transform data but do not call the network.
-```
+`src/App.js` owns wallet-family navigation. Components in `src/components/` render the selected chain-family workflow. Screens do not invent account identities or balance data.
 
-### Presentation layer
+### Wallet lifecycle hooks
 
-The React application owns navigation, form state and rendering. It should not embed endpoint URLs, duplicate domain validation, or decide that an on-chain operation has settled.
+`src/hooks/` coordinates provider connection, account/network changes, refresh state, submission state and confirmation state. It must invalidate stale asynchronous reads when the account or network changes.
 
-### API boundary
+### Chain/provider adapters
 
-`src/api/client.js` owns URL construction, HTTP transport, JSON parsing and HTTP error normalization. Endpoint functions preserve the currently integrated backend paths. API response payloads are runtime data and must be validated before being trusted by a screen.
+`src/wallet/` contains chain-specific validation and provider operations:
 
-### Domain layer
+- EVM chain registry and EIP-1193 methods.
+- Solana base58 validation, exact lamport conversion, RPC reads and wallet signing.
+- Bitcoin address/network validation, exact satoshi conversion and wallet payment methods.
 
-- `intent.js`: normalized intent inputs and action validation.
-- `lifecycle.js`: allowed lifecycle transitions.
-- `events.js`: immutable in-memory application of lifecycle events with replay protection.
-- `transaction.js`: transfer and swap form validation.
-- `assets.js`: display metadata and price identifier lookup.
-- `portfolio.js`: display-only valuation with explicit unpriced holdings.
+Adapters do not persist private keys. All state-changing operations must be delegated to a wallet provider that requests user approval.
 
-Domain helpers must remain deterministic and side-effect free. Do not add network access, storage, signing, or execution to these modules.
+## Data and confirmation authority
 
-## Data authority
-
-| Data | Authority | Frontend responsibility |
+| Data | Source of truth | UI rule |
 |---|---|---|
-| Account identity and permissions | Authenticated backend | Display only after verified session |
-| Balances | Backend/chain indexer | Render supplied values; show freshness |
-| Asset identity and network | Chain registry/backend | Do not infer from symbol alone |
-| Market price | Identified market data source | Show source and timestamp when available |
-| Solver proposal | Authenticated solver/backend | Display as untrusted until verified |
-| Execution state | Execution service and chain | Reconcile; never self-certify settlement |
-| Settlement/finality | Chain evidence plus backend verifier | Show only verified evidence |
+| Account address | Connected wallet provider | Display only after explicit authorization |
+| Selected network | Wallet provider and validated chain registry | Revalidate on provider network events |
+| Native balance | Chain RPC or wallet provider | Display exact base-unit conversion |
+| EVM transfer | EIP-1193 provider | Submitted until receipt status is successful |
+| Solana transfer | Solana wallet + RPC | Submitted/pending until signature status is confirmed/finalized |
+| Bitcoin payment | Bitcoin wallet provider | Display txid as submitted; do not infer confirmation |
+| Intent/solver execution | Not integrated in this wallet surface | Do not display as live |
 
-## Request behavior
+## Request and race behavior
 
-- Read requests may be refreshed or cancelled by the UI.
-- State-changing requests must not be automatically retried without a backend idempotency contract.
-- HTTP success is not proof of business success; inspect the documented response schema.
-- A timeout or lost connection after a write is an unknown outcome, not proof of failure. Reconcile with the backend before offering a second submission.
+- Read requests are scoped to the account and network that initiated them.
+- Account/network changes invalidate stale balance responses.
+- Wallet signing is never retried automatically.
+- A returned transaction hash or signature is not equivalent to confirmation.
+- Missing receipt/status data remains pending or unknown.
+- Exact integer arithmetic is required for token base units; floating-point arithmetic must not be used for transaction amounts.
 
-## Intent lifecycle boundary
+## RPC configuration
 
-The client transition table is a presentation and validation aid. The backend must enforce transitions independently. A client-generated event history is neither durable nor authenticated evidence.
+Solana RPC URLs may be configured through the documented `REACT_APP_SOLANA_*_RPC_URL` environment variables. Public environment variables are bundled into the client; never embed secret credentials. EVM RPC access is delegated to the connected wallet provider.
 
-## Asset and valuation boundary
+## Explicitly out of scope for this wallet surface
 
-Asset symbols are labels, not globally unique token identifiers. The current catalog supports display and market-price mapping only. Production asset identity must include a verified network and contract/native asset identifier. Portfolio valuation is incomplete whenever any displayed holding lacks a valid quote.
-
-## Production prerequisites
-
-- Versioned API schema and generated or contract-tested client types.
-- Authenticated session and server-side authorization.
-- Verified network and asset registry.
-- Quote provenance, timestamp, expiry and slippage constraints.
-- Solver identity and proposal verification.
-- Transaction signing isolated from ordinary UI state.
-- Chain confirmation and finality verification.
-- Durable event delivery, ordering, replay and reconciliation.
-- Observability, privacy controls and accessibility coverage.
+The legacy intent lifecycle, in-memory demo portfolio, fake funding faucet, simulated transfers and pending-only intent creation have been removed from the active app. Solver discovery, executable quotes, token-contract portfolio indexing, cross-chain routing and settlement reconciliation require separate live services and must not be represented as implemented until they are integrated and verified.
