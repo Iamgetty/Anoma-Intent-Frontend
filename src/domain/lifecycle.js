@@ -57,7 +57,11 @@ export function transitionIntent(intent, nextStatus, metadata = {}) {
   if (!intent || typeof intent !== "object" || Array.isArray(intent)) {
     throw new IntentTransitionError("Intent must be an object.", undefined, nextStatus);
   }
-  const currentStatus = Object.prototype.hasOwnProperty.call(intent, "status") ? intent.status : "draft";
+  const statusDescriptor = Object.getOwnPropertyDescriptor(intent, "status");
+  if (statusDescriptor && !Object.prototype.hasOwnProperty.call(statusDescriptor, "value")) {
+    throw new IntentTransitionError("Current intent status cannot be an accessor property.", undefined, nextStatus);
+  }
+  const currentStatus = statusDescriptor ? statusDescriptor.value : "draft";
   if (!Object.prototype.hasOwnProperty.call(TRANSITIONS, currentStatus)) {
     throw new IntentTransitionError("Current intent status is unknown.", currentStatus, nextStatus);
   }
@@ -72,9 +76,26 @@ export function transitionIntent(intent, nextStatus, metadata = {}) {
     throw new IntentTransitionError("Transition metadata must be an object.", currentStatus, nextStatus);
   }
 
+  const copyDataProperties = (record, label) => {
+    const copied = {};
+    for (const key of Object.keys(record)) {
+      const descriptor = Object.getOwnPropertyDescriptor(record, key);
+      if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new IntentTransitionError(`${label} cannot contain accessor properties.`, currentStatus, nextStatus);
+      }
+      Object.defineProperty(copied, key, {
+        value: descriptor.value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
+    return copied;
+  };
+
   return Object.freeze({
-    ...intent,
-    ...metadata,
+    ...copyDataProperties(intent, "Intent"),
+    ...copyDataProperties(metadata, "Transition metadata"),
     status: nextStatus,
     previous_status: currentStatus,
   });
