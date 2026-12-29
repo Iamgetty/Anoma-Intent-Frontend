@@ -10,8 +10,12 @@ import { EVM_CHAINS, getEvmChain } from "../wallet/evm/chains";
 
 export function getInjectedEvmProvider() {
   if (typeof window === "undefined") return null;
-  const provider = window.ethereum;
-  return provider && typeof provider.request === "function" ? provider : null;
+  const candidates = [
+    window.ethereum,
+    window.phantom && window.phantom.ethereum,
+    window.coinbaseWalletExtension,
+  ];
+  return candidates.find((provider) => provider && typeof provider.request === "function") || null;
 }
 
 function getErrorMessage(error, fallback) {
