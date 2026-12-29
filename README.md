@@ -10,7 +10,7 @@ A non-custodial React interface for connecting injected EVM, Solana and Bitcoin 
 - Displays submitted EVM transaction hashes and Bitcoin transaction IDs.
 - Checks EVM transaction receipts on the transaction's original network and verifies that the receipt hash matches the submitted hash.
 - Checks Solana signature status through the selected RPC connection before reporting confirmation; missing status remains pending.
-- Does not claim Bitcoin confirmation from the transaction ID alone; Bitcoin confirmation is checked externally in an explorer.
+- Does not claim Bitcoin confirmation from the transaction ID alone; mainnet and testnet status can be checked on demand through the public mempool.space API.
 - Handles account changes, network changes, unsupported networks and app-level disconnects.
 - Never asks for or stores a seed phrase or private key.
 
@@ -51,7 +51,7 @@ The application uses the native currency decimals from the chain registry. It do
 - Checks Bitcoin address format and network prefixes before reading balances or sending. Bech32/Bech32m checksums are verified client-side; Base58 addresses receive format/prefix checks, with the wallet provider remaining the final validation authority.
 - Parses BTC amounts to satoshis with up to 8 decimal places and checks the Bitcoin supply/satoshi bounds.
 - Displays confirmed and unconfirmed balances separately.
-- The wallet approves each payment. The app displays the returned transaction ID but does not independently verify Bitcoin confirmation.
+- The wallet approves each payment. The app displays the returned transaction ID and can check mainnet/testnet confirmation status on demand through mempool.space. Signet and regtest status lookup are not currently supported.
 - Explorer links are provided for Bitcoin mainnet and testnet; signet and regtest do not currently have an explorer link in the UI.
 
 ## Local development
