@@ -168,6 +168,7 @@ export default function useSolanaWallet() {
     setTransactionError("");
     setIsRefreshing(false);
     setIsConnecting(false);
+    setIsSubmitting(false);
   }, []);
 
   const send = useCallback(async ({ to, amount }) => {
