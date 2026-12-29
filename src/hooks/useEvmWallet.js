@@ -1,0 +1,292 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  connectEvmWallet,
+  getTransactionReceipt,
+  normalizeEvmAddress,
+  readNativeBalance,
+  sendNativeTransaction,
+} from "../wallet/evm/provider";
+import { EVM_CHAINS, getEvmChain } from "../wallet/evm/chains";
+
+export function getInjectedEvmProvider() {
+  if (typeof window === "undefined") return null;
+  const provider = window.ethereum;
+  return provider && typeof provider.request === "function" ? provider : null;
+}
+
+function getErrorMessage(error, fallback) {
+  return error && typeof error.message === "string" && error.message.trim()
+    ? error.message
+    : fallback;
+}
+
+export default function useEvmWallet() {
+  const [provider, setProvider] = useState(null);
+  const [account, setAccount] = useState("");
+  const [chain, setChain] = useState(null);
+  const [balance, setBalance] = useState(null);
+  const [balanceError, setBalanceError] = useState("");
+  const [error, setError] = useState("");
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [isSwitchingNetwork, setIsSwitchingNetwork] = useState(false);
+  const [isRefreshingBalance, setIsRefreshingBalance] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [transaction, setTransaction] = useState(null);
+  const [transactionState, setTransactionState] = useState("idle");
+  const [transactionError, setTransactionError] = useState("");
+  const requestIdRef = useRef(0);
+  const providerRef = useRef(null);
+  const accountRef = useRef("");
+
+  const loadBalance = useCallback(async (walletProvider, walletAddress) => {
+    if (!walletProvider || !walletAddress) return null;
+    const requestId = ++requestIdRef.current;
+    setIsRefreshingBalance(true);
+    setBalanceError("");
+    try {
+      const result = await readNativeBalance(walletProvider, walletAddress);
+      if (requestId === requestIdRef.current) {
+        setBalance(result);
+        setBalanceError("");
+      }
+      return result;
+    } catch (loadError) {
+      if (requestId === requestIdRef.current) {
+        setBalance(null);
+        setBalanceError(getErrorMessage(loadError, "Unable to read the wallet balance."));
+      }
+      return null;
+    } finally {
+      if (requestId === requestIdRef.current) setIsRefreshingBalance(false);
+    }
+  }, []);
+
+  const refreshBalance = useCallback(() => {
+    return loadBalance(providerRef.current, accountRef.current);
+  }, [loadBalance]);
+
+  const connect = useCallback(async () => {
+    const injectedProvider = getInjectedEvmProvider();
+    if (!injectedProvider) {
+      setError("No EVM wallet was detected. Install or unlock a browser wallet, then try again.");
+      return null;
+    }
+    setIsConnecting(true);
+    setError("");
+    setBalanceError("");
+    providerRef.current = injectedProvider;
+    setProvider(injectedProvider);
+    try {
+      const connected = await connectEvmWallet(injectedProvider);
+      accountRef.current = connected.address;
+      setAccount(connected.address);
+      setChain(connected.chain);
+      setTransaction(null);
+      setTransactionState("idle");
+      setTransactionError("");
+      await loadBalance(injectedProvider, connected.address);
+      return connected;
+    } catch (connectError) {
+      setError(getErrorMessage(connectError, "Unable to connect the EVM wallet."));
+      return null;
+    } finally {
+      setIsConnecting(false);
+    }
+  }, [loadBalance]);
+
+  const disconnect = useCallback(() => {
+    requestIdRef.current += 1;
+    providerRef.current = null;
+    accountRef.current = "";
+    setProvider(null);
+    setAccount("");
+    setChain(null);
+    setBalance(null);
+    setBalanceError("");
+    setError("");
+    setTransaction(null);
+    setTransactionState("idle");
+    setTransactionError("");
+    setIsRefreshingBalance(false);
+  }, []);
+
+  const switchNetwork = useCallback(async (chainId) => {
+    const walletProvider = providerRef.current || getInjectedEvmProvider();
+    const targetChain = getEvmChain(chainId);
+    if (!walletProvider || !targetChain) {
+      setError("Choose a supported EVM network and connect a wallet.");
+      return false;
+    }
+    setIsSwitchingNetwork(true);
+    setError("");
+    try {
+      await walletProvider.request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId: targetChain.chainIdHex }],
+      });
+      const accounts = await walletProvider.request({ method: "eth_accounts" });
+      if (!Array.isArray(accounts) || accounts.length === 0) {
+        setError("Network switched. Connect your wallet account to continue.");
+        setChain(targetChain);
+        setBalance(null);
+        return false;
+      }
+      const nextAccount = normalizeEvmAddress(accounts[0]);
+      const actualChain = getEvmChain(await walletProvider.request({ method: "eth_chainId" }));
+      if (!actualChain || actualChain.chainId !== targetChain.chainId) {
+        throw new Error("Wallet did not switch to the requested network.");
+      }
+      providerRef.current = walletProvider;
+      accountRef.current = nextAccount;
+      setProvider(walletProvider);
+      setAccount(nextAccount);
+      setChain(actualChain);
+      setTransaction(null);
+      setTransactionState("idle");
+      setTransactionError("");
+      await loadBalance(walletProvider, nextAccount);
+      return true;
+    } catch (switchError) {
+      const message = switchError && switchError.code === 4902
+        ? "This network is not added to your wallet yet. Add it in the wallet, then retry."
+        : getErrorMessage(switchError, "Unable to switch EVM network.");
+      setError(message);
+      return false;
+    } finally {
+      setIsSwitchingNetwork(false);
+    }
+  }, [loadBalance]);
+
+  const send = useCallback(async ({ to, amount }) => {
+    if (!providerRef.current || !accountRef.current || !chain) {
+      setError("Connect a supported EVM wallet before sending.");
+      return null;
+    }
+    setIsSubmitting(true);
+    setError("");
+    setTransactionError("");
+    try {
+      const result = await sendNativeTransaction(providerRef.current, {
+        from: accountRef.current,
+        to,
+        amount,
+      });
+      setTransaction({ hash: result.hash, chain: result.chain });
+      setTransactionState("submitted");
+      return result;
+    } catch (sendError) {
+      setError(getErrorMessage(sendError, "Wallet transaction was not submitted."));
+      return null;
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [chain]);
+
+  const refreshTransactionStatus = useCallback(async () => {
+    if (!providerRef.current || !transaction) return "idle";
+    setTransactionError("");
+    try {
+      const receipt = await getTransactionReceipt(providerRef.current, transaction.hash);
+      if (!receipt) {
+        setTransactionState("pending");
+        return "pending";
+      }
+      const status = typeof receipt.status === "string" ? receipt.status.toLowerCase() : "";
+      if (status === "0x1" || status === "0x01") {
+        setTransactionState("confirmed");
+        await loadBalance(providerRef.current, accountRef.current);
+        return "confirmed";
+      }
+      if (status === "0x0" || status === "0x00") {
+        setTransactionState("failed");
+        setTransactionError("The network included the transaction, but execution failed.");
+        return "failed";
+      }
+      setTransactionState("pending");
+      return "pending";
+    } catch (receiptError) {
+      setTransactionError(getErrorMessage(receiptError, "Unable to read transaction status."));
+      return transactionState;
+    }
+  }, [loadBalance, transaction, transactionState]);
+
+  useEffect(() => {
+    if (!provider) return undefined;
+    const onAccountsChanged = (accounts) => {
+      requestIdRef.current += 1;
+      if (!Array.isArray(accounts) || accounts.length === 0) {
+        accountRef.current = "";
+        setAccount("");
+        setBalance(null);
+        setTransaction(null);
+        setTransactionState("idle");
+        return;
+      }
+      try {
+        const nextAccount = normalizeEvmAddress(accounts[0]);
+        accountRef.current = nextAccount;
+        setAccount(nextAccount);
+        setTransaction(null);
+        setTransactionState("idle");
+        setTransactionError("");
+        loadBalance(provider, nextAccount);
+      } catch (accountError) {
+        setError(getErrorMessage(accountError, "Wallet returned an invalid account."));
+      }
+    };
+    const onChainChanged = (chainId) => {
+      requestIdRef.current += 1;
+      const nextChain = getEvmChain(chainId);
+      setChain(nextChain);
+      setBalance(null);
+      setTransaction(null);
+      setTransactionState("idle");
+      setTransactionError("");
+      if (!nextChain) {
+        setBalanceError("This EVM network is not currently supported.");
+        return;
+      }
+      if (accountRef.current) loadBalance(provider, accountRef.current);
+    };
+    const onDisconnect = () => disconnect();
+    if (typeof provider.on === "function") {
+      provider.on("accountsChanged", onAccountsChanged);
+      provider.on("chainChanged", onChainChanged);
+      provider.on("disconnect", onDisconnect);
+    }
+    return () => {
+      if (typeof provider.removeListener === "function") {
+        provider.removeListener("accountsChanged", onAccountsChanged);
+        provider.removeListener("chainChanged", onChainChanged);
+        provider.removeListener("disconnect", onDisconnect);
+      } else if (typeof provider.off === "function") {
+        provider.off("accountsChanged", onAccountsChanged);
+        provider.off("chainChanged", onChainChanged);
+        provider.off("disconnect", onDisconnect);
+      }
+    };
+  }, [provider, disconnect, loadBalance]);
+
+  return {
+    account,
+    chain,
+    supportedChains: EVM_CHAINS,
+    balance,
+    balanceError,
+    error,
+    isConnected: Boolean(provider && account && chain),
+    isConnecting,
+    isSwitchingNetwork,
+    isRefreshingBalance,
+    isSubmitting,
+    transaction,
+    transactionState,
+    transactionError,
+    connect,
+    disconnect,
+    switchNetwork,
+    refreshBalance,
+    send,
+    refreshTransactionStatus,
+  };
+}
