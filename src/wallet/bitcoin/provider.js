@@ -106,7 +106,7 @@ export function normalizeBitcoinAddress(address, network) {
   const valid = normalizedNetwork === "mainnet"
     ? (MAINNET_BECH32.test(address) && validateWitnessAddress(address, "bc")) || MAINNET_BASE58.test(address)
     : normalizedNetwork === "regtest"
-      ? REGTEST_BECH32.test(address) && validateWitnessAddress(address, "bcrt")
+      ? (REGTEST_BECH32.test(address) && validateWitnessAddress(address, "bcrt")) || TESTNET_BASE58.test(address)
       : (TESTNET_BECH32.test(address) && validateWitnessAddress(address, "tb")) || TESTNET_BASE58.test(address);
   if (!valid) throw new BitcoinWalletError("Wallet returned a malformed Bitcoin address or an address for a different network.", "NETWORK_MISMATCH");
   return /^(?:bc1|tb1|bcrt1)/i.test(address) ? address.toLowerCase() : address;
