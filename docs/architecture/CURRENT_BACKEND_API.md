@@ -1,6 +1,6 @@
 # Current backend API contract
 
-This document records the endpoint shapes currently implemented by the connected `Iamgetty/Anoma-Intent-Backend` `server.js`. It is an observed integration snapshot, not a versioned production API specification. Update it alongside backend changes.
+This document records the legacy demo endpoint shapes previously implemented by `Iamgetty/Anoma-Intent-Backend` `server.js`. It is an observed integration snapshot, not a versioned production API specification or an approved live integration contract. The frontend must not use this legacy backend as a production fallback.
 
 Base URL: the configured API root, followed by the paths below.
 
