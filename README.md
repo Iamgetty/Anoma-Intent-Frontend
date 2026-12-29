@@ -4,7 +4,7 @@ A non-custodial React interface for connecting injected EVM, Solana and Bitcoin 
 
 ## Current application capabilities
 
-- Connects to an injected EVM wallet through `window.ethereum`, a Solana wallet through `window.solana`, and an Unisat-compatible Bitcoin wallet through `window.unisat`.
+- Connects to standard EIP-1193 wallets, with injected fallbacks for Phantom and Coinbase; supports Solana wallets through Phantom, Solflare, Backpack and the generic `window.solana` provider; and connects to an Unisat-compatible Bitcoin wallet through `window.unisat`.
 - Reads the selected EVM account's native balance, the connected Solana account's SOL balance through Solana RPC, and the Bitcoin account's confirmed/unconfirmed satoshi balance.
 - Supports native-asset transfers only: EVM native coins, SOL and BTC. The wallet presents the transaction and network fee for user approval.
 - Displays submitted EVM transaction hashes and Bitcoin transaction IDs.
@@ -68,7 +68,7 @@ npm ci
 npm start
 ```
 
-Create React App serves the development application at `http://localhost:3000`. The app does not require a backend API URL for its current native EVM, Solana or Bitcoin wallet flows.
+Create React App serves the development application at `http://localhost:3000`. The app does not require a backend API URL for its native EVM, Solana or Bitcoin wallet flows. The separate backend currently provides health and read-only market-price endpoints only; it is not a source of wallet balances, transaction history or intent execution.
 
 ## Quality gates
 
@@ -83,12 +83,12 @@ CI exercises Node.js 18, 20 and 22. Every behavior change should include focused
 
 - `src/App.js` — application entry point.
 - `src/components/EvmWalletPanel.js` — EVM wallet connection, native balance, transfer form and transaction status UI.
-- `src/components/BitcoinWalletPanel.js` — Bitcoin wallet connection, BTC balance and send form.
-- `src/hooks/useEvmWallet.js` — React state and EIP-1193 provider lifecycle.
-- `src/hooks/useBitcoinWallet.js` — Bitcoin account, network, balance and submission state.
-- `src/wallet/evm/chains.js` — supported chain registry.
-- `src/wallet/evm/provider.js` — address, amount, balance, transaction and receipt validation.
-- `src/domain/` — reusable validation, activity, portfolio and CSV domain utilities.
+- `src/components/BitcoinWalletPanel.js` — Bitcoin wallet connection, BTC balance, send form and confirmation lookup.
+- `src/components/SolanaWalletPanel.js` — Solana wallet connection, SOL balance and native transfer form.
+- `src/hooks/` — provider lifecycle, account state, balance refresh and transaction request guards for each wallet family.
+- `src/wallet/evm/` — EVM chain registry and EIP-1193 validation/submission adapter.
+- `src/wallet/solana/` — Solana RPC configuration and wallet adapter.
+- `src/wallet/bitcoin/` — Bitcoin address/amount validation, provider adapter and confirmation lookup.
 
 ## Security and execution boundaries
 
