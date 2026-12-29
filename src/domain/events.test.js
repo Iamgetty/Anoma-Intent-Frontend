@@ -6,6 +6,32 @@ const event = (overrides = {}) => ({
   occurred_at: "2026-12-22T12:00:00.000Z",
   metadata: { source: "api" },
   ...overrides,
+
+
+  test("rejects inherited and accessor-backed event identity fields", () => {
+    const inheritedEvent = Object.create({
+      event_id: "evt-inherited",
+      to_status: "validated",
+      occurred_at: "2026-12-22T12:00:00.000Z",
+    });
+    expect(() => applyIntentEvent({}, inheritedEvent)).toThrow(IntentEventError);
+
+    const accessorEvent = Object.defineProperties({}, {
+      event_id: { get() { throw new Error("event id getter executed"); } },
+      to_status: { value: "validated" },
+      occurred_at: { value: "2026-12-22T12:00:00.000Z" },
+    });
+    expect(() => applyIntentEvent({}, accessorEvent)).toThrow(IntentEventError);
+  });
+
+  test("ignores accessor-backed event history without executing its getter", () => {
+    const intent = {};
+    Object.defineProperty(intent, "event_history", {
+      get() { throw new Error("history getter executed"); },
+    });
+    expect(() => applyIntentEvent(intent, event())).not.toThrow();
+  });
+
 });
 
 describe("intent event application", () => {
