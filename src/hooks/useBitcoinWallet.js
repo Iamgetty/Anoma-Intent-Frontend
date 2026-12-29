@@ -34,6 +34,7 @@ export default function useBitcoinWallet() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [transaction, setTransaction] = useState(null);
   const requestIdRef = useRef(0);
+  const connectionGenerationRef = useRef(0);
   const providerRef = useRef(null);
   const accountRef = useRef("");
   const networkRef = useRef("");
@@ -66,6 +67,7 @@ export default function useBitcoinWallet() {
   }, [loadBalance]);
 
   const connect = useCallback(async () => {
+    const connectionGeneration = ++connectionGenerationRef.current;
     const injectedProvider = getInjectedBitcoinProvider();
     if (!injectedProvider) {
       setError("No compatible Bitcoin wallet was detected. Install or unlock Unisat, then try again.");
@@ -77,23 +79,36 @@ export default function useBitcoinWallet() {
     setProvider(injectedProvider);
     try {
       const connected = await connectBitcoinWallet(injectedProvider);
-      accountRef.current = connected.address;
-      networkRef.current = connected.network;
-      setAccount(connected.address);
-      setNetwork(connected.network);
+      if (connectionGeneration !== connectionGenerationRef.current) return null;
+      const currentNetwork = normalizeBitcoinNetwork(await injectedProvider.getNetwork());
+      const currentAccounts = await injectedProvider.getAccounts();
+      if (connectionGeneration !== connectionGenerationRef.current) return null;
+      if (!Array.isArray(currentAccounts) || currentAccounts.length === 0) {
+        throw new Error("Bitcoin wallet no longer has an authorized account.");
+      }
+      const address = normalizeBitcoinAddress(currentAccounts[0], currentNetwork);
+      accountRef.current = address;
+      networkRef.current = currentNetwork;
+      setAccount(address);
+      setNetwork(currentNetwork);
       setTransaction(null);
-      await loadBalance(injectedProvider, connected.address);
-      return connected;
+      await loadBalance(injectedProvider, address);
+      if (connectionGeneration !== connectionGenerationRef.current) return null;
+      return { ...connected, address, network: currentNetwork };
     } catch (connectError) {
-      setError(errorMessage(connectError, "Unable to connect the Bitcoin wallet."));
+      if (connectionGeneration === connectionGenerationRef.current) {
+        setError(errorMessage(connectError, "Unable to connect the Bitcoin wallet."));
+      }
       return null;
     } finally {
-      setIsConnecting(false);
+      if (connectionGeneration === connectionGenerationRef.current) setIsConnecting(false);
     }
   }, [loadBalance]);
 
   const disconnect = useCallback(() => {
+    connectionGenerationRef.current += 1;
     requestIdRef.current += 1;
+    setIsConnecting(false);
     providerRef.current = null;
     accountRef.current = "";
     networkRef.current = "";
@@ -132,6 +147,7 @@ export default function useBitcoinWallet() {
 
   useEffect(() => {
     if (!provider) return undefined;
+    const onDisconnect = () => disconnect();
     const onAccountsChanged = (accounts) => {
       requestIdRef.current += 1;
       setIsRefreshing(false);
@@ -179,17 +195,20 @@ export default function useBitcoinWallet() {
     if (typeof provider.on === "function") {
       provider.on("accountsChanged", onAccountsChanged);
       provider.on("networkChanged", onNetworkChanged);
+      provider.on("disconnect", onDisconnect);
     }
     return () => {
       if (typeof provider.removeListener === "function") {
         provider.removeListener("accountsChanged", onAccountsChanged);
         provider.removeListener("networkChanged", onNetworkChanged);
+        provider.removeListener("disconnect", onDisconnect);
       } else if (typeof provider.off === "function") {
         provider.off("accountsChanged", onAccountsChanged);
         provider.off("networkChanged", onNetworkChanged);
+        provider.off("disconnect", onDisconnect);
       }
     };
-  }, [provider, loadBalance]);
+  }, [provider, loadBalance, disconnect]);
 
   return {
     account,
