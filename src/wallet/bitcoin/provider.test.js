@@ -107,4 +107,35 @@ describe("Bitcoin wallet adapter", () => {
     });
     await expect(connectBitcoinWallet(provider)).rejects.toMatchObject({ code: 4001 });
   });
+
+
+  test("rejects null, empty and accessor-backed satoshi balance fields", async () => {
+    for (const value of [null, "", true, 1.5]) {
+      const provider = createProvider({
+        getBalance: jest.fn().mockResolvedValue({ confirmed: value, unconfirmed: 0, total: 0 }),
+      });
+      await expect(readBitcoinBalance(provider, MAINNET_ADDRESS)).rejects.toMatchObject({ code: "INVALID_BALANCE" });
+    }
+    const balance = { unconfirmed: 0, total: 0 };
+    Object.defineProperty(balance, "confirmed", {
+      enumerable: true,
+      get() { throw new Error("confirmed getter executed"); },
+    });
+    const provider = createProvider({ getBalance: jest.fn().mockResolvedValue(balance) });
+    await expect(readBitcoinBalance(provider, MAINNET_ADDRESS)).rejects.toMatchObject({ code: "INVALID_BALANCE" });
+  });
+
+  test("safely handles accessor-backed Bitcoin wallet rejection details", async () => {
+    const rejection = {};
+    Object.defineProperties(rejection, {
+      message: { get() { throw new Error("message getter executed"); } },
+      code: { get() { throw new Error("code getter executed"); } },
+    });
+    const provider = createProvider({ requestAccounts: jest.fn().mockRejectedValue(rejection) });
+    await expect(connectBitcoinWallet(provider)).rejects.toMatchObject({
+      code: "CONNECTION_FAILED",
+      message: "Bitcoin wallet connection was rejected.",
+    });
+  });
+
 });

@@ -289,4 +289,30 @@ describe("live EVM wallet application", () => {
     expect(screen.getByRole("button", { name: "Connect Bitcoin wallet" })).toBeTruthy();
   });
 
+
+
+  test("uses a safe fallback for accessor-backed Bitcoin clipboard errors", async () => {
+    const address = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+    const rejection = {};
+    Object.defineProperty(rejection, "message", {
+      get() { throw new Error("message getter executed"); },
+    });
+    navigator.clipboard.writeText.mockRejectedValueOnce(rejection);
+    window.unisat = {
+      requestAccounts: jest.fn().mockResolvedValue([address]),
+      getAccounts: jest.fn().mockResolvedValue([address]),
+      getNetwork: jest.fn().mockResolvedValue("livenet"),
+      getBalance: jest.fn().mockResolvedValue({ confirmed: 100000000, unconfirmed: 0, total: 100000000 }),
+      sendBitcoin: jest.fn().mockResolvedValue("e".repeat(64)),
+      on: jest.fn(),
+      removeListener: jest.fn(),
+    };
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Bitcoin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Bitcoin wallet" }));
+    await screen.findByText(/Bitcoin wallet connected/);
+    fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
+    expect(await screen.findByText("Unable to copy Bitcoin address.")).toBeTruthy();
+  });
+
 });
