@@ -286,4 +286,33 @@ describe("useSolanaWallet", () => {
     );
   });
 
+  test("can check an existing Solana transaction after switching to an unsupported wallet network", async () => {
+    const provider = createProvider();
+    Object.defineProperty(window, "solana", { configurable: true, value: provider });
+    const { result } = renderHook(() => useSolanaWallet());
+
+    await act(async () => {
+      await result.current.connect();
+    });
+    await act(async () => {
+      await result.current.send({ to: RECIPIENT, amount: "0.1" });
+    });
+
+    const networkChanged = provider.on.mock.calls.find(([event]) => event === "networkChanged")[1];
+    act(() => {
+      networkChanged("unsupported-cluster");
+    });
+    expect(result.current.network).toBe("");
+    expect(result.current.transaction.network).toBe("mainnet-beta");
+
+    Connection.prototype.getSignatureStatuses.mockResolvedValueOnce({
+      value: [{ err: null, confirmationStatus: "finalized" }],
+    });
+    await act(async () => {
+      await result.current.refreshTransactionStatus();
+    });
+
+    expect(result.current.transactionState).toBe("confirmed");
+  });
+
 });
