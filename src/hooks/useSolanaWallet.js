@@ -210,8 +210,9 @@ export default function useSolanaWallet() {
 
   useEffect(() => {
     if (!provider) return undefined;
-    const onAccountChanged = (nextAccount) => {
+    const onAccountChanged = (accountValue) => {
       requestIdRef.current += 1;
+      const nextAccount = Array.isArray(accountValue) ? accountValue[0] : accountValue;
       if (!nextAccount) {
         accountRef.current = "";
         publicKeyRef.current = null;
