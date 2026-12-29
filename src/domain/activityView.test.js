@@ -166,6 +166,18 @@ describe("buildActivityView", () => {
       .toEqual([{ id: "received", from: "carol", to: "alice" }]);
   });
 
+  test("does not match inherited sender or recipient fields in direction filters", () => {
+    const inheritedSender = Object.assign(Object.create({ from: "alice" }), { id: "inherited-sender" });
+    const inheritedRecipient = Object.assign(Object.create({ to: "alice" }), { id: "inherited-recipient" });
+    const ownSender = { id: "own-sender", from: "alice" };
+    const ownRecipient = { id: "own-recipient", to: "alice" };
+
+    expect(buildActivityView([inheritedSender, ownSender], [], "all", "newest", "", "", "all", "sent", "alice").transactions)
+      .toEqual([ownSender]);
+    expect(buildActivityView([inheritedRecipient, ownRecipient], [], "all", "newest", "", "", "all", "received", "alice").transactions)
+      .toEqual([ownRecipient]);
+  });
+
   test("fails closed for direction filters without a selected account or known direction", () => {
     expect(buildActivityView([{ from: "alice", to: "bob" }], [], "all", "newest", "", "", "all", "sent").transactions)
       .toEqual([]);
