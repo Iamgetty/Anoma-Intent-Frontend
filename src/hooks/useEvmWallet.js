@@ -259,6 +259,8 @@ export default function useEvmWallet() {
         const nextAccount = normalizeEvmAddress(accounts[0]);
         accountRef.current = nextAccount;
         setAccount(nextAccount);
+        setError("");
+        setBalanceError("");
         loadBalance(provider, nextAccount);
       } catch (accountError) {
         accountRef.current = "";
