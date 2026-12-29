@@ -133,6 +133,7 @@ export default function useEvmWallet() {
         setChain(targetChain);
         setBalance(null);
         setBalanceError("");
+        setIsRefreshingBalance(false);
         setTransaction(null);
         setTransactionState("idle");
         setTransactionError("");
