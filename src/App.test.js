@@ -453,7 +453,7 @@ describe("live EVM wallet application", () => {
     await screen.findByText("Wallet connected");
 
     act(() => provider.emit("accountsChanged", ["not-an-ethereum-address"]));
-    expect(screen.getByRole("alert").textContent).toContain("invalid account");
+    expect(screen.getByRole("alert").textContent).toContain("valid EVM wallet address");
     act(() => provider.emit("accountsChanged", [ACCOUNT]));
     await screen.findByText("Wallet connected");
     expect(screen.queryByRole("alert")).toBeNull();
