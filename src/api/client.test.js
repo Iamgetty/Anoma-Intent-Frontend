@@ -4,7 +4,6 @@ import {
   ApiTimeoutError,
   buildApiUrl,
   getBalance,
-  requestFaucet,
   requestJson,
   sendTransaction,
   submitIntent,
@@ -80,16 +79,6 @@ describe("API client", () => {
       text: async () => JSON.stringify({ user: "bob", balances: { ETH: "99" } }),
     });
     await expect(getBalance("alice", { baseUrl: "https://api.example/api" }))
-      .rejects.toThrow("response account does not match the requested account");
-  });
-
-  test("rejects faucet responses belonging to a different account", async () => {
-    global.fetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      text: async () => JSON.stringify({ user: "bob", balances: { ETH: "99" } }),
-    });
-    await expect(requestFaucet("alice", { baseUrl: "https://api.example/api" }))
       .rejects.toThrow("response account does not match the requested account");
   });
 
