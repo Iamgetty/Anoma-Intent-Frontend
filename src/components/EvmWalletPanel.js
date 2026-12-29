@@ -95,7 +95,7 @@ export default function EvmWalletPanel() {
               aria-label="EVM network"
               value={currentChain ? String(currentChain.chainId) : ""}
               onChange={(event) => wallet.switchNetwork(Number(event.target.value))}
-              disabled={wallet.isSwitchingNetwork}
+              disabled={wallet.isSwitchingNetwork || wallet.isConnecting}
               style={fieldStyle}
             >
               <option value="" disabled>Select supported network</option>
