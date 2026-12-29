@@ -1,64 +1,68 @@
-# Anoma Intent Wallet — Multi-Chain Frontend
+# Anoma Intent Wallet — Frontend
 
-A non-custodial React interface for connecting injected EVM and Bitcoin wallets, reading native balances, submitting native-asset transfers with wallet approval, and reviewing transaction status.
+A non-custodial, multi-chain wallet interface built with React. The active application connects directly to user-controlled wallet providers; it does not use the legacy in-memory demo ledger.
 
-## Current application capabilities
+## Live wallet capabilities
 
-- Connects to an injected EVM wallet through `window.ethereum` and an Unisat-compatible Bitcoin wallet through `window.unisat`.
-- Reads the selected EVM account's native balance and the Bitcoin account's confirmed/unconfirmed satoshi balance.
-- Supports native-asset transfers only: EVM native coins and BTC. The wallet presents the transaction and network fee for user approval.
-- Displays submitted EVM transaction hashes and Bitcoin transaction IDs.
-- Checks EVM transaction receipts on the transaction's original network and verifies that the receipt hash matches the submitted hash.
-- Does not claim Bitcoin confirmation from the transaction ID alone; Bitcoin confirmation is checked externally in an explorer.
-- Handles account changes, network changes, unsupported networks and app-level disconnects.
-- Never asks for or stores a seed phrase or private key.
+| Network family | Wallet provider | Live capabilities |
+|---|---|---|
+| EVM | EIP-1193 injected wallets | Connect account, switch among supported EVM networks, read native balance, submit native transfers, inspect transaction receipts |
+| Solana | Phantom-compatible injected wallet | Connect account, read SOL balance, submit native SOL transfers, inspect signature status |
+| Bitcoin | Unisat-compatible injected wallet | Connect account, read confirmed/unconfirmed balances, submit BTC payments |
 
-## Supported networks
+### Supported EVM networks
 
-The frontend's current registry is defined in `src/wallet/evm/chains.js`.
+Ethereum, BNB Chain, Polygon, Arbitrum One, Optimism, Base, Avalanche C-Chain, Gnosis, Linea, zkSync Era, Scroll and Mantle.
 
-| Network | Chain ID | Native asset |
-|---|---:|---|
-| Ethereum | 1 | ETH |
-| BNB Chain | 56 | BNB |
-| Polygon | 137 | POL |
-| Arbitrum One | 42161 | ETH |
-| Optimism | 10 | ETH |
-| Base | 8453 | ETH |
-| Avalanche C-Chain | 43114 | AVAX |
-| Gnosis | 100 | xDAI |
-| Linea | 59144 | ETH |
-| zkSync Era | 324 | ETH |
-| Scroll | 534352 | ETH |
-| Mantle | 5000 | MNT |
+### Solana networks
 
-The application uses the native currency decimals from the chain registry. It does not currently send ERC-20 tokens or interact with smart contracts.
+Mainnet-beta, devnet and testnet. The application uses official public RPC endpoints by default and supports network-specific RPC overrides.
 
-## Bitcoin wallet support
+### Bitcoin networks
 
-- Uses an Unisat-compatible injected provider at `window.unisat`.
-- Supports `mainnet`, `testnet` / `testnet4`, `signet` and `regtest` network identifiers returned by the wallet.
-- Checks Bitcoin address format and network prefixes before reading balances or sending. Bech32/Bech32m checksums are verified client-side; Base58 addresses receive format/prefix checks, with the wallet provider remaining the final validation authority.
-- Parses BTC amounts to satoshis with up to 8 decimal places and checks the Bitcoin supply/satoshi bounds.
-- Displays confirmed and unconfirmed balances separately.
-- The wallet approves each payment. The app displays the returned transaction ID but does not independently verify Bitcoin confirmation.
-- Explorer links are provided for Bitcoin mainnet and testnet; signet and regtest do not currently have an explorer link in the UI.
+Mainnet, testnet, signet and regtest address/network validation. Explorer links are provided for mainnet and testnet transactions.
+
+## Security boundaries
+
+- Private keys and seed phrases stay inside the user's wallet provider. The frontend never requests or stores them.
+- Transactions are submitted only after the wallet provider requests user approval.
+- EVM confirmation is shown only after a successful transaction receipt.
+- Solana confirmation is shown only after RPC signature status reports confirmed or finalized.
+- Bitcoin transaction IDs are labelled submitted; this UI does not infer confirmation from a returned txid.
+- Balances are read from the connected wallet/RPC network, not sample accounts or hard-coded values.
+- A wallet provider's network, address and response data are treated as untrusted input.
+
+## Requirements
+
+- Node.js 18 or later.
+- npm.
+- A supported browser wallet provider for the network being used.
 
 ## Local development
-
-Requirements:
-- Node.js 20 or later recommended.
-- npm.
-- A browser with an injected EIP-1193 wallet for wallet functionality.
-
-Run:
 
 ```bash
 npm ci
 npm start
 ```
 
-Create React App serves the development application at `http://localhost:3000`. The app does not require a backend API URL for its current EVM wallet flow.
+Create React App serves the development UI at `http://localhost:3000`.
+
+## Solana RPC configuration
+
+Optional environment variables:
+
+- `REACT_APP_SOLANA_MAINNET_RPC_URL`
+- `REACT_APP_SOLANA_DEVNET_RPC_URL`
+- `REACT_APP_SOLANA_TESTNET_RPC_URL`
+- `REACT_APP_SOLANA_RPC_URL` (mainnet compatibility fallback)
+
+When an override is absent, the application uses the corresponding official public Solana RPC endpoint. Create React App embeds these values in the browser bundle. Do not place private credentials or secret API keys in public environment variables; use public, restricted RPC credentials only.
+
+## Backend status
+
+The wallet UI no longer calls the old `/balance`, `/txs`, `/intents`, `/faucet`, `/send` or `/intent` demo endpoints. The backend now returns explicit `410 CAPABILITY_NOT_AVAILABLE` responses for those legacy ledger operations. See [the backend boundary](docs/architecture/CURRENT_BACKEND_API.md).
+
+Intent marketplace, solver discovery, quote generation and settlement orchestration are not presented as live features in this wallet surface.
 
 ## Quality gates
 
@@ -67,26 +71,23 @@ npm test -- --watchAll=false
 npm run build
 ```
 
-CI exercises Node.js 18, 20 and 22. Every behavior change should include focused tests.
+CI exercises Node.js 18, 20 and 22. Wallet-provider and RPC behavior should be covered with tests before integration changes are merged.
 
 ## Repository map
 
-- `src/App.js` — application entry point.
-- `src/components/EvmWalletPanel.js` — EVM wallet connection, native balance, transfer form and transaction status UI.
-- `src/components/BitcoinWalletPanel.js` — Bitcoin wallet connection, BTC balance and send form.
-- `src/hooks/useEvmWallet.js` — React state and EIP-1193 provider lifecycle.
-- `src/hooks/useBitcoinWallet.js` — Bitcoin account, network, balance and submission state.
-- `src/wallet/evm/chains.js` — supported chain registry.
-- `src/wallet/evm/provider.js` — address, amount, balance, transaction and receipt validation.
-- `src/domain/` — reusable validation, activity, portfolio and CSV domain utilities.
+- `src/App.js` — EVM, Solana and Bitcoin wallet-family navigation.
+- `src/components/` — active wallet screens.
+- `src/hooks/` — wallet connection and transaction lifecycle state.
+- `src/wallet/` — chain registries, provider adapters and RPC helpers.
+- `docs/architecture/` — wallet and backend trust boundaries.
 
-## Security and execution boundaries
+## Engineering principles
 
-- Private keys and seed phrases remain in the wallet provider; the application does not request them.
-- A transfer is submitted only through the connected wallet provider. Nothing is sent until the user approves the request in the wallet.
-- Always verify the recipient, amount, selected network and fee in the wallet confirmation screen.
-- The connected wallet provider is the source for account, chain, balance and receipt data. Provider responses are treated as untrusted and validated before use.
-- Transaction confirmation is user-triggered; the application does not claim a transaction is confirmed merely because a hash was returned.
-- Receipt checks are bound to the original chain and transaction hash.
-- The current application supports native-asset transfers only: EVM native coins and BTC. ERC-20 transfers, NFTs, swaps, solver execution, intent creation and backend account authentication are not part of the current UI.
-- This frontend is not a custody service, exchange, or substitute for reviewing transaction details before signing.
+1. Never fabricate balances, prices, wallet identities, transaction history or settlement.
+2. Use exact integer arithmetic for token base units.
+3. Treat provider and RPC responses as untrusted input.
+4. Keep signing inside the user's wallet.
+5. Do not label a transaction confirmed without chain evidence.
+6. Keep RPC credentials out of browser bundles.
+7. Merge only after relevant Node-version tests and production builds pass.
+8. Do not perform production deployment without explicit approval.
