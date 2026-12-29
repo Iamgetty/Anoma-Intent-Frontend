@@ -41,14 +41,10 @@ export default function BalancePanel({
   pricesError = "",
   pricesFetchedAt = null,
   tokenLogos = {},
-  onRequestDemoFunds,
   error,
   onRetry,
   onRetryPrices,
-  faucetPending = false,
   balanceMutationPending = false,
-  faucetError = "",
-  faucetSuccess = "",
 }) {
   const [assetQuery, setAssetQuery] = useState("");
   const [assetSort, setAssetSort] = useState("symbol");
@@ -275,26 +271,7 @@ export default function BalancePanel({
       ) : (
         <p role="status">Loading balances…</p>
       )}
-      {faucetError && <p role="alert">{faucetError}</p>}
-      {faucetSuccess && <p role="status">{faucetSuccess}</p>}
-      <button
-        type="button"
-        onClick={onRequestDemoFunds}
-        disabled={faucetPending || balanceMutationPending}
-        style={{
-          marginTop: "20px",
-          width: "100%",
-          padding: "12px",
-          borderRadius: "10px",
-          border: "none",
-          backgroundColor: "#10b981",
-          color: "white",
-          fontWeight: "bold",
-          cursor: "pointer",
-        }}
-      >
-        {faucetPending ? "Requesting…" : balanceMutationPending ? "Updating balance…" : "Request demo funds"}
-      </button>
+
     </section>
   );
 }
