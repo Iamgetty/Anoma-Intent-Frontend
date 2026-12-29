@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import EvmWalletPanel from "./components/EvmWalletPanel";
+import SolanaWalletPanel from "./components/SolanaWalletPanel";
 import BitcoinWalletPanel from "./components/BitcoinWalletPanel";
 
 const WALLET_FAMILIES = Object.freeze([
   { id: "evm", label: "EVM" },
+  { id: "solana", label: "Solana" },
   { id: "bitcoin", label: "Bitcoin" },
 ]);
 
@@ -48,6 +50,9 @@ export default function App() {
       </nav>
       <div id="wallet-family-panel-evm" role="tabpanel" aria-labelledby="wallet-family-tab-evm" hidden={activeFamily !== "evm"} style={{ width: "100%", display: activeFamily === "evm" ? "flex" : "none", justifyContent: "center" }}>
         <EvmWalletPanel />
+      </div>
+      <div id="wallet-family-panel-solana" role="tabpanel" aria-labelledby="wallet-family-tab-solana" hidden={activeFamily !== "solana"} style={{ width: "100%", display: activeFamily === "solana" ? "flex" : "none", justifyContent: "center" }}>
+        <SolanaWalletPanel />
       </div>
       <div id="wallet-family-panel-bitcoin" role="tabpanel" aria-labelledby="wallet-family-tab-bitcoin" hidden={activeFamily !== "bitcoin"} style={{ width: "100%", display: activeFamily === "bitcoin" ? "flex" : "none", justifyContent: "center" }}>
         <BitcoinWalletPanel />
