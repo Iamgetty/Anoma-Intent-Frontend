@@ -23,12 +23,13 @@ const ACCOUNT = "0x1111111111111111111111111111111111111111";
 const RECIPIENT = "0x2222222222222222222222222222222222222222";
 const HASH = `0x${"a".repeat(64)}`;
 
-function createWalletProvider({ chainId = "0x1" } = {}) {
+function createWalletProvider({ chainId = "0x1", requestHandlers = {} } = {}) {
   const listeners = {};
   let currentChainId = chainId;
   let receipt = null;
   const provider = {
     request: jest.fn(async ({ method, params }) => {
+      if (requestHandlers[method]) return requestHandlers[method](params);
       if (method === "eth_requestAccounts" || method === "eth_accounts") return [ACCOUNT];
       if (method === "eth_chainId") return currentChainId;
       if (method === "eth_getBalance") return "0x16345785d8a0000";
