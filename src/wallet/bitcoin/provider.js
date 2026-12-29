@@ -1,3 +1,4 @@
+/* global BigInt */
 const MAINNET_BECH32 = /^bc1[ac-hj-np-z02-9]{11,71}$/i;
 const TESTNET_BECH32 = /^tb1[ac-hj-np-z02-9]{11,71}$/i;
 const REGTEST_BECH32 = /^bcrt1[ac-hj-np-z02-9]{11,71}$/i;
