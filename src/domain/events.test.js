@@ -6,6 +6,10 @@ const event = (overrides = {}) => ({
   occurred_at: "2026-12-22T12:00:00.000Z",
   metadata: { source: "api" },
   ...overrides,
+
+
+
+
 });
 
 describe("intent event application", () => {
@@ -148,6 +152,37 @@ describe("intent event application", () => {
     intent.id = "intent-inherited-history";
     const next = applyIntentEvent(intent, event());
     expect(next.event_history.map((item) => item.event_id)).toEqual(["evt-1"]);
+  });
+
+
+  test("rejects inherited and accessor-backed event identity fields", () => {
+    const inheritedEvent = Object.create({
+      event_id: "evt-inherited",
+      to_status: "validated",
+      occurred_at: "2026-12-22T12:00:00.000Z",
+    });
+    expect(() => applyIntentEvent({}, inheritedEvent)).toThrow(IntentEventError);
+
+    const accessorEvent = Object.defineProperties({}, {
+      event_id: { get() { throw new Error("event id getter executed"); } },
+      to_status: { value: "validated" },
+      occurred_at: { value: "2026-12-22T12:00:00.000Z" },
+    });
+    expect(() => applyIntentEvent({}, accessorEvent)).toThrow(IntentEventError);
+  });
+
+
+  test("rejects accessor-backed and sparse metadata arrays without reading values", () => {
+    const accessorArray = [];
+    Object.defineProperty(accessorArray, "0", {
+      enumerable: true,
+      get() { throw new Error("array item getter executed"); },
+    });
+    accessorArray.length = 1;
+    expect(() => applyIntentEvent({}, event({ metadata: { items: accessorArray } })))
+      .toThrow(IntentEventError);
+    expect(() => applyIntentEvent({}, event({ metadata: { items: new Array(1) } })))
+      .toThrow(IntentEventError);
   });
 
 });
