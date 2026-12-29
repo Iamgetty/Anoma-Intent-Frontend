@@ -292,14 +292,14 @@ export default function ActivityHistory({
           <div role="alert">
             <p>Transaction feed unavailable: {transactionsError}</p>
             {visibleTransactions.length > 0 && <p>Showing the last successfully loaded transfers.</p>}
-            <button type="button" onClick={onRetry}>Retry activity loading</button>
+            {onRetry && <button type="button" onClick={onRetry}>Retry activity loading</button>}
           </div>
         )}
         {intentsError && (
           <div role="alert">
             <p>Intent feed unavailable: {intentsError}</p>
             {visibleIntents.length > 0 && <p>Showing the last successfully loaded intents.</p>}
-            <button type="button" onClick={onRetry}>Retry activity loading</button>
+            {onRetry && <button type="button" onClick={onRetry}>Retry activity loading</button>}
           </div>
         )}
         {unifiedPagination.items.length > 0 ? (
@@ -316,7 +316,7 @@ export default function ActivityHistory({
         <div role="alert">
           <p>{transactionsError}</p>
           {visibleTransactions.length > 0 && <p>Showing the last successfully loaded transfers.</p>}
-          <button type="button" onClick={onRetry}>Retry activity loading</button>
+          {onRetry && <button type="button" onClick={onRetry}>Retry activity loading</button>}
         </div>
       )}
       {visibleTransactions.length > 0 ? (
@@ -358,7 +358,7 @@ export default function ActivityHistory({
         <div role="alert">
           <p>{intentsError}</p>
           {visibleIntents.length > 0 && <p>Showing the last successfully loaded intents.</p>}
-          <button type="button" onClick={onRetry}>Retry activity loading</button>
+          {onRetry && <button type="button" onClick={onRetry}>Retry activity loading</button>}
         </div>
       )}
       {visibleIntents.length > 0 ? (
