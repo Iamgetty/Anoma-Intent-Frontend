@@ -10,8 +10,12 @@ import { EVM_CHAINS, getEvmChain } from "../wallet/evm/chains";
 
 export function getInjectedEvmProvider() {
   if (typeof window === "undefined") return null;
-  const provider = window.ethereum;
-  return provider && typeof provider.request === "function" ? provider : null;
+  const candidates = [
+    window.ethereum,
+    window.phantom && window.phantom.ethereum,
+    window.coinbaseWalletExtension,
+  ];
+  return candidates.find((provider) => provider && typeof provider.request === "function") || null;
 }
 
 function getErrorMessage(error, fallback) {
@@ -40,7 +44,6 @@ export default function useEvmWallet() {
   const requestIdRef = useRef(0);
   const connectionGenerationRef = useRef(0);
   const transactionStatusRequestRef = useRef(0);
-  const sendRequestRef = useRef(0);
   const providerRef = useRef(null);
   const accountRef = useRef("");
 
@@ -73,8 +76,6 @@ export default function useEvmWallet() {
 
   const connect = useCallback(async () => {
     const connectionGeneration = ++connectionGenerationRef.current;
-    sendRequestRef.current += 1;
-    setIsSubmitting(false);
     transactionStatusRequestRef.current += 1;
     const injectedProvider = getInjectedEvmProvider();
     if (!injectedProvider) {
@@ -110,7 +111,6 @@ export default function useEvmWallet() {
 
   const disconnect = useCallback(() => {
     connectionGenerationRef.current += 1;
-    sendRequestRef.current += 1;
     transactionStatusRequestRef.current += 1;
     requestIdRef.current += 1;
     setIsConnecting(false);
@@ -127,7 +127,6 @@ export default function useEvmWallet() {
     setTransactionState("idle");
     setTransactionError("");
     setIsRefreshingBalance(false);
-    setIsSubmitting(false);
   }, []);
 
   const switchNetwork = useCallback(async (chainId) => {
@@ -193,41 +192,28 @@ export default function useEvmWallet() {
   }, [loadBalance]);
 
   const send = useCallback(async ({ to, amount }) => {
-    const walletProvider = providerRef.current;
-    const sender = accountRef.current;
-    const connectionGeneration = connectionGenerationRef.current;
-    if (!walletProvider || !sender || !chain) {
+    if (!providerRef.current || !accountRef.current || !chain) {
       setError("Connect a supported EVM wallet before sending.");
       return null;
     }
-    const requestId = ++sendRequestRef.current;
     transactionStatusRequestRef.current += 1;
     setIsSubmitting(true);
     setError("");
     setTransactionError("");
     try {
-      const result = await sendNativeTransaction(walletProvider, {
-        from: sender,
+      const result = await sendNativeTransaction(providerRef.current, {
+        from: accountRef.current,
         to,
         amount,
       });
-      if (requestId !== sendRequestRef.current ||
-          connectionGeneration !== connectionGenerationRef.current ||
-          providerRef.current !== walletProvider) return null;
       setTransaction({ hash: result.hash, chain: result.chain });
       setTransactionState("submitted");
       return result;
     } catch (sendError) {
-      if (requestId === sendRequestRef.current &&
-          connectionGeneration === connectionGenerationRef.current) {
-        setError(getErrorMessage(sendError, "Wallet transaction was not submitted."));
-      }
+      setError(getErrorMessage(sendError, "Wallet transaction was not submitted."));
       return null;
     } finally {
-      if (requestId === sendRequestRef.current &&
-          connectionGeneration === connectionGenerationRef.current) {
-        setIsSubmitting(false);
-      }
+      setIsSubmitting(false);
     }
   }, [chain]);
 
