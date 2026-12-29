@@ -354,4 +354,29 @@ describe("live EVM wallet application", () => {
     await waitFor(() => expect(sendButton.disabled).toBe(false));
   });
 
+
+
+  test("supports arrow, Home and End keyboard navigation across wallet tabs", () => {
+    render(<App />);
+    const evmTab = screen.getByRole("tab", { name: "EVM" });
+    const bitcoinTab = screen.getByRole("tab", { name: "Bitcoin" });
+
+    evmTab.focus();
+    fireEvent.keyDown(evmTab, { key: "ArrowRight" });
+    expect(bitcoinTab.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(bitcoinTab);
+
+    fireEvent.keyDown(bitcoinTab, { key: "ArrowLeft" });
+    expect(evmTab.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(evmTab);
+
+    fireEvent.keyDown(evmTab, { key: "End" });
+    expect(bitcoinTab.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(bitcoinTab);
+
+    fireEvent.keyDown(bitcoinTab, { key: "Home" });
+    expect(evmTab.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(evmTab);
+  });
+
 });
