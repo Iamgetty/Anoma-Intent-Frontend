@@ -36,25 +36,24 @@ These are scale targets, not permission to generate filler. Count authored, main
 
 ## Delivery cadence
 
-Use small vertical slices. Each pull request should deliver a cohesive behavior, test or architecture improvement. Merge only after relevant CI and deployment checks succeed. Maintain a running ledger of merged PRs, open PRs, source LOC, tests and known integration contracts.
+Each work session targets at least 100 merged pull requests. Count only PRs that actually merge; open, closed-unmerged and draft PRs do not count. Use small vertical slices, but each PR must deliver a cohesive behavior, test or architecture improvement. Merge only after relevant CI checks succeed. Maintain a running ledger of merged PRs, open PRs, source LOC, tests and known integration contracts.
 
 ## Current foundation baseline
 
-- Intent normalization and validation.
-- Deterministic client lifecycle rules.
-- In-memory event replay protection.
-- Shared HTTP API client and wallet integration.
-- Wallet transfer/swap input validation.
-- Asset catalog and exact portfolio valuation with explicit partial-price disclosure.
-- Wallet transfer and swap-input balance preflight, duplicate-submission protection and inline action feedback.
-- Searchable activity history with backend-provided intent status and timestamps.
-- API boundary validation for balance, price and activity payloads.
-- Recoverable wallet data loading, market-data error visibility and clipboard actions.
+- Non-custodial injected EVM, Solana and Bitcoin wallet connections.
+- EVM chain registry with account/network validation, exact native-amount arithmetic and transaction receipt verification.
+- Native SOL balance and transfer flow through Solana wallet approval and cluster-specific JSON-RPC.
+- Bitcoin balance and payment flow through an Unisat-compatible wallet provider, with network/address/amount validation.
+- User-triggered Bitcoin mainnet/testnet confirmation lookup through a read-only explorer API.
+- Request-generation guards against late connection, send and transaction-status responses after wallet-session changes.
+- Backend health and validated market-price endpoints; legacy demo ledger, faucet, send and intent routes return HTTP 410.
 - Cross-version Node.js CI coverage for the maintained frontend test suite.
 
-The 1M LOC / 1,000 merged PR target is not complete. The current repository is at an early foundation stage; the ledger must be updated from measured Git data rather than estimated.
+**Not implemented:** authenticated backend accounts, durable wallet ledger, ERC-20/SPL token transfers, NFTs, swaps, intent creation, solver discovery, executable quotes, liquidity routing or backend settlement verification. These must not be represented as live capabilities until implemented and independently tested.
 
-## Measured repository snapshot — 2026-12-22
+## Historical measured repository snapshot — 2026-12-22
+
+This snapshot predates the live-wallet refocus and is retained only as historical context. It is not a current progress measurement; remeasure the default branch before using LOC or PR totals as current status.
 
 Measured from the default branch Git tree after PR #44 merged:
 
