@@ -230,7 +230,7 @@ describe("live EVM wallet application", () => {
     fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
     await screen.findByText("Wallet connected");
     fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
-    expect((await screen.findByRole("status")).textContent).toContain("Unable to copy wallet address.");
+    expect(await screen.findByText("Unable to copy wallet address.")).toBeTruthy();
   });
 
 });
