@@ -38,21 +38,19 @@ These are scale targets, not permission to generate filler. Count authored, main
 
 Use small vertical slices. Each pull request should deliver a cohesive behavior, test or architecture improvement. Merge only after relevant CI and deployment checks succeed. Maintain a running ledger of merged PRs, open PRs, source LOC, tests and known integration contracts.
 
-## Current foundation baseline
+## Current foundation baseline — 2026-12-29
 
-- Intent normalization and validation.
-- Deterministic client lifecycle rules.
-- In-memory event replay protection.
-- Shared HTTP API client and wallet integration.
-- Wallet transfer/swap input validation.
-- Asset catalog and exact portfolio valuation with explicit partial-price disclosure.
-- Wallet transfer and swap-input balance preflight, duplicate-submission protection and inline action feedback.
-- Searchable activity history with backend-provided intent status and timestamps.
-- API boundary validation for balance, price and activity payloads.
-- Recoverable wallet data loading, market-data error visibility and clipboard actions.
-- Cross-version Node.js CI coverage for the maintained frontend test suite.
+- Active multi-chain wallet navigation for EVM, Solana and Bitcoin.
+- EIP-1193 adapter for 12 named EVM networks, native balance reads, wallet-approved native transfers and receipt verification.
+- Solana wallet adapter and RPC-backed UI for mainnet-beta, devnet and testnet, exact lamport arithmetic, wallet-signed SOL transfers and signature-status verification.
+- Bitcoin wallet adapter for mainnet/testnet/signet/regtest, address/network validation, exact satoshi arithmetic, wallet-approved BTC payments and confirmed/unconfirmed balance reads.
+- Account and network event handling with stale-read invalidation.
+- Private keys and seed phrases remain inside wallet providers.
+- Legacy in-memory demo balances, faucet, transfer, transaction-history and pending-only intent endpoints disabled with explicit 410 capability responses.
+- Legacy demo UI, fake account selector, simulated transfer forms and unused API/domain modules removed.
+- No live intent marketplace, solver discovery, executable quote, cross-chain routing or settlement orchestration is claimed by the current wallet surface.
 
-The 1M LOC / 1,000 merged PR target is not complete. The current repository is at an early foundation stage; the ledger must be updated from measured Git data rather than estimated.
+The multi-chain wallet is a real provider-integrated application surface, not a demo ledger. Remaining product work must be implemented as independently tested live capabilities; do not restore simulated data to fill missing integrations.
 
 ## Measured repository snapshot — 2026-12-22
 
