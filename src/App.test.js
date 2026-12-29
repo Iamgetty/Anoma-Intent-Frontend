@@ -1,6 +1,23 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
+import { getLastConnection } from "./wallet/solana/connection";
+
+jest.mock("./wallet/solana/connection", () => {
+  let connection;
+  return {
+    createSolanaConnection: jest.fn(() => {
+      connection = {
+        getBalance: jest.fn().mockResolvedValue(1000000000),
+        getLatestBlockhash: jest.fn().mockResolvedValue({ blockhash: "11111111111111111111111111111111", lastValidBlockHeight: 100 }),
+        getSignatureStatuses: jest.fn().mockResolvedValue({ value: [null] }),
+      };
+      return connection;
+    }),
+    normalizeSolanaNetwork: jest.fn((network) => network || "mainnet-beta"),
+    getLastConnection: () => connection,
+  };
+});
 
 const ACCOUNT = "0x1111111111111111111111111111111111111111";
 const RECIPIENT = "0x2222222222222222222222222222222222222222";
@@ -36,6 +53,7 @@ describe("live EVM wallet application", () => {
   beforeEach(() => {
     delete window.ethereum;
     delete window.unisat;
+    delete window.solana;
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: { writeText: jest.fn().mockResolvedValue(undefined) },
@@ -45,6 +63,7 @@ describe("live EVM wallet application", () => {
   afterEach(() => {
     delete window.ethereum;
     delete window.unisat;
+    delete window.solana;
   });
 
   test("does not load demo account, balance or transaction data on startup", () => {
@@ -157,6 +176,41 @@ describe("live EVM wallet application", () => {
     await waitFor(() => expect(provider.sendBitcoin).toHaveBeenCalledWith(recipient, 100000));
     expect(await screen.findByText("Payment submitted")).toBeTruthy();
     expect(screen.getByText(txid)).toBeTruthy();
+  });
+
+  test("connects a Solana wallet, sends SOL and checks the RPC confirmation status", async () => {
+    const address = "11111111111111111111111111111111";
+    const recipient = "11111111111111111111111111111112";
+    const signature = "1".repeat(64);
+    const publicKey = { toBase58: () => address };
+    const provider = {
+      network: "mainnet-beta",
+      connect: jest.fn().mockResolvedValue({ publicKey }),
+      signAndSendTransaction: jest.fn().mockResolvedValue({ signature }),
+      on: jest.fn(),
+      removeListener: jest.fn(),
+    };
+    window.solana = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Solana" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Solana wallet" }));
+
+    expect(await screen.findByText(/Solana wallet connected/)).toBeTruthy();
+    expect((await screen.findByLabelText("SOL balance")).textContent).toContain("1 SOL");
+
+    fireEvent.change(screen.getByLabelText("Solana recipient address"), { target: { value: recipient } });
+    fireEvent.change(screen.getByLabelText("SOL amount"), { target: { value: "0.1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review and send SOL" }));
+
+    await waitFor(() => expect(provider.signAndSendTransaction).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/Submitted; confirmation not yet checked/)).toBeTruthy();
+    const connection = getLastConnection();
+    fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
+    expect(await screen.findByText("Pending confirmation")).toBeTruthy();
+
+    connection.getSignatureStatuses.mockResolvedValue({ value: [{ err: null, confirmationStatus: "confirmed" }] });
+    fireEvent.click(screen.getByRole("button", { name: "Check confirmation" }));
+    expect(await screen.findByText("Confirmed on Solana")).toBeTruthy();
   });
 
 });
