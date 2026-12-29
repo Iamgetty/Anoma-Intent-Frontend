@@ -57,7 +57,7 @@ export function validateSufficientBalance(transfer, walletBalance, balanceError 
   try {
     if (compareDecimals(amount, available) > 0) {
       throw new IntentValidationError(
-        `Insufficient ${token} balance. Available: ${available} ${transfer.token}.`,
+        `Insufficient ${token} balance. Available: ${available} ${token}.`,
         "amount"
       );
     }
