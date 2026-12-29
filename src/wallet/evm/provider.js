@@ -5,6 +5,14 @@ const ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 const HASH_PATTERN = /^0x[0-9a-fA-F]{64}$/;
 const MAX_AMOUNT_LENGTH = 128;
 
+function ownDataValue(record, field) {
+  if (!record || typeof record !== "object") return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(record, field);
+  return descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+    ? descriptor.value
+    : undefined;
+}
+
 export class EvmWalletError extends Error {
   constructor(message, code = "EVM_WALLET_ERROR", cause) {
     super(message);
@@ -82,9 +90,11 @@ export async function connectEvmWallet(provider) {
   try {
     accounts = await provider.request({ method: "eth_requestAccounts" });
   } catch (error) {
+    const message = ownDataValue(error, "message");
+    const code = ownDataValue(error, "code");
     throw new EvmWalletError(
-      error && error.message ? error.message : "Wallet connection was rejected.",
-      error && error.code === 4001 ? 4001 : "CONNECTION_FAILED",
+      typeof message === "string" && message.trim() ? message : "Wallet connection was rejected.",
+      code === 4001 ? 4001 : "CONNECTION_FAILED",
       error
     );
   }

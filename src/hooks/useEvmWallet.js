@@ -15,9 +15,12 @@ export function getInjectedEvmProvider() {
 }
 
 function getErrorMessage(error, fallback) {
-  return error && typeof error.message === "string" && error.message.trim()
-    ? error.message
-    : fallback;
+  if (!error || typeof error !== "object") return fallback;
+  const descriptor = Object.getOwnPropertyDescriptor(error, "message");
+  const message = descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+    ? descriptor.value
+    : undefined;
+  return typeof message === "string" && message.trim() ? message : fallback;
 }
 
 export default function useEvmWallet() {
@@ -149,7 +152,13 @@ export default function useEvmWallet() {
       await loadBalance(walletProvider, nextAccount);
       return true;
     } catch (switchError) {
-      const message = switchError && switchError.code === 4902
+      const codeDescriptor = switchError && typeof switchError === "object"
+        ? Object.getOwnPropertyDescriptor(switchError, "code")
+        : null;
+      const code = codeDescriptor && Object.prototype.hasOwnProperty.call(codeDescriptor, "value")
+        ? codeDescriptor.value
+        : undefined;
+      const message = code === 4902
         ? "This network is not added to your wallet yet. Add it in the wallet, then retry."
         : getErrorMessage(switchError, "Unable to switch EVM network.");
       setError(message);

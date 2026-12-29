@@ -155,4 +155,21 @@ describe("EIP-1193 EVM wallet adapter", () => {
     expect(provider.request).not.toHaveBeenCalledWith(expect.objectContaining({ method: "eth_getTransactionReceipt" }));
   });
 
+
+
+  test("safely handles accessor-backed wallet rejection details", async () => {
+    const rejection = {};
+    Object.defineProperties(rejection, {
+      message: { get() { throw new Error("message getter executed"); } },
+      code: { get() { throw new Error("code getter executed"); } },
+    });
+    const provider = createProvider({
+      eth_requestAccounts: () => { throw rejection; },
+    });
+    await expect(connectEvmWallet(provider)).rejects.toMatchObject({
+      code: "CONNECTION_FAILED",
+      message: "Wallet connection was rejected.",
+    });
+  });
+
 });
