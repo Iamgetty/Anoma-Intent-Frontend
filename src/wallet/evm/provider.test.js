@@ -56,7 +56,7 @@ describe("EIP-1193 EVM wallet adapter", () => {
   });
 
   test("rejects unsupported networks instead of silently relabeling them", async () => {
-    const provider = createProvider({ eth_chainId: () => "0x89" });
+    const provider = createProvider({ eth_chainId: () => "0x999999" });
     await expect(connectEvmWallet(provider)).rejects.toMatchObject({ code: "UNSUPPORTED_CHAIN" });
   });
 
