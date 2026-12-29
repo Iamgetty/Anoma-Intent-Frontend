@@ -109,7 +109,18 @@ export function normalizeBitcoinAddress(address, network) {
       ? REGTEST_BECH32.test(address) && validateWitnessAddress(address, "bcrt")
       : (TESTNET_BECH32.test(address) && validateWitnessAddress(address, "tb")) || TESTNET_BASE58.test(address);
   if (!valid) throw new BitcoinWalletError("invalid Bitcoin address: it does not match the connected network or has an invalid checksum.", "NETWORK_MISMATCH");
-  return address;
+  return /^(?:bc1|tb1|bcrt1)/i.test(address) ? address.toLowerCase() : address;
+}
+
+function walletHasAddress(accounts, expectedAddress, network) {
+  if (!Array.isArray(accounts)) return false;
+  return accounts.some((account) => {
+    try {
+      return normalizeBitcoinAddress(account, network) === expectedAddress;
+    } catch (error) {
+      return false;
+    }
+  });
 }
 
 export function parseBtcAmount(amount) {
@@ -186,11 +197,11 @@ export async function connectBitcoinWallet(provider) {
 export async function readBitcoinBalance(provider, expectedAddress) {
   requireProvider(provider);
   const network = normalizeBitcoinNetwork(await provider.getNetwork());
+  const address = normalizeBitcoinAddress(expectedAddress, network);
   const accounts = typeof provider.getAccounts === "function" ? await provider.getAccounts() : await provider.requestAccounts();
-  if (!Array.isArray(accounts) || !accounts.includes(expectedAddress)) {
+  if (!walletHasAddress(accounts, address, network)) {
     throw new BitcoinWalletError("The address is not authorized by the connected wallet.", "ACCOUNT_NOT_AUTHORIZED");
   }
-  const address = normalizeBitcoinAddress(expectedAddress, network);
   const balance = await provider.getBalance();
   if (!balance || typeof balance !== "object" || Array.isArray(balance)) {
     throw new BitcoinWalletError("Wallet returned an invalid Bitcoin balance.", "INVALID_BALANCE");
@@ -230,7 +241,7 @@ export async function sendBitcoinTransaction(provider, { from, to, amount }) {
   const recipient = normalizeBitcoinAddress(to, network);
   if (sender === recipient) throw new BitcoinWalletError("Sender and recipient must be different.", "SELF_TRANSFER");
   const accounts = typeof provider.getAccounts === "function" ? await provider.getAccounts() : await provider.requestAccounts();
-  if (!Array.isArray(accounts) || !accounts.includes(sender)) {
+  if (!walletHasAddress(accounts, sender, network)) {
     throw new BitcoinWalletError("The sender is not authorized by the connected wallet.", "ACCOUNT_NOT_AUTHORIZED");
   }
   const satoshis = parseBtcAmount(amount);
