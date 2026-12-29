@@ -135,14 +135,12 @@ export default function useBitcoinWallet() {
         accountRef.current = "";
         setAccount("");
         setBalance(null);
-        setTransaction(null);
         return;
       }
       try {
         const address = normalizeBitcoinAddress(accounts[0], networkRef.current);
         accountRef.current = address;
         setAccount(address);
-        setTransaction(null);
         loadBalance(provider, address);
       } catch (accountError) {
         setError(errorMessage(accountError, "Wallet returned an invalid Bitcoin address."));
@@ -155,7 +153,6 @@ export default function useBitcoinWallet() {
         networkRef.current = normalizedNetwork;
         setNetwork(normalizedNetwork);
         setBalance(null);
-        setTransaction(null);
         if (accountRef.current) {
           const address = normalizeBitcoinAddress(accountRef.current, normalizedNetwork);
           loadBalance(provider, address);
