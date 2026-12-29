@@ -64,6 +64,7 @@ export default function useSolanaWallet() {
   const requestIdRef = useRef(0);
   const connectionGenerationRef = useRef(0);
   const transactionStatusRequestRef = useRef(0);
+  const sendRequestRef = useRef(0);
   const providerRef = useRef(null);
   const accountRef = useRef("");
   const publicKeyRef = useRef(null);
@@ -100,6 +101,8 @@ export default function useSolanaWallet() {
   const connect = useCallback(async () => {
     const connectionGeneration = ++connectionGenerationRef.current;
     transactionStatusRequestRef.current += 1;
+    sendRequestRef.current += 1;
+    setIsSubmitting(false);
     requestIdRef.current += 1;
     const injectedProvider = getInjectedSolanaProvider();
     if (!injectedProvider) {
@@ -145,6 +148,7 @@ export default function useSolanaWallet() {
   const disconnect = useCallback(() => {
     connectionGenerationRef.current += 1;
     transactionStatusRequestRef.current += 1;
+    sendRequestRef.current += 1;
     requestIdRef.current += 1;
     providerRef.current = null;
     accountRef.current = "";
@@ -167,7 +171,11 @@ export default function useSolanaWallet() {
   }, []);
 
   const send = useCallback(async ({ to, amount }) => {
-    if (!providerRef.current || !publicKeyRef.current || !connectionRef.current) {
+    const walletProvider = providerRef.current;
+    const walletPublicKey = publicKeyRef.current;
+    const rpcConnection = connectionRef.current;
+    const connectionGeneration = connectionGenerationRef.current;
+    if (!walletProvider || !walletPublicKey || !rpcConnection) {
       setError("Connect a Solana wallet before sending.");
       return null;
     }
@@ -179,6 +187,7 @@ export default function useSolanaWallet() {
       setError("Check the existing transaction before sending another.");
       return null;
     }
+    const requestId = ++sendRequestRef.current;
     transactionStatusRequestRef.current += 1;
     setIsSubmitting(true);
     setError("");
@@ -187,17 +196,20 @@ export default function useSolanaWallet() {
       const recipientAddress = normalizeSolanaAddress(to.trim());
       const recipientPublicKey = new PublicKey(recipientAddress);
       const lamports = parseSolAmount(amount.trim());
-      const latestBlockhash = await connectionRef.current.getLatestBlockhash("confirmed");
+      const latestBlockhash = await rpcConnection.getLatestBlockhash("confirmed");
       const preparedTransaction = new Transaction().add(SystemProgram.transfer({
-        fromPubkey: publicKeyRef.current,
+        fromPubkey: walletPublicKey,
         toPubkey: recipientPublicKey,
         lamports: Number(lamports),
       }));
-      preparedTransaction.feePayer = publicKeyRef.current;
+      preparedTransaction.feePayer = walletPublicKey;
       preparedTransaction.recentBlockhash = latestBlockhash.blockhash;
-      const result = await sendSolanaTransaction(providerRef.current, preparedTransaction, {
+      const result = await sendSolanaTransaction(walletProvider, preparedTransaction, {
         preflightCommitment: "confirmed",
       });
+      if (requestId !== sendRequestRef.current ||
+          connectionGeneration !== connectionGenerationRef.current ||
+          providerRef.current !== walletProvider) return null;
       const nextTransaction = {
         signature: result.signature,
         network: networkRef.current,
@@ -209,10 +221,16 @@ export default function useSolanaWallet() {
       setBalance(null);
       return nextTransaction;
     } catch (sendError) {
-      setError(errorMessage(sendError, "SOL transaction was not submitted."));
+      if (requestId === sendRequestRef.current &&
+          connectionGeneration === connectionGenerationRef.current) {
+        setError(errorMessage(sendError, "SOL transaction was not submitted."));
+      }
       return null;
     } finally {
-      setIsSubmitting(false);
+      if (requestId === sendRequestRef.current &&
+          connectionGeneration === connectionGenerationRef.current) {
+        setIsSubmitting(false);
+      }
     }
   }, [balance, transaction, transactionState]);
 
