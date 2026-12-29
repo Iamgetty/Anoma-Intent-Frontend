@@ -315,4 +315,43 @@ describe("live EVM wallet application", () => {
     expect(await screen.findByText("Unable to copy Bitcoin address.")).toBeTruthy();
   });
 
+
+
+  test("keeps EVM transfers disabled until the wallet balance has loaded", async () => {
+    let resolveBalance;
+    const provider = createWalletProvider({
+      requestHandlers: {
+        eth_getBalance: () => new Promise((resolve) => { resolveBalance = resolve; }),
+      },
+    });
+    window.ethereum = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    const sendButton = await screen.findByRole("button", { name: "Review and send" });
+    expect(sendButton.disabled).toBe(true);
+    await act(async () => resolveBalance("0x16345785d8a0000"));
+    await waitFor(() => expect(sendButton.disabled).toBe(false));
+  });
+
+  test("keeps Bitcoin transfers disabled until the wallet balance has loaded", async () => {
+    let resolveBalance;
+    const address = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+    window.unisat = {
+      requestAccounts: jest.fn().mockResolvedValue([address]),
+      getAccounts: jest.fn().mockResolvedValue([address]),
+      getNetwork: jest.fn().mockResolvedValue("livenet"),
+      getBalance: jest.fn(() => new Promise((resolve) => { resolveBalance = resolve; })),
+      sendBitcoin: jest.fn().mockResolvedValue("f".repeat(64)),
+      on: jest.fn(),
+      removeListener: jest.fn(),
+    };
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Bitcoin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Bitcoin wallet" }));
+    const sendButton = await screen.findByRole("button", { name: "Review and send BTC" });
+    expect(sendButton.disabled).toBe(true);
+    await act(async () => resolveBalance({ confirmed: 100000000, unconfirmed: 0, total: 100000000 }));
+    await waitFor(() => expect(sendButton.disabled).toBe(false));
+  });
+
 });

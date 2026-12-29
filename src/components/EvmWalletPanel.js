@@ -177,7 +177,7 @@ export default function EvmWalletPanel() {
                 Your wallet will show the transaction details and network fee. Nothing is sent until you approve it in your wallet.
               </p>
               {formError && <p role="alert" style={{ color: "#fca5a5" }}>{formError}</p>}
-              <button type="submit" disabled={wallet.isSubmitting || Boolean(wallet.balanceError)}>
+              <button type="submit" disabled={wallet.isSubmitting || wallet.isRefreshingBalance || !wallet.balance || Boolean(wallet.balanceError)}>
                 {wallet.isSubmitting ? "Waiting for wallet…" : "Review and send"}
               </button>
             </form>
