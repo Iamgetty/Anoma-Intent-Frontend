@@ -182,6 +182,8 @@ export default function useBitcoinWallet() {
         const normalizedNetwork = normalizeBitcoinNetwork(nextNetwork);
         networkRef.current = normalizedNetwork;
         setNetwork(normalizedNetwork);
+        setError("");
+        setBalanceError("");
         setBalance(null);
         if (accountRef.current) {
           const address = normalizeBitcoinAddress(accountRef.current, normalizedNetwork);

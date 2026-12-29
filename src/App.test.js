@@ -169,4 +169,44 @@ describe("live EVM wallet application", () => {
     expect(screen.getByRole("button", { name: "Connect Solana wallet" })).toBeTruthy();
   });
 
+
+
+  test("clears an EVM network error when the provider returns to a supported chain", async () => {
+    const provider = createWalletProvider();
+    window.ethereum = provider;
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Connect EVM wallet" }));
+    await screen.findByText("Wallet connected");
+
+    act(() => provider.emit("chainChanged", "0x999"));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    act(() => provider.emit("chainChanged", "0x1"));
+    await screen.findByText("Wallet connected");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("clears a Bitcoin network error when the provider returns to a supported network", async () => {
+    const address = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+    const listeners = {};
+    window.unisat = {
+      requestAccounts: jest.fn().mockResolvedValue([address]),
+      getAccounts: jest.fn().mockResolvedValue([address]),
+      getNetwork: jest.fn().mockResolvedValue("livenet"),
+      getBalance: jest.fn().mockResolvedValue({ confirmed: 100000000, unconfirmed: 0, total: 100000000 }),
+      sendBitcoin: jest.fn().mockResolvedValue("c".repeat(64)),
+      on: jest.fn((event, listener) => { listeners[event] = listener; }),
+      removeListener: jest.fn(),
+    };
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Bitcoin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Bitcoin wallet" }));
+    await screen.findByText(/Bitcoin wallet connected/);
+
+    act(() => listeners.networkChanged("unknown-network"));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    act(() => listeners.networkChanged("livenet"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Connect Bitcoin wallet" })).toBeTruthy();
+  });
+
 });
