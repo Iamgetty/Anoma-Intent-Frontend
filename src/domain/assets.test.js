@@ -70,4 +70,22 @@ describe("asset catalog", () => {
     expect(getAsset("ETH")).toMatchObject({ symbol: "ETH" });
   });
 
+
+
+  test("ignores accessor-backed market quote values without executing getters", () => {
+    const prices = {};
+    Object.defineProperty(prices, "ethereum", {
+      enumerable: true,
+      get() { throw new Error("quote getter executed"); },
+    });
+    const quote = {};
+    Object.defineProperty(quote, "usd", {
+      enumerable: true,
+      get() { throw new Error("usd getter executed"); },
+    });
+    expect(() => getAssetPriceDecimal(prices, "ETH")).not.toThrow();
+    expect(getAssetPriceDecimal(prices, "ETH")).toBeNull();
+    expect(getAssetPriceDecimal({ ethereum: quote }, "ETH")).toBeNull();
+  });
+
 });
