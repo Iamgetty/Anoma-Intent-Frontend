@@ -146,4 +146,13 @@ describe("wallet form domain validation", () => {
     expect(() => validateSufficientBalance({ token: "ETH", amount: "1" }, { balances })).toThrow(/Insufficient ETH balance/);
   });
 
+
+
+  test("rejects an explicitly null balance instead of treating it as zero", () => {
+    expect(() => validateSufficientBalance(
+      { token: "ETH", amount: "1" },
+      { balances: { ETH: null } }
+    )).toThrow("Current balance cannot be verified. Refresh before sending.");
+  });
+
 });

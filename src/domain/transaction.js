@@ -53,7 +53,8 @@ export function validateSufficientBalance(transfer, walletBalance, balanceError 
   }
   const token = ownDataValue(transfer, "token");
   const amount = ownDataValue(transfer, "amount");
-  const available = ownDataValue(balances, token) ?? "0";
+  const rawAvailable = ownDataValue(balances, token);
+  const available = rawAvailable === undefined ? "0" : rawAvailable;
   try {
     if (compareDecimals(amount, available) > 0) {
       throw new IntentValidationError(
