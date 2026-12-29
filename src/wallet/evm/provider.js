@@ -118,6 +118,10 @@ export async function readNativeBalance(provider, address) {
   requireProvider(provider);
   const normalizedAddress = normalizeEvmAddress(address);
   const chain = normalizeChainId(await provider.request({ method: "eth_chainId" }));
+  const accounts = await provider.request({ method: "eth_accounts" });
+  if (!walletHasAccount(accounts, normalizedAddress)) {
+    throw new EvmWalletError("The balance account is not authorized by the connected wallet.", "ACCOUNT_NOT_AUTHORIZED");
+  }
   const balanceHex = await provider.request({
     method: "eth_getBalance",
     params: [normalizedAddress, "latest"],
