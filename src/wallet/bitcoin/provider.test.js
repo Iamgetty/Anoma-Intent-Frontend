@@ -36,7 +36,7 @@ describe("Bitcoin wallet adapter", () => {
     expect(normalizeBitcoinAddress(MAINNET_ADDRESS, "mainnet")).toBe(MAINNET_ADDRESS);
     expect(normalizeBitcoinAddress(OTHER_MAINNET_ADDRESS, "mainnet")).toBe(OTHER_MAINNET_ADDRESS);
     expect(() => normalizeBitcoinAddress(TESTNET_ADDRESS, "mainnet")).toThrow(/different network/);
-    expect(() => normalizeBitcoinAddress("not-an-address", "mainnet")).toThrow(/invalid Bitcoin address/);
+    expect(() => normalizeBitcoinAddress("not-an-address", "mainnet")).toThrow(/malformed Bitcoin address/);
   });
 
   test("converts BTC and satoshis exactly", () => {
