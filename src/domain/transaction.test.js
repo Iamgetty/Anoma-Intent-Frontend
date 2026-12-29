@@ -126,4 +126,24 @@ describe("wallet form domain validation", () => {
     expect(() => validateTransferInput(inheritedTransfer)).toThrow(IntentValidationError);
   });
 
+
+
+  test("ignores accessor-backed transfer and balance fields during preflight", () => {
+    const transfer = {};
+    const balances = {};
+    const wallet = {};
+    Object.defineProperty(transfer, "token", { get() { throw new Error("token getter executed"); } });
+    Object.defineProperty(transfer, "amount", { get() { throw new Error("amount getter executed"); } });
+    Object.defineProperty(wallet, "balances", { get() { throw new Error("balances getter executed"); } });
+    Object.defineProperty(balances, "ETH", { get() { throw new Error("balance getter executed"); } });
+    expect(() => validateTransferInput({
+      from: "alice", to: "bob",
+      get token() { throw new Error("input token getter executed"); },
+      amount: "1",
+    })).toThrow(IntentValidationError);
+    expect(() => validateSufficientBalance(transfer, { balances: { ETH: "10" } })).toThrow(/Transfer is invalid/);
+    expect(() => validateSufficientBalance({ token: "ETH", amount: "1" }, wallet)).toThrow(/balance cannot be verified/i);
+    expect(() => validateSufficientBalance({ token: "ETH", amount: "1" }, { balances })).toThrow(/Insufficient ETH balance/);
+  });
+
 });
