@@ -4,6 +4,7 @@ import { connectEvmWallet, formatNativeAmount, getTransactionReceipt, normalizeE
 const ADDRESS = "0x1111111111111111111111111111111111111111";
 const RECIPIENT = "0x2222222222222222222222222222222222222222";
 const HASH = `0x${"a".repeat(64)}`;
+const OTHER_HASH = `0x${"b".repeat(64)}`;
 
 function createProvider(handlers = {}) {
   return {
@@ -138,7 +139,7 @@ describe("EIP-1193 EVM wallet adapter", () => {
     });
     await expect(getTransactionReceipt(provider, HASH)).resolves.toMatchObject({ transactionHash: HASH });
     const mismatched = createProvider({
-      eth_getTransactionReceipt: () => ({ transactionHash: RECIPIENT, status: "0x1" }),
+      eth_getTransactionReceipt: () => ({ transactionHash: OTHER_HASH, status: "0x1" }),
     });
     await expect(getTransactionReceipt(mismatched, HASH)).rejects.toMatchObject({ code: "INVALID_RECEIPT" });
     const missingHash = createProvider({
