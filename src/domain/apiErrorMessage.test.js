@@ -29,4 +29,18 @@ describe("formatApiError", () => {
     expect(message.endsWith(`Reference: ${"r".repeat(128)}.`)).toBe(true);
   });
 
+
+
+  test("uses the fallback without executing accessor-backed error fields", () => {
+    const error = {};
+    ["message", "retryable", "retryAfterMs", "requestId"].forEach((field) => {
+      Object.defineProperty(error, field, {
+        enumerable: true,
+        get() { throw new Error(`${field} getter executed`); },
+      });
+    });
+    expect(() => formatApiError(error, "Unable to load data.")).not.toThrow();
+    expect(formatApiError(error, "Unable to load data.")).toBe("Unable to load data.");
+  });
+
 });
